@@ -58,7 +58,7 @@ customElements.define("my-loop", MyLoop);
 class MyEcho extends HTMLElement {
   connectedCallback() {
     this.attachShadow({ mode: "open" });
-    this.shadowRoot.innerHTML = `<p>${this.ssrContext.ancestors.join(">")}</p>`;
+    this.shadowRoot.innerHTML = `<p>${this.ssrContext.ancestors.join(" ")}</p>`;
   }
 }
 customElements.define("my-echo", MyEcho);

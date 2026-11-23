@@ -1,4 +1,5 @@
 target/
 node_modules/
 packages/ssr-shim/dist/
+packages/wc-ssr-host/dist/
 examples/lit/dist/

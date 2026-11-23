@@ -1,7 +1,7 @@
 # wc-ssr
 
 Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compiled to
-`wasm32-wasip1`, with a TypeScript host wrapper (planned).
+`wasm32-wasip1`, with a zero-dependency TypeScript host.
 
 ## Layout
 
@@ -9,13 +9,15 @@ Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compile
   - `lib.rs`: `render_html(raw_html, manifest_json, component_bundle_js, state_json)`.
   - `rewrite.rs`: `lol_html` rewriting. Inserts `<template shadowrootmode="open">` after each rendered host's opening tag.
   - `manifest.rs`: parses the Custom Elements Manifest and its `x-ssr` metadata.
-  - `engine.rs`: QuickJS runtime that evaluates the shim and component bundle.
+  - `engine.rs`: QuickJS runtime. Picks the minimal or full shim, runs the component bundle, and drains pending jobs so async renders (Lit) finish.
   - `abi.rs`: wasm exports (`wc_alloc`, `wc_free`, `wc_render`) that take and return JSON.
-- `packages/ssr-shim` — TypeScript DOM shim (minimal tier) bundled as an IIFE and embedded into the module.
+- `packages/ssr-shim` — DOM shims bundled as IIFEs and embedded into the module.
+  - `src/index.ts` — minimal tier: `HTMLElement`, `customElements`, `attachShadow`, attribute reflection, `CSSStyleSheet`, no-op events.
+  - `src/full.ts` — full tier: `linkedom` installed as globals, with workarounds for the gaps Lit needs (see below).
+- `packages/wc-ssr-host` — `@wc-ssr/host`: zero-dependency loader (its own WASI stubs, so it runs on Node, Bun, Deno, and edge runtimes) plus middleware helpers.
 - `examples/components.js` — Vanilla components used by the tests.
-- `examples/lit/counter.js` — Lit component used by the Lit probe.
-- `tests/` — end-to-end tests that call the wasm exports (`host.mjs` is a minimal loader).
-- `scripts/probe-lit.mjs` — reproduces the Lit result below.
+- `examples/lit/counter.js` — Lit component used by the Lit tests.
+- `tests/` — end-to-end tests that run the shipped wasm through `@wc-ssr/host`.
 
 ## Usage
 
@@ -23,32 +25,68 @@ Requires `brew install wasi-libc` (QuickJS's C code needs a WASI sysroot).
 
 ```sh
 pnpm install
-pnpm test          # builds the shim and wasm, then runs tests
-pnpm probe:lit     # renders a Lit component through the minimal tier
+pnpm test          # builds the shims, examples, wasm and host, then runs tests
 ```
+
+```js
+import { createSsr } from "@wc-ssr/host";
+import { cem } from "./helpers.js"; // any CEM with x-ssr metadata
+
+const ssr = await createSsr({
+  wasm: await readFile("node_modules/@wc-ssr/host/dist/wc_ssr_wasm.wasm"),
+  manifest: manifestJson,        // object or JSON string
+  components: componentBundleJs, // IIFE that calls customElements.define
+  state: { "my-card": { items: ["a"] } },
+});
+const html = ssr.render(pageHtml);
+```
+
+Middleware (`@wc-ssr/host/middleware`):
+
+- `astroMiddleware(ssr)` — `export const onRequest = astroMiddleware(ssr)`.
+- `sveltekitHandle(ssr)` — `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
+- `createRequestHandler(ssr, handler)` — wraps any `(Request) => Response` handler, including Next.js route handlers.
+- `renderResponse(ssr, response)` — the building block for the above.
+
+Next.js: middleware cannot rewrite the body of a page Next renders itself. Use `createRequestHandler` in route handlers, or render the page in your own handler.
 
 ## Rendering rules
 
 - `domComplexity: "client-only"` — left untouched.
-- `domComplexity: "minimal"` (default) — rendered with the shim.
-- `domComplexity: "full"` — error: not implemented yet.
+- `domComplexity: "minimal"` (default) — rendered with the minimal shim.
+- `domComplexity: "full"` — rendered with the full shim (linkedom). The tier is per document: if any declared component is `full`, every component in that render uses the full tier.
 - `staticStyles` — emitted as `<style>` inside the shadow template, before the rendered content.
 - `dependencies` — when non-empty, the component's shadow fragment is rendered again for nested custom elements. Components without dependencies are not recursed into.
-- `needsAncestorStack` — when any component sets it, the rewriter tracks open ancestors and passes them to the component as `ssrContext.ancestors`.
+- `needsAncestorStack` — when any component sets it, the rewriter tracks open ancestors and passes them to components as `ssrContext.ancestors`.
 - `needsLightDomChildren` — error: not implemented yet (`lol_html` cannot capture raw inner HTML).
-- `state_json` is keyed by tag name: `{ "my-card": { "items": ["a"] } }` sets `items` on every `<my-card>`.
+- `state` is keyed by tag name: `{ "my-card": { "items": ["a"] } }` sets `items` on every `<my-card>`.
 - Nesting depth is limited to 15.
+
+## Full tier: linkedom gaps and workarounds
+
+`linkedom` is a good base, but Lit needed four fixes in `packages/ssr-shim/src/`:
+
+1. `TreeWalker.currentNode` assignments are ignored, and Lit reuses one walker. `tree-walker.ts` provides a walker that honors them.
+2. Lit marks child bindings with `<?lit$…$>`. The HTML spec turns that into a comment, but linkedom keeps it as text. `template-markup.ts` rewrites it to `<!--?lit$…$-->` when templates are parsed.
+3. Lit's `attributeChangedCallback` is not called by linkedom's `setAttribute`. The full shim calls it.
+4. linkedom's CSS code uses `Intl.NumberFormat` at load time, and the QuickJS build has no `Intl`. `polyfills.ts` provides a minimal stub.
+
+Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate on the client, so the tests match them by pattern instead of exact text.
 
 ## Findings
 
 - `rquickjs` 0.14 builds for `wasm32-wasip1` on macOS with `wasi-libc` installed.
-- The wasm module is about 2 MB. It has no `_start` or `_initialize`, so hosts call `wasi.initialize` and then the exports.
-- Lit does not run on the minimal tier. Importing it fails with `document is not defined`. With a stubbed `document`, Lit loads but renders nothing: its update runs in a microtask and needs DOM node APIs such as `appendChild`, comment markers, and template cloning. Lit needs the full tier.
-- `lol_html` cannot serialize a subtree, so `needsLightDomChildren` needs a different approach (for example, a DOM parser for those hosts).
-- pnpm 11 blocks esbuild's install script unless allowed (`allowBuilds` in `pnpm-workspace.yaml`). The shim is built with esbuild's JS API because the CLI shim failed under pnpm.
+- The wasm module is about 2 MB. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
+- The full shim bundle (linkedom) is about 820 KB. The component bundle and manifest are sent to the wasm module on every render call. Caching the engine per bundle is the next performance step.
+- Lit on the minimal tier fails at import: `document is not defined`.
+- A caution for testing: Lit's `node` export condition loads an SSR build with a different DOM path. Test Lit through the browser build (what esbuild produces here), not by importing it directly in Node.
+- Components that render themselves in the full tier recurse until the stack overflows, as they would in a browser. The depth limit only applies to `dependencies` recursion.
+- pnpm 11 blocks esbuild's install script unless allowed (`allowBuilds` in `pnpm-workspace.yaml`). The shims are built with esbuild's JS API because the CLI shim failed under pnpm.
 
 ## Not yet covered
 
-- Full tier (`linkedom` or similar) for Lit and FAST.
-- The host package (`packages/wc-ssr-host`) and framework middleware.
+- `needsLightDomChildren` (needs a DOM parser for those hosts).
+- FAST. Not tested yet; it may need its own shim work.
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
+- Streaming output. The middleware reads the whole response body.
+- Engine caching and bundle size reduction (linkedom is most of the full-tier cost).

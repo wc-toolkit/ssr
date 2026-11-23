@@ -97,9 +97,6 @@ fn handle_element(
     if metadata.dom_complexity == DomComplexity::ClientOnly {
         return Ok(());
     }
-    if metadata.dom_complexity == DomComplexity::Full {
-        return Err(format!("<{tag}>: domComplexity \"full\" is not implemented yet"));
-    }
     if metadata.needs_light_dom_children {
         return Err(format!("<{tag}>: needsLightDomChildren is not implemented yet"));
     }

@@ -128,3 +128,5 @@ globals.HTMLElement = ShimHTMLElement;
 globals.CSSStyleSheet = ShimStyleSheet;
 globals.customElements = customElements;
 globals.__wcSsr = { render };
+
+export {};

@@ -19,10 +19,10 @@ pub fn render_html(
     } else {
         serde_json::from_str(state_json).map_err(|err| format!("invalid state JSON: {err}"))?
     };
-    let track_ancestors = metadata
-        .values()
-        .any(|m| m.needs_ancestor_stack && m.dom_complexity != manifest::DomComplexity::ClientOnly);
-    let engine = Engine::new(component_bundle_js)?;
+    let rendered = || metadata.values().filter(|m| m.dom_complexity != manifest::DomComplexity::ClientOnly);
+    let track_ancestors = rendered().any(|m| m.needs_ancestor_stack);
+    let full_tier = rendered().any(|m| m.dom_complexity == manifest::DomComplexity::Full);
+    let engine = Engine::new(component_bundle_js, full_tier)?;
     let renderer = Renderer {
         metadata: &metadata,
         engine: &engine,

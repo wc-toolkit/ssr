@@ -1,15 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRenderer } from "./host.mjs";
+import { cem, createTestSsr, readExample } from "./helpers.mjs";
 
-const components = readFileSync(new URL("../examples/components.js", import.meta.url), "utf8");
-
-const cem = (declarations) =>
-  JSON.stringify({
-    schemaVersion: "1.0.0",
-    modules: [{ kind: "javascript-module", path: "components.js", declarations }],
-  });
+const components = readExample("examples/components.js");
 
 const manifest = cem([
   { kind: "class", name: "MyCounter", tagName: "my-counter" },
@@ -25,77 +18,76 @@ const manifest = cem([
   { kind: "class", name: "MyLoop", tagName: "my-loop", "x-ssr": { dependencies: ["my-loop"] } },
   { kind: "class", name: "MyEcho", tagName: "my-echo", "x-ssr": { needsAncestorStack: true } },
   { kind: "class", name: "MyHidden", tagName: "my-hidden", "x-ssr": { domComplexity: "client-only" } },
-  { kind: "class", name: "MyFull", tagName: "my-full", "x-ssr": { domComplexity: "full" } },
   { kind: "class", name: "MyLight", tagName: "my-light", "x-ssr": { needsLightDomChildren: true } },
 ]);
 
-const renderer = await createRenderer();
-const render = (rawHtml, stateJson = "{}", manifestJson = manifest) =>
-  renderer({ rawHtml, manifestJson, componentBundleJs: components, stateJson });
+const ssr = await createTestSsr({ manifest, components });
+const render = (rawHtml, state = {}) => ssr.render(rawHtml, { state });
 
-test("renders a Vanilla element into a Declarative Shadow DOM template", async () => {
-  const html = await render('<div class="page"><my-counter start="3"></my-counter></div>');
+test("renders a Vanilla element into a Declarative Shadow DOM template", () => {
   assert.equal(
-    html,
+    render('<div class="page"><my-counter start="3"></my-counter></div>'),
     '<div class="page"><my-counter start="3"><template shadowrootmode="open"><p>count: 3</p></template></my-counter></div>',
   );
 });
 
-test("leaves client-only, unknown, and undeclared elements untouched", async () => {
-  const html = await render("<my-hidden></my-hidden><x-unknown></x-unknown>");
-  assert.equal(html, "<my-hidden></my-hidden><x-unknown></x-unknown>");
+test("leaves client-only, unknown, and undeclared elements untouched", () => {
+  assert.equal(render("<my-hidden></my-hidden><x-unknown></x-unknown>"), "<my-hidden></my-hidden><x-unknown></x-unknown>");
 });
 
-test("hydrates complex props from state keyed by tag name", async () => {
-  const html = await render("<my-card></my-card>", JSON.stringify({ "my-card": { items: ["a", "b"] } }));
+test("hydrates complex props from state keyed by tag name", () => {
   assert.equal(
-    html,
+    render("<my-card></my-card>", { "my-card": { items: ["a", "b"] } }),
     '<my-card><template shadowrootmode="open"><style>.card { border: 1px solid #ccc; }</style><ul class="card"><li>a</li><li>b</li></ul></template></my-card>',
   );
 });
 
-test("injects staticStyles inside the shadow template", async () => {
-  const html = await render("<my-badge></my-badge>");
+test("injects staticStyles inside the shadow template", () => {
   assert.equal(
-    html,
+    render("<my-badge></my-badge>"),
     '<my-badge><template shadowrootmode="open"><style>.badge { color: red; }</style><span class="badge">new</span></template></my-badge>',
   );
 });
 
-test("renders dependencies recursively inside the parent's shadow root", async () => {
-  const html = await render("<my-app></my-app>");
+test("renders dependencies recursively inside the parent's shadow root", () => {
   assert.equal(
-    html,
+    render("<my-app></my-app>"),
     '<my-app><template shadowrootmode="open"><section><my-counter start="7"><template shadowrootmode="open"><p>count: 7</p></template></my-counter></section></template></my-app>',
   );
 });
 
-test("does not recurse into components without dependencies", async () => {
-  const html = await render("<my-raw></my-raw>");
+test("does not recurse into components without dependencies", () => {
   assert.equal(
-    html,
+    render("<my-raw></my-raw>"),
     '<my-raw><template shadowrootmode="open"><my-counter start="1"></my-counter></template></my-raw>',
   );
 });
 
-test("renders light DOM children of a rendered component", async () => {
-  const html = await render('<my-card><my-counter start="2"></my-counter></my-card>');
-  assert.match(html, /<my-card><template shadowrootmode="open">.*<\/template><my-counter start="2"><template shadowrootmode="open"><p>count: 2<\/p><\/template><\/my-counter><\/my-card>/);
-});
-
-test("passes the ancestor stack to components that need it", async () => {
-  const html = await render("<div><section><my-echo></my-echo></section></div>");
-  assert.equal(
-    html,
-    '<div><section><my-echo><template shadowrootmode="open"><p>div>section</p></template></my-echo></section></div>',
+test("renders light DOM children of a rendered component", () => {
+  assert.match(
+    render('<my-card><my-counter start="2"></my-counter></my-card>'),
+    /<my-card><template shadowrootmode="open">.*<\/template><my-counter start="2"><template shadowrootmode="open"><p>count: 2<\/p><\/template><\/my-counter><\/my-card>/,
   );
 });
 
-test("stops with an error when nesting exceeds the depth limit", async () => {
-  await assert.rejects(render("<my-loop></my-loop>"), /maximum nesting depth of 15 exceeded/);
+test("passes the ancestor stack to components that need it", () => {
+  assert.equal(
+    render("<div><section><my-echo></my-echo></section></div>"),
+    '<div><section><my-echo><template shadowrootmode="open"><p>div section</p></template></my-echo></section></div>',
+  );
 });
 
-test("reports unimplemented domComplexity and light DOM options as errors", async () => {
-  await assert.rejects(render("<my-full></my-full>"), /domComplexity "full" is not implemented yet/);
-  await assert.rejects(render("<my-light></my-light>"), /needsLightDomChildren is not implemented yet/);
+test("stops with an error when nesting exceeds the depth limit", () => {
+  assert.throws(() => render("<my-loop></my-loop>"), /maximum nesting depth of 15 exceeded/);
+});
+
+test("reports unimplemented needsLightDomChildren as an error", () => {
+  assert.throws(() => render("<my-light></my-light>"), /needsLightDomChildren is not implemented yet/);
+});
+
+test("full tier renders Vanilla elements the same as the minimal tier", async () => {
+  const fullManifest = cem([{ kind: "class", name: "MyCard", tagName: "my-card", "x-ssr": { domComplexity: "full" } }]);
+  const full = await createTestSsr({ manifest: fullManifest, components });
+  const state = { "my-card": { items: ["a", "b"] } };
+  assert.equal(full.render("<my-card></my-card>", { state }), render("<my-card></my-card>", state));
 });
