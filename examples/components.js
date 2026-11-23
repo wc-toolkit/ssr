@@ -22,3 +22,43 @@ class MyCard extends HTMLElement {
   }
 }
 customElements.define("my-card", MyCard);
+
+class MyBadge extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<span class="badge">new</span>`;
+  }
+}
+customElements.define("my-badge", MyBadge);
+
+class MyApp extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<section><my-counter start="7"></my-counter></section>`;
+  }
+}
+customElements.define("my-app", MyApp);
+
+class MyRaw extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<my-counter start="1"></my-counter>`;
+  }
+}
+customElements.define("my-raw", MyRaw);
+
+class MyLoop extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<my-loop></my-loop>`;
+  }
+}
+customElements.define("my-loop", MyLoop);
+
+class MyEcho extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<p>${this.ssrContext.ancestors.join(">")}</p>`;
+  }
+}
+customElements.define("my-echo", MyEcho);

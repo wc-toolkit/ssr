@@ -7,6 +7,11 @@
     "build:shim": "pnpm --filter @wc-ssr/ssr-shim build",
     "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
     "build": "pnpm build:shim && pnpm build:wasm",
-    "test": "pnpm build && node --test tests/*.test.mjs"
+    "test": "pnpm build && node --test tests/*.test.mjs",
+    "probe:lit": "node --no-warnings scripts/probe-lit.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "lit": "^3.3.3"
   }
 }

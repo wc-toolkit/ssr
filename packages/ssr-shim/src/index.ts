@@ -5,6 +5,10 @@ interface ElementConstructor {
   observedAttributes?: string[];
 }
 
+interface SsrContext {
+  ancestors: string[];
+}
+
 class ShimStyleSheet {
   cssText = "";
 
@@ -38,6 +42,7 @@ class ShimShadowRoot {
 class ShimHTMLElement {
   private readonly attributes: Attributes = new Map();
   shadowRoot: ShimShadowRoot | null = null;
+  ssrContext: SsrContext = { ancestors: [] };
 
   attachShadow(_init: { mode: "open" | "closed" }): ShimShadowRoot {
     this.shadowRoot = new ShimShadowRoot(this);
@@ -98,7 +103,12 @@ const customElements = {
   },
 };
 
-function render(tagName: string, attributes: Record<string, string>, props: Record<string, unknown>): string {
+function render(
+  tagName: string,
+  attributes: Record<string, string>,
+  props: Record<string, unknown>,
+  context: SsrContext,
+): string {
   const ctor = registry.get(tagName);
   if (!ctor) {
     throw new Error(`<${tagName}> is not defined`);
@@ -108,6 +118,7 @@ function render(tagName: string, attributes: Record<string, string>, props: Reco
     element.setAttribute(name, value);
   }
   Object.assign(element, props);
+  element.ssrContext = context;
   element.connectedCallback?.();
   return element.shadowRoot ? element.shadowRoot.serialize() : "";
 }

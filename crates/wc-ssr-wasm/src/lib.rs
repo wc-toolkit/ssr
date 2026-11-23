@@ -1,0 +1,33 @@
+mod abi;
+mod engine;
+mod manifest;
+mod rewrite;
+
+use engine::Engine;
+use rewrite::{rewrite_pass, Renderer};
+use serde_json::{Map, Value};
+
+pub fn render_html(
+    raw_html: &str,
+    manifest_json: &str,
+    component_bundle_js: &str,
+    state_json: &str,
+) -> Result<String, String> {
+    let metadata = manifest::parse(manifest_json)?;
+    let state: Value = if state_json.trim().is_empty() {
+        Value::Object(Map::new())
+    } else {
+        serde_json::from_str(state_json).map_err(|err| format!("invalid state JSON: {err}"))?
+    };
+    let track_ancestors = metadata
+        .values()
+        .any(|m| m.needs_ancestor_stack && m.dom_complexity != manifest::DomComplexity::ClientOnly);
+    let engine = Engine::new(component_bundle_js)?;
+    let renderer = Renderer {
+        metadata: &metadata,
+        engine: &engine,
+        state: &state,
+        track_ancestors,
+    };
+    rewrite_pass(raw_html, &renderer, 0, Vec::new())
+}
