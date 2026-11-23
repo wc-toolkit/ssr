@@ -1,0 +1,18 @@
+{
+  "name": "@wc-ssr/ssr-shim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiered DOM shim bundled into the QuickJS context for Web Component SSR",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "wc-ssr",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:shim": "pnpm --filter @wc-ssr/ssr-shim build",
+    "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
+    "build": "pnpm build:shim && pnpm build:wasm",
+    "test": "pnpm build && node --test tests/*.test.mjs"
+  }
+}
