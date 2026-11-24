@@ -45,6 +45,27 @@ const ssr = await createSsr({
 const html = ssr.render(pageHtml);
 ```
 
+Astro (`examples/astro-app`, tested end to end):
+
+```js
+// src/middleware.js
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { createSsr } from "@wc-ssr/host";
+import { astroMiddleware } from "@wc-ssr/host/middleware";
+import components from "./components/counter.js?raw";
+
+const require = createRequire(import.meta.url);
+const wasm = await readFile(require.resolve("@wc-ssr/host/wasm"));
+const ssr = await createSsr({ wasm, components, manifest });
+export const onRequest = astroMiddleware(ssr);
+```
+
+Two details matter once the framework bundles the middleware:
+
+- Resolve the wasm through the package (`@wc-ssr/host/wasm`), not a relative path. A relative path points into `dist/` after bundling and fails.
+- Import component sources with `?raw` (Vite) or your bundler's text loader. Reading them from disk at runtime has the same relative-path problem.
+
 Middleware (`@wc-ssr/host/middleware`):
 
 - `astroMiddleware(ssr)` — `export const onRequest = astroMiddleware(ssr)`.
@@ -135,9 +156,14 @@ Hydration is framework-specific. The engine guarantees the server markup; keepin
 | Stencil | Works (full tier) | Compiled with Stencil's `dist-custom-elements` target. Client bundle duplicates the server render without Stencil's hydrate build. |
 | LWC | Works (full tier) | Compiled with `@lwc/rollup-plugin` (synthetic shadow disabled). Needs the custom element lifecycle fix below. |
 
+## Module strictness
+
+Component and shim bundles are evaluated as ES modules, so they run in strict mode. This is required for bytecode caching. A bundle that depends on sloppy-mode behavior (for example, assigning to an undeclared variable) will fail. Bundles from modern toolchains are strict already.
+
 ## Not yet covered
 
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
-- Streaming output. The middleware reads the whole response body.
+- Streaming output. The middleware reads the whole response body, and the renderer works on the whole document.
+- SvelteKit. The `sveltekitHandle` helper is only tested with stubs.
 - Edge runtime testing (Cloudflare Workers, Vercel Edge, and similar). The host only needs WebAssembly, `crypto.getRandomValues`, and `TextEncoder`, but this is unverified.
 - FAST's before-connect attribute handling (see the attribute ordering note).

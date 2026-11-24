@@ -10,3 +10,5 @@ examples/stencil/dist-tsc/
 examples/stencil/dist-bundle/
 examples/stencil/.stencil/
 tmp/
+examples/astro-app/dist/
+examples/astro-app/.astro/
