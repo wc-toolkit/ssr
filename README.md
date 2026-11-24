@@ -193,6 +193,11 @@ const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // awa
 
 See [BENCHMARKS.md](BENCHMARKS.md) and [docs/performance-results.md](docs/performance-results.md). `node scripts/bench.mjs` regenerates the benchmark table with fresh processes per sample (it also runs `scripts/bench-worker.mjs` for the workerd numbers), and `pnpm build` must have run first.
 
+[CEM-guided capability selection](docs/cem-capabilities.md) is an experiment:
+for a known Vanilla-only route in a mixed manifest, selecting the minimal tier
+cut warm render latency from ~13–14 ms to ~0.24 ms. The default renderer is
+unchanged; full-tier pages still pay the full shim cost.
+
 For diagnosis, `createSsr` returns a `ProfiledSsr`, which adds `renderProfiled(html)`. It returns the same HTML plus per-stage timings (`profile.stages`) and host timings (`profile.host`). `node scripts/profile.mjs <scenario-id>` prints a stage table across fresh processes. Plain `render` does not collect timings, and the `Ssr` interface is unchanged: `ProfiledSsr` extends it.
 
 ## Comparison with Lit SSR and FAST SSR
