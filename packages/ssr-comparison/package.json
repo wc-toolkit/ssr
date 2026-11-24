@@ -1,0 +1,19 @@
+{
+  "name": "@wc-ssr/ssr-comparison",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compares wc-ssr with each framework's own SSR (Lit, FAST). Not published.",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "@lit-labs/ssr": "^4.1.0",
+    "@microsoft/fast-element": "^2.10.3",
+    "@microsoft/fast-ssr": "1.0.0-beta.40",
+    "lit": "^3.3.3",
+    "@wc-ssr/host": "workspace:*",
+    "esbuild": "^0.25.0"
+  },
+  "devDependencies": {}
+}

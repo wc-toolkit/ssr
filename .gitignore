@@ -17,3 +17,4 @@ examples/manifest/
 examples/worker/src/components.txt
 examples/worker/src/wc_ssr_wasm.wasm
 examples/worker/.wrangler/
+packages/ssr-comparison/dist/

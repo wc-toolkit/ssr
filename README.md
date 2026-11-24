@@ -193,6 +193,10 @@ const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // awa
 
 See [BENCHMARKS.md](BENCHMARKS.md). `node scripts/bench.mjs` regenerates it (it also runs `scripts/bench-worker.mjs` for the workerd numbers), and `pnpm build` must have run first.
 
+## Comparison with Lit SSR and FAST SSR
+
+See [packages/ssr-comparison/COMPARISON.md](packages/ssr-comparison/COMPARISON.md). It measures each renderer on the same Lit and FAST components. Native Lit and FAST renders are 40–1400× faster per render, but they can't render Vanilla, Stencil, or LWC components, and FAST SSR cannot run imperative DOM code.
+
 ## Module strictness
 
 Component and shim bundles are evaluated as ES modules, so they run in strict mode. This is required for bytecode caching. A bundle that depends on sloppy-mode behavior (for example, assigning to an undeclared variable) will fail. Bundles from modern toolchains are strict already.

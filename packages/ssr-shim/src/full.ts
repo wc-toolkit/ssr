@@ -161,6 +161,18 @@ if (scope.CustomEvent === undefined) {
   scope.CustomEvent = CustomEvent;
 }
 
+// Libraries create MutationObservers at load time (FAST 2 does). linkedom has none. A
+// server render never mutates the DOM in a way an observer needs to see, so a no-op is enough.
+if (typeof scope.MutationObserver !== "function") {
+  scope.MutationObserver = class MutationObserver {
+    observe(): void {}
+    disconnect(): void {}
+    takeRecords(): unknown[] {
+      return [];
+    }
+  };
+}
+
 // FAST batches DOM updates with requestAnimationFrame. QuickJS has no frames or
 // timers, so run the callback as a microtask, which the engine drains.
 if (typeof scope.requestAnimationFrame !== "function") {
