@@ -198,6 +198,11 @@ for a known Vanilla-only route in a mixed manifest, selecting the minimal tier
 cut warm render latency from ~13–14 ms to ~0.24 ms. The default renderer is
 unchanged; full-tier pages still pay the full shim cost.
 
+The [real-library pilot](docs/real-library-pilot.md) uses Charm UX and Web
+Awesome card components. Both render matching shadow element structures,
+but **full-tier stylesheets are currently incomplete**. Do not treat this
+pilot as production compatibility.
+
 For diagnosis, `createSsr` returns a `ProfiledSsr`, which adds `renderProfiled(html)`. It returns the same HTML plus per-stage timings (`profile.stages`) and host timings (`profile.host`). `node scripts/profile.mjs <scenario-id>` prints a stage table across fresh processes. Plain `render` does not collect timings, and the `Ssr` interface is unchanged: `ProfiledSsr` extends it.
 
 ## Comparison with Lit SSR and FAST SSR
