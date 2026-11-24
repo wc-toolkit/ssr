@@ -9,3 +9,4 @@ examples/stencil/dist/
 examples/stencil/dist-tsc/
 examples/stencil/dist-bundle/
 examples/stencil/.stencil/
+tmp/

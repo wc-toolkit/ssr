@@ -108,14 +108,29 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 - Components that render themselves in the full tier recurse until the stack overflows, as they would in a browser. The depth limit only applies to `dependencies` recursion.
 - pnpm 11 blocks esbuild's install script unless allowed (`allowBuilds` in `pnpm-workspace.yaml`). The shims are built with esbuild's JS API because the CLI shim failed under pnpm.
 
+## Browser verification
+
+`scripts/browser-fixture.mjs` writes two pages to `tmp/`: `dsd-ssr-only.html` (engine output only) and `dsd-hydrate.html` (the same output with the client bundles inlined, plus a `process` shim for the LWC bundle). Load them in Chrome and inspect each host's `shadowRoot`.
+
+Results with Chrome:
+
+- Declarative Shadow DOM from the engine parses in Chrome for all five frameworks, and each shadow root matches the engine's output.
+- With client bundles loaded:
+  - LWC: the server content is kept, not duplicated.
+  - Vanilla: content is kept when `connectedCallback` doesn't re-render. Components that do re-render (`my-card`, `my-badge` in the fixture) replace the server markup, and they lose their state because the client gets no props.
+  - Lit and Stencil: duplicated. Each client bundle appends a new render after the server markup. Both need their own hydration entry point (`@lit-labs/ssr-client` hydrate, Stencil's hydrate build), and their SSR markers differ from ours.
+  - FAST: correct once the example sets `start` in the constructor. A class field (`start = 0`) shadows FAST's accessor and was a bug in the example, not the engine.
+
+Hydration is framework-specific. The engine guarantees the server markup; keeping it on the client needs each framework's hydration mode or idempotent components.
+
 ## Framework status
 
 | Framework | Status | Notes |
 | --- | --- | --- |
 | Vanilla | Works (minimal and full tier) | |
-| Lit | Works (full tier) | Needs the four linkedom fixes above. |
-| FAST | Works (full tier) | Needs the FAST fixes above. |
-| Stencil | Works (full tier) | Compiled with Stencil's `dist-custom-elements` target. Needs the Stencil fixes above. |
+| Lit | Works (full tier) | Needs the four linkedom fixes above. Client bundle duplicates the server render without Lit's hydrate entry point. |
+| FAST | Works (full tier) | Needs the FAST fixes above. Client hydration verified in Chrome. |
+| Stencil | Works (full tier) | Compiled with Stencil's `dist-custom-elements` target. Client bundle duplicates the server render without Stencil's hydrate build. |
 | LWC | Works (full tier) | Compiled with `@lwc/rollup-plugin` (synthetic shadow disabled). Needs the custom element lifecycle fix below. |
 
 ## Not yet covered

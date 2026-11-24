@@ -1,8 +1,4 @@
 (() => {
-  var __defProp = Object.defineProperty;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
-
   // node_modules/.pnpm/@microsoft+fast-element@3.1.4/node_modules/@microsoft/fast-element/dist/esm/binding/binding.js
   var Binding = class {
     /**
@@ -3925,8 +3921,8 @@
   var template = html`<p>count: ${(x) => x.start}</p>`;
   var FastCounter = class extends FASTElement {
     constructor() {
-      super(...arguments);
-      __publicField(this, "start", 0);
+      super();
+      this.start = 0;
     }
   };
   attr({ mode: "fromView", converter: { toView: (v) => v, fromView: (v) => Number(v) } })(FastCounter.prototype, "start");
