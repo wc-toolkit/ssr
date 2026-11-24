@@ -189,6 +189,10 @@ const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // awa
 
 `createSsr` accepts a `WebAssembly.Module`, or the bytes, or a promise for either. `examples/worker` shows the full setup and is tested with `wrangler dev --local`.
 
+## Performance
+
+See [BENCHMARKS.md](BENCHMARKS.md). `node scripts/bench.mjs` regenerates it (it also runs `scripts/bench-worker.mjs` for the workerd numbers), and `pnpm build` must have run first.
+
 ## Module strictness
 
 Component and shim bundles are evaluated as ES modules, so they run in strict mode. This is required for bytecode caching. A bundle that depends on sloppy-mode behavior (for example, assigning to an undeclared variable) will fail. Bundles from modern toolchains are strict already.

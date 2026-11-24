@@ -12,7 +12,8 @@
     "build:host": "pnpm -C packages/wc-ssr-host build",
     "smoke:runtimes": "node scripts/smoke-host.mjs && bun scripts/smoke-host.mjs && deno run --allow-read scripts/smoke-host.mjs",
     "build:astro": "pnpm -C examples/astro-app build",
-    "build:worker": "pnpm -C examples/worker build:components"
+    "build:worker": "pnpm -C examples/worker build:components",
+    "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {
     "@lwc/compiler": "^9.6.0",
