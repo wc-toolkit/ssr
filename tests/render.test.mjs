@@ -18,7 +18,7 @@ const manifest = cem([
   { kind: "class", name: "MyLoop", tagName: "my-loop", "x-ssr": { dependencies: ["my-loop"] } },
   { kind: "class", name: "MyEcho", tagName: "my-echo", "x-ssr": { needsAncestorStack: true } },
   { kind: "class", name: "MyHidden", tagName: "my-hidden", "x-ssr": { domComplexity: "client-only" } },
-  { kind: "class", name: "MyLight", tagName: "my-light", "x-ssr": { needsLightDomChildren: true } },
+  { kind: "class", name: "MyPanel", tagName: "my-panel", "x-ssr": { needsLightDomChildren: true } },
 ]);
 
 const ssr = await createTestSsr({ manifest, components });
@@ -81,8 +81,18 @@ test("stops with an error when nesting exceeds the depth limit", () => {
   assert.throws(() => render("<my-loop></my-loop>"), /maximum nesting depth of 15 exceeded/);
 });
 
-test("reports unimplemented needsLightDomChildren as an error", () => {
-  assert.throws(() => render("<my-light></my-light>"), /needsLightDomChildren is not implemented yet/);
+test("passes captured light DOM children to components that need them", () => {
+  assert.equal(
+    render('<my-panel><span class="a">hi &amp; <b>bye</b></span><!-- note --></my-panel>'),
+    '<my-panel><template shadowrootmode="open"><div class="panel"><span class="a">hi &amp; <b>bye</b></span><!-- note --></div></template><span class="a">hi &amp; <b>bye</b></span><!-- note --></my-panel>',
+  );
+});
+
+test("captures light DOM for each host in document order", () => {
+  assert.equal(
+    render("<my-panel>one</my-panel><p><my-panel>two</my-panel></p>"),
+    '<my-panel><template shadowrootmode="open"><div class="panel">one</div></template>one</my-panel><p><my-panel><template shadowrootmode="open"><div class="panel">two</div></template>two</my-panel></p>',
+  );
 });
 
 test("full tier renders Vanilla elements the same as the minimal tier", async () => {

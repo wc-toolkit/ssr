@@ -66,6 +66,7 @@ function start(
   attributes: Record<string, string>,
   props: Record<string, unknown>,
   context: SsrContext,
+  lightDom: string,
 ): number {
   if (!scope.customElements || !(scope.customElements as any).get(tagName)) {
     throw new Error(`<${tagName}> is not defined`);
@@ -76,6 +77,7 @@ function start(
   }
   Object.assign(element, props);
   element.ssrContext = context;
+  element.innerHTML = lightDom;
   document.body.appendChild(element);
   // FAST ignores attribute changes made before connection, so the callbacks run
   // after connectedCallback. Browsers run them first, and only for observed

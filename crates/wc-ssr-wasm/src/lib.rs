@@ -1,5 +1,6 @@
 mod abi;
 mod engine;
+mod light_dom;
 mod manifest;
 mod rewrite;
 

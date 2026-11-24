@@ -9,7 +9,8 @@
     "build": "pnpm build:shim && pnpm build:examples && pnpm build:wasm && pnpm build:host",
     "test": "pnpm build && node --test tests/*.test.mjs",
     "build:examples": "node scripts/build-examples.mjs",
-    "build:host": "pnpm -C packages/wc-ssr-host build"
+    "build:host": "pnpm -C packages/wc-ssr-host build",
+    "smoke:runtimes": "node scripts/smoke-host.mjs && bun scripts/smoke-host.mjs && deno run --allow-read scripts/smoke-host.mjs"
   },
   "devDependencies": {
     "@lwc/compiler": "^9.6.0",

@@ -62,3 +62,11 @@ class MyEcho extends HTMLElement {
   }
 }
 customElements.define("my-echo", MyEcho);
+
+class MyPanel extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `<div class="panel">${this.innerHTML}</div>`;
+  }
+}
+customElements.define("my-panel", MyPanel);

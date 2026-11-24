@@ -44,6 +44,7 @@ class ShimHTMLElement {
   private readonly attributes: Attributes = new Map();
   shadowRoot: ShimShadowRoot | null = null;
   ssrContext: SsrContext = { ancestors: [] };
+  innerHTML = "";
 
   attachShadow(_init: { mode: "open" | "closed" }): ShimShadowRoot {
     this.shadowRoot = new ShimShadowRoot(this);
@@ -114,6 +115,7 @@ function start(
   attributes: Record<string, string>,
   props: Record<string, unknown>,
   context: SsrContext,
+  lightDom: string,
 ): number {
   const ctor = registry.get(tagName);
   if (!ctor) {
@@ -125,6 +127,7 @@ function start(
   }
   Object.assign(element, props);
   element.ssrContext = context;
+  element.innerHTML = lightDom;
   element.connectedCallback?.();
   const id = nextRenderId++;
   pending.set(id, element);

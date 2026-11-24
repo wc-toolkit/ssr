@@ -62,7 +62,7 @@ Next.js: middleware cannot rewrite the body of a page Next renders itself. Use `
 - `staticStyles` — emitted as `<style>` inside the shadow template, before the rendered content.
 - `dependencies` — when non-empty, the component's shadow fragment is rendered again for nested custom elements. Components without dependencies are not recursed into.
 - `needsAncestorStack` — when any component sets it, the rewriter tracks open ancestors and passes them to components as `ssrContext.ancestors`.
-- `needsLightDomChildren` — error: not implemented yet (`lol_html` cannot capture raw inner HTML).
+- `needsLightDomChildren` — the light DOM children of each host are captured before rendering and passed to the component as `this.innerHTML`. `lol_html` cannot return raw inner HTML, so `light_dom.rs` rebuilds it from the token stream. The output is the same as the DOM serialization for well-formed markup. The page output still contains the light DOM as written.
 - `state` is keyed by tag name: `{ "my-card": { "items": ["a"] } }` sets `items` on every `<my-card>`.
 - Nesting depth is limited to 15.
 
@@ -101,7 +101,8 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 
 - `rquickjs` 0.14 builds for `wasm32-wasip1` on macOS with `wasi-libc` installed.
 - The wasm module is about 2 MB. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
-- The full shim bundle (linkedom) is about 820 KB. The component bundle and manifest are sent to the wasm module on every render call. Caching the engine per bundle is the next performance step.
+- Performance: the shims are minified (about 450 KB for the full shim). Compiled bytecode for the shim and component bundle is cached per tier and bundle hash, up to 16 bundles. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders. A full-tier render with an LWC component takes about 21 ms, down from about 57 ms before caching. Minimal-tier renders take about 2 ms.
+- Runtimes: the host has been smoke-tested on Node 24, Bun 1.3, and Deno 2.9 (`pnpm smoke:runtimes`). Edge runtimes have not been tested.
 - Lit on the minimal tier fails at import: `document is not defined`.
 - A caution for testing: Lit's `node` export condition loads an SSR build with a different DOM path. Test Lit through the browser build (what esbuild produces here), not by importing it directly in Node.
 - Components that render themselves in the full tier recurse until the stack overflows, as they would in a browser. The depth limit only applies to `dependencies` recursion.
@@ -119,7 +120,7 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 
 ## Not yet covered
 
-- `needsLightDomChildren` (needs a DOM parser for those hosts).
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
 - Streaming output. The middleware reads the whole response body.
-- Engine caching and bundle size reduction (linkedom is most of the full-tier cost).
+- Edge runtime testing (Cloudflare Workers, Vercel Edge, and similar). The host only needs WebAssembly, `crypto.getRandomValues`, and `TextEncoder`, but this is unverified.
+- FAST's before-connect attribute handling (see the attribute ordering note).
