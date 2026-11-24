@@ -88,6 +88,18 @@ function stencilComponentNames(ts: TypeScript, sourceFile: TS.SourceFile): Set<s
   return names;
 }
 
+/** The tag from a Stencil `@Component({ tag: "..." })` decorator, if present. */
+export function stencilComponentTag(ts: TypeScript, cls: TS.ClassDeclaration): string | undefined {
+  const options = stencilComponentDecorator(ts, cls)?.arguments[0];
+  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
+  for (const property of options.properties) {
+    if (ts.isPropertyAssignment(property) && propertyName(ts, property.name) === "tag") {
+      return stringValues(ts, property.initializer)?.join("");
+    }
+  }
+  return undefined;
+}
+
 function stencilComponentDecorator(ts: TypeScript, cls: TS.ClassDeclaration): TS.CallExpression | undefined {
   const sourceFile = cls.getSourceFile();
   const names = stencilComponentNames(ts, sourceFile);

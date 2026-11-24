@@ -70,6 +70,37 @@ describe("cem-plugin-ssr-metadata", () => {
     expect((parent["x-ssr"] as { dependencies: string[] }).dependencies).toEqual(["my-child"]);
   });
 
+  it("reads the tag from a FAST Class.define({ name }) call", () => {
+    const manifest = analyzeFiles({
+      "counter.js": `
+        export class FastCounter extends FASTElement {
+          constructor() { super(); this.start = 0; }
+        }
+        FastCounter.define({ name: "fast-counter", template: html\`<p>count: \${(x) => x.start}</p>\` });`,
+    });
+    const declaration = declarationsByTag(manifest).get("fast-counter") as Record<string, unknown>;
+    expect(declaration["x-ssr"]).toMatchObject({ framework: "fast", domComplexity: "full", dependencies: [] });
+  });
+
+  it("reads the tag from a Stencil @Component({ tag }) decorator", () => {
+    const manifest = analyzeFiles({
+      "stencil-counter.tsx": `
+        import { Component, Prop, h } from "@stencil/core";
+        @Component({ tag: "stencil-counter", shadow: true })
+        export class StencilCounter {
+          @Prop() start: number = 0;
+          render() { return <p>count: {this.start}</p>; }
+        }`,
+    });
+    const declaration = declarationsByTag(manifest).get("stencil-counter") as Record<string, unknown>;
+    expect(declaration["x-ssr"]).toMatchObject({ framework: "stencil", domComplexity: "full" });
+  });
+
+  it("ignores FAST define calls whose class is not in the module", () => {
+    const manifest = analyzeFiles({ "other.js": `Unrelated.define({ name: "x-other" });` });
+    expect(declarationsByTag(manifest).get("x-other")).toBeUndefined();
+  });
+
   it("is safe with no custom elements in the manifest", () => {
     const manifest = analyzeFiles({ "empty.js": "export const x = 1;" });
     const declarations = (manifest.modules[0].declarations ?? []) as Record<string, unknown>[];

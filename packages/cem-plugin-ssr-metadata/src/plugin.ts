@@ -1,6 +1,6 @@
 import type { Module, Package } from "custom-elements-manifest/schema.js";
 import type { Plugin } from "@custom-elements-manifest/analyzer";
-import { analyzeClass } from "./analyze.js";
+import { analyzeClass, stencilComponentTag } from "./analyze.js";
 import type { SsrMetadata } from "./types.js";
 
 export const PLUGIN_NAME = "cem-plugin-ssr-metadata";
@@ -9,7 +9,34 @@ interface ElementDeclaration {
   kind?: string;
   name?: string;
   tagName?: string;
+  customElement?: boolean;
   "x-ssr"?: SsrMetadata;
+}
+
+/** Records the tag from `ClassName.define({ name: "tag-name", ... })` (FAST). */
+function recordFastDefinition(
+  ts: Parameters<NonNullable<Plugin["analyzePhase"]>>[0]["ts"],
+  call: import("typescript").CallExpression,
+  tagsByModule: WeakMap<Module, Map<string, string>>,
+  module: Module,
+): void {
+  const callee = call.expression;
+  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "define") return;
+  if (!ts.isIdentifier(callee.expression)) return;
+  const [options] = call.arguments;
+  if (!options || !ts.isObjectLiteralExpression(options)) return;
+  for (const property of options.properties) {
+    if (
+      ts.isPropertyAssignment(property) &&
+      ts.isIdentifier(property.name) &&
+      property.name.text === "name" &&
+      ts.isStringLiteral(property.initializer)
+    ) {
+      const tags = tagsByModule.get(module) ?? new Map<string, string>();
+      tagsByModule.set(module, tags);
+      tags.set(callee.expression.text, property.initializer.text);
+    }
+  }
 }
 
 /**
@@ -22,20 +49,45 @@ interface ElementDeclaration {
  */
 export default function ssrMetadataPlugin(): Plugin {
   const analysisByModule = new WeakMap<Module, Map<string, SsrMetadata>>();
+  const tagsByModule = new WeakMap<Module, Map<string, string>>();
 
   return {
     name: PLUGIN_NAME,
 
     analyzePhase({ ts, node, moduleDoc }) {
-      if (!ts.isClassDeclaration(node) || !node.name) return;
       const module = moduleDoc as Module;
+      if (ts.isCallExpression(node)) {
+        recordFastDefinition(ts, node, tagsByModule, module);
+        return;
+      }
+      if (!ts.isClassDeclaration(node) || !node.name) return;
       const classes = analysisByModule.get(module) ?? new Map<string, SsrMetadata>();
       analysisByModule.set(module, classes);
       classes.set(node.name.text, analyzeClass(ts, node));
+      const stencilTag = stencilComponentTag(ts, node);
+      if (stencilTag) {
+        const tags = tagsByModule.get(module) ?? new Map<string, string>();
+        tagsByModule.set(module, tags);
+        tags.set(node.name.text, stencilTag);
+      }
     },
 
     packageLinkPhase({ customElementsManifest }: { customElementsManifest: Package }) {
       const modules = customElementsManifest.modules;
+      // FAST (`Class.define({ name })`) and Stencil (`@Component({ tag })`) do not go through
+      // customElements.define, so the analyzer leaves their tagName unset. Fill it in here.
+      for (const module of modules) {
+        const tags = tagsByModule.get(module);
+        if (!tags) continue;
+        for (const declaration of (module.declarations ?? []) as ElementDeclaration[]) {
+          const tag = declaration.name ? tags.get(declaration.name) : undefined;
+          if (declaration.kind === "class" && tag && !declaration.tagName) {
+            declaration.tagName = tag;
+            declaration.customElement = true;
+          }
+        }
+      }
+
       const definedTags = new Set<string>();
       for (const module of modules) {
         for (const declaration of (module.declarations ?? []) as ElementDeclaration[]) {

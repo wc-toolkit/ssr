@@ -2,7 +2,7 @@ import { FASTElement, html, attr } from "@microsoft/fast-element";
 
 const template = html`<p>count: ${(x) => x.start}</p>`;
 
-class FastCounter extends FASTElement {
+export class FastCounter extends FASTElement {
   constructor() {
     super();
     this.start = 0;
