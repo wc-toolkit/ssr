@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { create } from "@custom-elements-manifest/analyzer";
+import ssrMetadataPlugin from "../src/index.js";
+import { ts } from "./helpers.js";
+
+function analyzeFiles(files: Record<string, string>) {
+  const modules = Object.entries(files).map(([fileName, source]) =>
+    ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true),
+  );
+  return create({ modules, plugins: [ssrMetadataPlugin()] });
+}
+
+function declarationsByTag(manifest: ReturnType<typeof create>) {
+  const map = new Map<string, Record<string, unknown>>();
+  for (const module of manifest.modules) {
+    for (const declaration of module.declarations ?? []) {
+      const tag = (declaration as { tagName?: string }).tagName;
+      if (tag) map.set(tag, declaration as unknown as Record<string, unknown>);
+    }
+  }
+  return map;
+}
+
+describe("cem-plugin-ssr-metadata", () => {
+  it("attaches x-ssr to a custom element declaration", () => {
+    const manifest = analyzeFiles({
+      "card.js": `
+        class MyCard extends HTMLElement {
+          connectedCallback() { this.shadowRoot.innerHTML = "<p>hi</p>"; }
+        }
+        customElements.define("my-card", MyCard);`,
+    });
+    const card = declarationsByTag(manifest).get("my-card") as Record<string, unknown>;
+    expect(card["x-ssr"]).toEqual({
+      framework: "vanilla",
+      domComplexity: "minimal",
+      dependencies: [],
+      needsLightDomChildren: false,
+      needsAncestorStack: false,
+    });
+  });
+
+  it("attaches metadata when customElements.define comes after the class", () => {
+    const manifest = analyzeFiles({
+      "a.js": `class A extends LitElement { render() { return html\`<b-thing></b-thing>\`; } }
+        customElements.define("a-thing", A);`,
+    });
+    const declaration = declarationsByTag(manifest).get("a-thing") as Record<string, unknown>;
+    expect(declaration["x-ssr"]).toMatchObject({ framework: "lit", domComplexity: "full", dependencies: [] });
+  });
+
+  it("leaves classes that are not custom elements without x-ssr", () => {
+    const manifest = analyzeFiles({ "util.js": "export class Helper {}" });
+    const helper = manifest.modules[0].declarations?.find((d) => d.name === "Helper") as Record<string, unknown>;
+    expect(helper["x-ssr"]).toBeUndefined();
+  });
+
+  it("prunes dependencies to tags defined in the manifest, and keeps self references out", () => {
+    const manifest = analyzeFiles({
+      "parent.js": `
+        class Parent extends LitElement {
+          render() { return html\`<my-child></my-child><sl-button></sl-button><my-parent></my-parent>\`; }
+        }
+        customElements.define("my-parent", Parent);`,
+      "child.js": `
+        class Child extends HTMLElement {}
+        customElements.define("my-child", Child);`,
+    });
+    const parent = declarationsByTag(manifest).get("my-parent") as Record<string, unknown>;
+    expect((parent["x-ssr"] as { dependencies: string[] }).dependencies).toEqual(["my-child"]);
+  });
+
+  it("is safe with no custom elements in the manifest", () => {
+    const manifest = analyzeFiles({ "empty.js": "export const x = 1;" });
+    const declarations = (manifest.modules[0].declarations ?? []) as Record<string, unknown>[];
+    expect(declarations.every((declaration) => declaration["x-ssr"] === undefined)).toBe(true);
+  });
+});

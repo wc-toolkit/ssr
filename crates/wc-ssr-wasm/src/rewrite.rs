@@ -131,7 +131,12 @@ fn handle_element(
     };
 
     let mut shadow = renderer.engine.render(tag, &attributes, &props, ancestors, &children)?;
-    if let Some(css) = metadata.static_styles.as_deref().filter(|css| !css.is_empty()) {
+    // Full-tier runtimes emit their own styles, so injecting staticStyles there would duplicate them.
+    if let Some(css) = metadata
+        .static_styles
+        .as_deref()
+        .filter(|css| !css.is_empty() && metadata.dom_complexity == DomComplexity::Minimal)
+    {
         shadow = format!("<style>{css}</style>{shadow}");
     }
     if !metadata.dependencies.is_empty() {

@@ -39,11 +39,13 @@ test("engine output parses as Declarative Shadow DOM in Chrome for every framewo
   const page = await browser.newPage();
   await page.goto(`file://${fixture("dsd-ssr-only.html")}`);
   const hosts = await shadows(page);
+  assert.match(hosts["lit-counter"], /^<!----><p>count: <!--\?lit\$\d+\$-->3<\/p><style>[\s\S]*<\/style>$/);
+  assert.equal((hosts["lit-counter"].match(/<style>/g) ?? []).length, 1);
+  delete hosts["lit-counter"];
   assert.deepEqual(hosts, {
     "my-counter": "<p>count: 3</p>",
     "my-badge": '<style>.badge { color: red; }</style><span class="badge">new</span>',
     "my-card": '<style>.card { border: 1px solid #ccc; }</style><ul class="card"><li>a</li><li>b</li></ul>',
-    "lit-counter": "<!----><p>count: <!--?lit$" + hosts["lit-counter"].match(/lit\$(\d+)\$/)[1] + "$-->3</p>",
     "fast-counter": "<!----><p>count: 3<!----></p>",
     "stencil-counter": "<p>count: 3</p>",
     "c-counter": "<p>count: 3</p>",

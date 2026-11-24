@@ -12,3 +12,4 @@ examples/stencil/.stencil/
 tmp/
 examples/astro-app/dist/
 examples/astro-app/.astro/
+packages/cem-plugin-ssr-metadata/dist/

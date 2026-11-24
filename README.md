@@ -80,7 +80,7 @@ Next.js: middleware cannot rewrite the body of a page Next renders itself. Use `
 - `domComplexity: "client-only"` — left untouched.
 - `domComplexity: "minimal"` (default) — rendered with the minimal shim.
 - `domComplexity: "full"` — rendered with the full shim (linkedom). The tier is per document: if any declared component is `full`, every component in that render uses the full tier.
-- `staticStyles` — emitted as `<style>` inside the shadow template, before the rendered content.
+- `staticStyles` — emitted as `<style>` inside the shadow template, before the rendered content, on the minimal tier only. Full-tier runtimes emit their own styles, so injecting them too duplicated the CSS (confirmed for Lit).
 - `dependencies` — when non-empty, the component's shadow fragment is rendered again for nested custom elements. Components without dependencies are not recursed into.
 - `needsAncestorStack` — when any component sets it, the rewriter tracks open ancestors and passes them to components as `ssrContext.ancestors`.
 - `needsLightDomChildren` — the light DOM children of each host are captured before rendering and passed to the component as `this.innerHTML`. `lol_html` cannot return raw inner HTML, so `light_dom.rs` rebuilds it from the token stream. The output is the same as the DOM serialization for well-formed markup. The page output still contains the light DOM as written.
@@ -164,6 +164,12 @@ Recommendation: keep mode for FAST and LWC; replace mode for Lit and Stencil; ei
 | FAST | Works (full tier) | Needs the FAST fixes above. Client hydration verified in Chrome. |
 | Stencil | Works (full tier) | Compiled with Stencil's `dist-custom-elements` target. Client bundle duplicates the server render without Stencil's hydrate build. |
 | LWC | Works (full tier) | Compiled with `@lwc/rollup-plugin` (synthetic shadow disabled). Needs the custom element lifecycle fix below. |
+
+## Generating x-ssr metadata
+
+`packages/cem-plugin-ssr-metadata` is a Custom Elements Manifest analyzer plugin that derives `x-ssr` from each component's source. `custom-elements-manifest.config.mjs` at the root shows the setup, and `examples/manifest/custom-elements.json` is its output for the examples. Its README has the rules and limits.
+
+Known gap: FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize, so the plugin can't attach metadata to them yet. Their manifest entries need hand-written `x-ssr` until that's handled.
 
 ## Module strictness
 

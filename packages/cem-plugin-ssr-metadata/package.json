@@ -1,0 +1,30 @@
+{
+  "name": "cem-plugin-ssr-metadata",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Custom Elements Manifest analyzer plugin that adds x-ssr metadata for wc-ssr",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "@types/node": "^26.6.6",
+    "custom-elements-manifest": "^2.1.0",
+    "typescript": "^5.4.5",
+    "vitest": "^5.1.1"
+  }
+}

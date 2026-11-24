@@ -4,4 +4,5 @@ packages:
 
 allowBuilds:
   esbuild: true
+  rs-module-lexer: true
   sharp: false
