@@ -32,6 +32,14 @@ plus serialized CSS rules in order. This is **not** full HTML, interaction, or v
    not from library helper names, which are specific to each library. The source scan keeps only
    standard DOM reads of the host's children.
 
+3. **Missing browser APIs during a render.** Charm's button is form-associated and calls
+   `attachInternals()`. Web Awesome reads `navigator.language` and uses `new Event(...)` when it loads. The
+   shim also called linkedom's `dispatchEvent`, which writes read-only `Event` fields and threw from
+   `firstUpdated`. The shim now (a) no-ops event dispatch on every element, since events are not delivered
+   during SSR, (b) provides a stub `ElementInternals` with no-op validation and form methods, (c) exposes
+   `Event` and `CustomEvent` globals, and (d) provides `navigator` with the en-US locale that the browser
+   pilot runs in. `tests/shim-compat.test.mjs` covers these.
+
 ## Metadata: why the generator, not the analyzer
 
 The metadata is produced by the cem-generator pipeline with `ssrMetadataPlugin()`, which resolves
@@ -42,8 +50,8 @@ safe for these libraries unless framework detection is improved.
 
 ## Still open
 
-- Only the default-attribute cards plus slotted header/footer cases are covered. No nested children,
-  event handling, state changes, or hydration.
+- Nested cases cover one child button per card. Event handling, state changes, and hydration are not
+  covered. Events are not delivered in SSR, so listeners that matter to the output are out of scope.
 - Dependency closure: Charm's class-based `static dependencies` and scoped `<scoped-*>` tags, and Web
   Awesome's JSDoc `@dependency` tags and side-effect imports, are not yet extracted. The checked-in
   Web Awesome manifest has no `wa-button` even though its source defines it, so a fresh, validated

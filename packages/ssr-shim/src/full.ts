@@ -33,6 +33,8 @@ const { window, document } = parseHTML("<!doctype html><html><head></head><body>
 
 const scope = globalThis as unknown as Record<string, unknown>;
 const windowGlobals = [
+  "Event",
+  "CustomEvent",
   "customElements",
   "HTMLElement",
   "Node",
@@ -143,9 +145,35 @@ function finish(id: number): string {
 }
 
 // Stencil emits events on prop changes. linkedom has no dispatchEvent or CustomEvent.
+// Events are not delivered during a server render. linkedom's own dispatchEvent assigns to
+// read-only Event fields (eventPhase), which throws when a component emits an event from
+// firstUpdated, so the method is replaced on every element rather than only when missing.
 const elementPrototype = Object.getPrototypeOf(document.createElement("div"));
-if (typeof elementPrototype.dispatchEvent !== "function") {
-  elementPrototype.dispatchEvent = () => true;
+elementPrototype.dispatchEvent = () => true;
+
+// Form-associated components call attachInternals() in their constructor. linkedom has no
+// ElementInternals. A server render has no form submission or validation, so the stub only
+// has to accept the calls components make.
+class ElementInternalsStub {
+  readonly states = new Set<string>();
+  readonly validity = { valid: true };
+  readonly validationMessage = "";
+  readonly willValidate = false;
+  readonly labels: unknown[] = [];
+  readonly form = null;
+  setFormValue(): void {}
+  setValidity(): void {}
+  checkValidity(): boolean {
+    return true;
+  }
+  reportValidity(): boolean {
+    return true;
+  }
+}
+if (typeof elementPrototype.attachInternals !== "function") {
+  elementPrototype.attachInternals = function (): ElementInternalsStub {
+    return new ElementInternalsStub();
+  };
 }
 if (scope.CustomEvent === undefined) {
   class CustomEvent {
@@ -164,6 +192,12 @@ if (scope.CustomEvent === undefined) {
     }
   }
   scope.CustomEvent = CustomEvent;
+}
+
+// Components read the locale at load (Web Awesome's LocalizeController). The values match the
+// en-US locale that the browser pilot runs in, so server and client agree on localized output.
+if (scope.navigator === undefined) {
+  scope.navigator = { language: "en-US", languages: ["en-US"], userAgent: "wc-ssr", platform: "" };
 }
 
 // Libraries create MutationObservers at load time (FAST 2 does). linkedom has none. A
