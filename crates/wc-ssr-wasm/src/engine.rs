@@ -5,10 +5,15 @@ const MINIMAL_SHIM: &str = include_str!("../../../packages/ssr-shim/dist/shim.js
 const FULL_SHIM: &str = include_str!("../../../packages/ssr-shim/dist/full.js");
 
 #[derive(Deserialize)]
-#[serde(tag = "ok", rename_all = "lowercase")]
-enum Outcome {
-    Ok { html: String },
-    Err { error: String },
+struct Reply {
+    ok: bool,
+    id: Option<u32>,
+    html: Option<String>,
+    error: Option<String>,
+}
+
+fn reply(raw: &str) -> Result<Reply, String> {
+    serde_json::from_str(raw).map_err(|err| format!("invalid shim reply: {err}"))
 }
 
 pub struct Engine {
@@ -45,29 +50,33 @@ impl Engine {
             .iter()
             .map(|(name, value)| (name.clone(), serde_json::Value::String(value.clone())))
             .collect();
-        let script = format!(
-            "globalThis.__wcOut = null;\
-             new Promise((resolve) => resolve(__wcSsr.render({}, {}, {}, {{ ancestors: {} }})))\
-             .then((html) => {{ globalThis.__wcOut = JSON.stringify({{ ok: 'ok', html }}); }},\
-                   (err) => {{ globalThis.__wcOut = JSON.stringify({{ ok: 'err', error: String(err && err.message || err) }}); }});",
+        let start_script = format!(
+            "globalThis.__wcOut = (() => {{ try {{ return JSON.stringify({{ ok: true, id: __wcSsr.start({}, {}, {}, {{ ancestors: {} }}) }}); }} catch (err) {{ return JSON.stringify({{ ok: false, error: String(err && err.message || err) }}); }} }})();",
             serde_json::to_string(tag_name).map_err(|err| err.to_string())?,
             serde_json::to_string(&attributes).map_err(|err| err.to_string())?,
             serde_json::to_string(props).map_err(|err| err.to_string())?,
             serde_json::to_string(ancestors).map_err(|err| err.to_string())?,
         );
         self.context.with(|ctx| {
-            ctx.eval::<(), _>(script.as_str())
+            ctx.eval::<(), _>(start_script.as_str())
                 .catch(&ctx)
                 .map_err(|err| format!("render <{tag_name}> failed: {err}"))?;
+            let started = reply(&ctx.eval::<String, _>("globalThis.__wcOut").catch(&ctx).map_err(|err| err.to_string())?)?;
+            if !started.ok {
+                return Err(started.error.unwrap_or_default());
+            }
+            let id = started.id.ok_or_else(|| format!("render <{tag_name}> returned no id"))?;
+
             while ctx.execute_pending_job() {}
-            let raw = ctx
-                .eval::<Option<String>, _>("globalThis.__wcOut")
-                .catch(&ctx)
-                .map_err(|err| err.to_string())?
-                .ok_or_else(|| format!("render <{tag_name}> did not complete"))?;
-            match serde_json::from_str::<Outcome>(&raw).map_err(|err| err.to_string())? {
-                Outcome::Ok { html } => Ok(html),
-                Outcome::Err { error } => Err(error),
+
+            let finish_script = format!(
+                "globalThis.__wcOut = (() => {{ try {{ return JSON.stringify({{ ok: true, html: __wcSsr.finish({id}) }}); }} catch (err) {{ return JSON.stringify({{ ok: false, error: String(err && err.message || err) }}); }} }})();"
+            );
+            ctx.eval::<(), _>(finish_script.as_str()).catch(&ctx).map_err(|err| err.to_string())?;
+            let finished = reply(&ctx.eval::<String, _>("globalThis.__wcOut").catch(&ctx).map_err(|err| err.to_string())?)?;
+            match (finished.ok, finished.html, finished.error) {
+                (true, Some(html), _) => Ok(html),
+                (_, _, error) => Err(error.unwrap_or_else(|| format!("render <{tag_name}> failed"))),
             }
         })
     }

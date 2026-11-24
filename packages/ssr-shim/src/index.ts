@@ -1,3 +1,4 @@
+import "./console";
 type Attributes = Map<string, string>;
 
 interface ElementConstructor {
@@ -103,12 +104,17 @@ const customElements = {
   },
 };
 
-function render(
+const pending = new Map<number, ShimHTMLElement>();
+let nextRenderId = 1;
+
+// Two steps so the engine can drain deferred work between them: `start` creates
+// and connects the element, `finish` serializes its shadow root.
+function start(
   tagName: string,
   attributes: Record<string, string>,
   props: Record<string, unknown>,
   context: SsrContext,
-): string {
+): number {
   const ctor = registry.get(tagName);
   if (!ctor) {
     throw new Error(`<${tagName}> is not defined`);
@@ -120,6 +126,17 @@ function render(
   Object.assign(element, props);
   element.ssrContext = context;
   element.connectedCallback?.();
+  const id = nextRenderId++;
+  pending.set(id, element);
+  return id;
+}
+
+function finish(id: number): string {
+  const element = pending.get(id);
+  if (!element) {
+    throw new Error(`no pending render ${id}`);
+  }
+  pending.delete(id);
   return element.shadowRoot ? element.shadowRoot.serialize() : "";
 }
 
@@ -127,6 +144,6 @@ const globals = globalThis as unknown as Record<string, unknown>;
 globals.HTMLElement = ShimHTMLElement;
 globals.CSSStyleSheet = ShimStyleSheet;
 globals.customElements = customElements;
-globals.__wcSsr = { render };
+globals.__wcSsr = { start, finish };
 
 export {};

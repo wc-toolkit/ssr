@@ -3,3 +3,9 @@ node_modules/
 packages/ssr-shim/dist/
 packages/wc-ssr-host/dist/
 examples/lit/dist/
+examples/fast/dist/
+examples/lwc/dist/
+examples/stencil/dist/
+examples/stencil/dist-tsc/
+examples/stencil/dist-bundle/
+examples/stencil/.stencil/
