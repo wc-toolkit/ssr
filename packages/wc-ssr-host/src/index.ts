@@ -1,5 +1,7 @@
 import { createWasiImports } from "./wasi.js";
 
+export { clearServerShadowRootsScript } from "./hydration.js";
+
 export interface SsrOptions {
   /** Compiled `wc_ssr_wasm.wasm` bytes, or a promise for them. */
   wasm: BufferSource | Promise<BufferSource>;

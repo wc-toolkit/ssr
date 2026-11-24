@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { cem, createTestSsr, readExample } from "../tests/helpers.mjs";
+import { clearServerShadowRootsScript } from "../packages/wc-ssr-host/dist/index.js";
 
 const cases = [
   {
@@ -68,3 +69,9 @@ await writeFile(
   "tmp/dsd-hydrate.html",
   `<!doctype html><html><head><meta charset="utf-8"></head><body>\n${body}\n${inlined}\n</body></html>\n`,
 );
+
+await writeFile(
+  "tmp/dsd-hydrate-replace.html",
+  `<!doctype html><html><head><meta charset="utf-8"></head><body>\n${body}\n${clearServerShadowRootsScript}\n${inlined}\n</body></html>\n`,
+);
+

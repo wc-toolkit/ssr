@@ -72,3 +72,18 @@ test("client bundles keep, duplicate, or replace server markup per framework (ch
   assert.equal(hosts["fast-counter"], "<!----><p>count: 3<!----></p>");
   await page.close();
 });
+
+test("replace mode (clearServerShadowRootsScript) renders each framework once", { skip }, async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`file://${fixture("dsd-hydrate-replace.html")}`);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const hosts = await shadows(page);
+  assert.deepEqual(errors, [], "client bundles should not throw");
+  assert.equal((hosts["lit-counter"].match(/count:/g) ?? []).length, 1);
+  assert.equal(hosts["stencil-counter"], "<p>count: 3</p>");
+  assert.equal(hosts["fast-counter"], "<!----><p>count: 3<!----></p>");
+  assert.equal(hosts["c-counter"], "<p>count: 3</p>");
+  await page.close();
+});

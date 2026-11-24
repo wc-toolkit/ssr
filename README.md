@@ -144,7 +144,16 @@ Results with Chrome:
   - Lit and Stencil: duplicated. Each client bundle appends a new render after the server markup. Both need their own hydration entry point (`@lit-labs/ssr-client` hydrate, Stencil's hydrate build), and their SSR markers differ from ours.
   - FAST: correct once the example sets `start` in the constructor. A class field (`start = 0`) shadows FAST's accessor and was a bug in the example, not the engine.
 
-Hydration is framework-specific. The engine guarantees the server markup; keeping it on the client needs each framework's hydration mode or idempotent components.
+### Hydration decision
+
+The engine guarantees the server markup. What the client bundle does with it is a page-level choice, and the engine can't make it per framework without special cases. Two modes:
+
+- **Keep** (default, no extra code). The server markup stays. Components that don't re-render on connect (FAST, LWC) keep it. Components that re-render replace it with their own output, and state they never received is lost (vanilla `my-card` in the fixture). Lit and Stencil append a second copy.
+- **Replace** (`clearServerShadowRootsScript`, exported from `@wc-ssr/host`). Include the script before the client bundles. It empties each declarative shadow root, so each component renders once. Cost: the server content is visible until the bundles run, then swapped. Props from state still have to match the server render, or the re-render will differ.
+
+The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ssr-client`, Stencil's hydrate target). Those need framework-specific SSR markers that this engine does not emit, so they aren't used here. FAST's hydration markers are also not emitted, so FAST uses keep mode.
+
+Recommendation: keep mode for FAST and LWC; replace mode for Lit and Stencil; either for Vanilla, depending on whether its components re-render on connect.
 
 ## Framework status
 
