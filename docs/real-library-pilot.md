@@ -9,15 +9,19 @@ script's imports. The probe exits nonzero on any mismatch.
 
 ## Results
 
-| Library | Case | Structure | CSS rules | Result |
-| --- | --- | --- | --- | --- |
-| Charm `<ch-card>` | defaults | match | 18 | match |
-| Charm `<ch-card>` | heading, subheading, media-position | match | 18 | match |
-| Web Awesome `<wa-card>` | defaults | match | 26 | match |
-| Web Awesome `<wa-card>` | appearance, `with-header`, `with-footer`, slotted header and footer | match | 26 | match |
+| Case | Hosts compared | Browser CSS rules | wc-ssr CSS rules | Result |
+| --- | --- | ---: | ---: | --- |
+| Charm `ch-card`, defaults | card | 18 | 18 | match |
+| Charm `ch-card`, heading and subheading attributes | card | 18 | 18 | match |
+| Charm `ch-card` > `ch-button` | card, button | 50 | 50 | match |
+| Charm `ch-card` > `ch-button` > `ch-icon` | card, button, icon | 65 | 65 | match |
+| Web Awesome `wa-card`, defaults | card | 26 | 26 | match |
+| Web Awesome `wa-card`, appearance, header and footer slots | card | 26 | 26 | match |
+| Web Awesome `wa-card` > `wa-button` | card, button | 63 | 63 | match |
+| Web Awesome `wa-card` > `wa-button` > `wa-icon` | card, button, icon | 114 | 114 | match |
 
-Comparison rules: shadow element tags and attributes (class values compared as token sets) in order,
-plus serialized CSS rules in order. This is **not** full HTML, interaction, or visual parity.
+Comparison rules: for every shadow root on the page (in document order), element tags and attributes
+(class values compared as token sets) and serialized CSS rules, in order. This is **not** full HTML, interaction, or visual parity.
 
 ## What the pilot found and fixed
 
@@ -50,7 +54,7 @@ safe for these libraries unless framework detection is improved.
 
 ## Still open
 
-- Nested cases cover one child button per card. Event handling, state changes, and hydration are not
+- Nested cases cover a button in a card, and an icon in that button (three levels), for each library. Event handling, state changes, and hydration are not
   covered. Events are not delivered in SSR, so listeners that matter to the output are out of scope.
 - Dependency closure: Charm's class-based `static dependencies` and scoped `<scoped-*>` tags, and Web
   Awesome's JSDoc `@dependency` tags and side-effect imports, are not yet extracted. The checked-in
