@@ -184,7 +184,7 @@ import { createSsr } from "@wc-ssr/host";
 import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
 import components from "./components.txt";   // wrangler: [[rules]] type = "Text"
 
-const ssr = createSsr({ wasm: wasmModule, manifest, components });
+const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // await it once, then reuse
 ```
 
 `createSsr` accepts a `WebAssembly.Module`, or the bytes, or a promise for either. `examples/worker` shows the full setup and is tested with `wrangler dev --local`.
