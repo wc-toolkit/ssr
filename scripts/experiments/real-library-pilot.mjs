@@ -70,7 +70,7 @@ try {
       return {
         defined: !!customElements.get(tag),
         elements: [...root.querySelectorAll("*")].map((node) => node.localName),
-        cssRules: [...root.adoptedStyleSheets].reduce((total, sheet) => total + sheet.cssRules.length, 0),
+        cssRules: [...root.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)),
       };
     }, bundle, item.tag);
     await page.close();
@@ -81,11 +81,11 @@ try {
       const root = document.querySelector(tag)?.shadowRoot;
       if (!root) return null;
       const styles = [...root.querySelectorAll("style")];
-      const cssRules = styles.reduce((total, style) => {
+      const cssRules = styles.flatMap((style) => {
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(style.textContent);
-        return total + sheet.cssRules.length;
-      }, 0);
+        return [...sheet.cssRules].map((rule) => rule.cssText);
+      });
       return {
         elements: [...root.querySelectorAll("*:not(style)")].map((node) => node.localName),
         cssRules,
@@ -95,7 +95,7 @@ try {
     assert.ok(server, `${item.tag} did not parse as declarative shadow DOM`);
 
     const elementStructureMatches = JSON.stringify(client.elements) === JSON.stringify(server.elements);
-    const stylesheetRulesMatch = client.cssRules === server.cssRules;
+    const stylesheetRulesMatch = JSON.stringify(client.cssRules) === JSON.stringify(server.cssRules);
     if (!client.defined || !elementStructureMatches || !stylesheetRulesMatch || pageErrors.length) {
       process.exitCode = 1;
     }
@@ -106,8 +106,8 @@ try {
       ssrBytes: pageHtml.length,
       registeredInBrowser: client.defined,
       elementStructureMatches,
-      browserCssRules: client.cssRules,
-      serverCssRules: server.cssRules,
+      browserCssRules: client.cssRules.length,
+      serverCssRules: server.cssRules.length,
       stylesheetRulesMatch,
       pageErrors,
     }));

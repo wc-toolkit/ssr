@@ -11,14 +11,15 @@ Neither library is built, changed, or committed here.
 
 | Library / pilot | Bundle bytes | DSD element structure | Browser CSS rules | wc-ssr CSS rules | Result |
 | --- | ---: | --- | ---: | ---: | --- |
-| Charm UX `<ch-card>` | 115,855 | Same elements | 18 | 7 | **Incomplete CSS** |
-| Web Awesome `<wa-card>` | 44,911 | Same elements | 26 | 3 | **Incomplete CSS** |
+| Charm UX `<ch-card>` | 115,855 | Same elements | 18 | 18 (same serialized rules, in order) | **Match** |
+| Web Awesome `<wa-card>` | 44,911 | Same elements | 26 | 26 (same serialized rules, in order) | **Match** |
 
-The browser uses multiple `adoptedStyleSheets`; the current full shim emits
-only one `<style>` for each pilot. Matching element tag sequences is a limited
-structural check, **not** full HTML or visual parity. Both inputs parse into
-open declarative shadow roots. Do **not** call these libraries fully supported
-or use their current output as a production visual baseline.
+**Fixed:** Lit computes a class's styles in `finalize()`, which browsers trigger when `customElements.define` reads `observedAttributes`. The registry never read it, so subclasses such as Web Awesome's `WaCard` emitted only their base styles. `custom-elements.ts` now reads it at define time. `tests/lit-styles.test.mjs` fails without that read and passes with it.
+
+The check compares element tag sequences and the serialized CSS rules in order,
+for these two default-attribute cards only. It is **not** full HTML, attribute,
+slot, interaction, or visual parity. Do **not** call these libraries fully
+supported or use this output as a production visual baseline.
 
 ## CEM and bundle implications
 
@@ -38,7 +39,6 @@ or use their current output as a production visual baseline.
   hydration markers. These are additional checks, **not** solved by this
   card-only pilot.
 
-Next: fix the generic full-tier stylesheet serialization, add parity tests
-for CSS as well as shadow structure, and only then try CEM-guided sub-bundles
-and dependency extraction with these libraries. Missing or dynamic metadata
-must keep the conservative full-bundle path.
+Next: extend the parity probe to components with attributes, slots, and nested
+children, then try CEM-guided sub-bundles and dependency extraction. Missing or
+dynamic metadata must keep the conservative full-bundle path.

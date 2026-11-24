@@ -15,6 +15,14 @@ await build({
 });
 
 await build({
+  entryPoints: ["examples/lit/styled.js"],
+  bundle: true,
+  format: "iife",
+  target: "es2020",
+  outfile: "examples/lit/dist/styled.js",
+});
+
+await build({
   entryPoints: ["examples/fast/counter.js"],
   bundle: true,
   format: "iife",

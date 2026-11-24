@@ -40,6 +40,9 @@ export function installCustomElementLifecycle(registry: Registry, document: any)
   const originalDefine = registry.define.bind(registry);
   registry.define = (name, constructor, options) => {
     originalDefine(name, constructor, options);
+    // The spec reads observedAttributes once during define. Lit computes elementStyles in that
+    // getter (finalize), so skipping it drops the subclass's styles.
+    void (constructor as { observedAttributes?: unknown }).observedAttributes;
     const prototype = constructor.prototype;
     const callbacks: Callbacks = {};
     for (const callbackName of LIFECYCLE) {
