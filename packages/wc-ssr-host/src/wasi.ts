@@ -4,6 +4,7 @@
 
 const ERRNO_SUCCESS = 0;
 const ERRNO_BADF = 8;
+const MONOTONIC_CLOCK = 1;
 
 export type WasiImports = Record<string, (...args: number[]) => number>;
 
@@ -16,8 +17,13 @@ export function createWasiImports(getMemory: () => WebAssembly.Memory): WasiImpo
       crypto.getRandomValues(bytes().subarray(buffer, buffer + length));
       return ERRNO_SUCCESS;
     },
-    clock_time_get(_clockId: number, _precision: bigint | number, timePtr: number): number {
-      view().setBigUint64(timePtr, BigInt(Date.now()) * 1_000_000n, true);
+    clock_time_get(clockId: number, _precision: bigint | number, timePtr: number): number {
+      // Clock 1 is monotonic. It uses performance.now() so the renderer's profiler can
+      // time stages below a millisecond; the wall clock keeps Date.now().
+      const nanos = clockId === MONOTONIC_CLOCK && typeof performance !== "undefined"
+        ? BigInt(Math.round(performance.now() * 1_000_000))
+        : BigInt(Date.now()) * 1_000_000n;
+      view().setBigUint64(timePtr, nanos, true);
       return ERRNO_SUCCESS;
     },
     fd_write(fd: number, iovs: number, iovsLength: number, writtenPtr: number): number {

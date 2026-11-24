@@ -88,16 +88,21 @@ function attachInChain(element: any, chain: AncestorElement[]): any {
 
 // Two steps so the engine can drain deferred work (Lit, FAST and Stencil update
 // in microtasks) before the shadow root is serialized.
+// The arguments arrive as JSON text: the renderer calls this function directly and
+// does not build JS objects, so the parsing happens here.
 function start(
   tagName: string,
-  attributes: Record<string, string>,
-  props: Record<string, unknown>,
-  context: SsrContext,
+  attributesJson: string,
+  propsJson: string,
+  contextJson: string,
   lightDom: string,
 ): number {
   if (!scope.customElements || !(scope.customElements as any).get(tagName)) {
     throw new Error(`<${tagName}> is not defined`);
   }
+  const attributes: Record<string, string> = JSON.parse(attributesJson);
+  const props: Record<string, unknown> = JSON.parse(propsJson);
+  const context: SsrContext = JSON.parse(contextJson);
   const element: any = document.createElement(tagName);
   for (const [name, value] of Object.entries(attributes)) {
     element.setAttribute(name, value);

@@ -117,17 +117,22 @@ let nextRenderId = 1;
 
 // Two steps so the engine can drain deferred work between them: `start` creates
 // and connects the element, `finish` serializes its shadow root.
+// The arguments arrive as JSON text: the renderer calls this function directly and
+// does not build JS objects, so the parsing happens here.
 function start(
   tagName: string,
-  attributes: Record<string, string>,
-  props: Record<string, unknown>,
-  context: SsrContext,
+  attributesJson: string,
+  propsJson: string,
+  contextJson: string,
   lightDom: string,
 ): number {
   const ctor = registry.get(tagName);
   if (!ctor) {
     throw new Error(`<${tagName}> is not defined`);
   }
+  const attributes: Record<string, string> = JSON.parse(attributesJson);
+  const props: Record<string, unknown> = JSON.parse(propsJson);
+  const context: SsrContext = JSON.parse(contextJson);
   const element = new ctor();
   for (const [name, value] of Object.entries(attributes)) {
     element.setAttribute(name, value);

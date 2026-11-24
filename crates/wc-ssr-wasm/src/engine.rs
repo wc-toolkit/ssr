@@ -1,7 +1,8 @@
+use crate::profile::Profiler;
 use crate::rewrite::Ancestor;
 use rquickjs::module::{Declared, WriteOptions};
-use rquickjs::{CatchResultExt, Context, Ctx, Module, Runtime};
-use serde::{Deserialize, Serialize};
+use rquickjs::{CatchResultExt, CaughtError, Context, Ctx, Function, Module, Object, Runtime};
+use serde::Serialize;
 use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -30,18 +31,6 @@ impl<'a> JsContext<'a> {
     }
 }
 
-#[derive(Deserialize)]
-struct Reply {
-    ok: bool,
-    id: Option<u32>,
-    html: Option<String>,
-    error: Option<String>,
-}
-
-fn reply(raw: &str) -> Result<Reply, String> {
-    serde_json::from_str(raw).map_err(|err| format!("invalid shim reply: {err}"))
-}
-
 thread_local! {
     // Compiled bytecode for the shim and component bundle, keyed by tier and bundle hash.
     // Each render still gets a fresh runtime, so no state carries over between renders.
@@ -56,12 +45,13 @@ const BUNDLE_MODULE: &str = "wc-ssr-components.js";
 pub struct Engine {
     context: Context,
     _runtime: Runtime,
+    profiler: Profiler,
 }
 
 impl Engine {
-    pub fn new(component_bundle_js: &str, full_tier: bool) -> Result<Self, String> {
-        let runtime = Runtime::new().map_err(|err| err.to_string())?;
-        let context = Context::full(&runtime).map_err(|err| err.to_string())?;
+    pub fn new(component_bundle_js: &str, full_tier: bool, profiler: Profiler) -> Result<Self, String> {
+        let runtime = profiler.time("engine.runtime_create", || Runtime::new().map_err(|err| err.to_string()))?;
+        let context = profiler.time("engine.context_create", || Context::full(&runtime).map_err(|err| err.to_string()))?;
         let shim = if full_tier { FULL_SHIM } else { MINIMAL_SHIM };
         let key = (full_tier, hash(component_bundle_js));
         context.with(|ctx| {
@@ -69,9 +59,10 @@ impl Engine {
             let (shim_bytes, bundle_bytes) = match cached {
                 Some(bytes) => bytes,
                 None => {
+                    profiler.count("engine.bytecode_cache_miss");
                     let bytes = (
-                        compile(&ctx, SHIM_MODULE, shim)?,
-                        compile(&ctx, BUNDLE_MODULE, component_bundle_js)?,
+                        profiler.time("engine.bytecode_compile_shim", || compile(&ctx, SHIM_MODULE, shim))?,
+                        profiler.time("engine.bytecode_compile_bundle", || compile(&ctx, BUNDLE_MODULE, component_bundle_js))?,
                     );
                     BYTECODE.with(|cache| {
                         let mut cache = cache.borrow_mut();
@@ -83,12 +74,22 @@ impl Engine {
                     bytes
                 }
             };
-            load(&ctx, &shim_bytes).map_err(|err| format!("shim failed to load: {err}"))?;
-            load(&ctx, &bundle_bytes).map_err(|err| format!("component bundle failed: {err}"))?;
-            while ctx.execute_pending_job() {}
+            profiler.time("engine.load_shim", || load(&ctx, &shim_bytes, &profiler))
+                .map_err(|err| format!("shim failed to load: {err}"))?;
+            profiler.time("engine.load_bundle", || load(&ctx, &bundle_bytes, &profiler))
+                .map_err(|err| format!("component bundle failed: {err}"))?;
+            profiler.time("engine.jobs_after_load", || while ctx.execute_pending_job() {});
             Ok::<(), String>(())
         })?;
-        Ok(Self { context, _runtime: runtime })
+        Ok(Self { context, _runtime: runtime, profiler })
+    }
+
+    pub fn profiler(&self) -> &Profiler {
+        &self.profiler
+    }
+
+    pub fn into_profiler(self) -> Profiler {
+        self.profiler
     }
 
     pub fn render(
@@ -100,40 +101,49 @@ impl Engine {
         scope: &[Ancestor],
         light_dom: &str,
     ) -> Result<String, String> {
-        let attributes: serde_json::Map<String, serde_json::Value> = attributes
-            .iter()
-            .map(|(name, value)| (name.clone(), serde_json::Value::String(value.clone())))
-            .collect();
-        let start_script = format!(
-            "globalThis.__wcOut = (() => {{ try {{ return JSON.stringify({{ ok: true, id: __wcSsr.start({}, {}, {}, {}, {}) }}); }} catch (err) {{ return JSON.stringify({{ ok: false, error: String(err && err.message || err) }}); }} }})();",
-            serde_json::to_string(tag_name).map_err(|err| err.to_string())?,
-            serde_json::to_string(&attributes).map_err(|err| err.to_string())?,
-            serde_json::to_string(props).map_err(|err| err.to_string())?,
-            serde_json::to_string(&JsContext::new(ancestry, scope)).map_err(|err| err.to_string())?,
-            serde_json::to_string(light_dom).map_err(|err| err.to_string())?,
-        );
+        let profiler = &self.profiler;
+        let (attributes_json, props_json, context_json) = profiler.time("element.encode_args", || -> Result<_, String> {
+            let attributes: serde_json::Map<String, serde_json::Value> = attributes
+                .iter()
+                .map(|(name, value)| (name.clone(), serde_json::Value::String(value.clone())))
+                .collect();
+            Ok((
+                serde_json::to_string(&attributes).map_err(|err| err.to_string())?,
+                serde_json::to_string(props).map_err(|err| err.to_string())?,
+                serde_json::to_string(&JsContext::new(ancestry, scope)).map_err(|err| err.to_string())?,
+            ))
+        })?;
         self.context.with(|ctx| {
-            ctx.eval::<(), _>(start_script.as_str())
+            let shim: Object = ctx.globals().get("__wcSsr").catch(&ctx).map_err(|err| err.to_string())?;
+            let start: Function = shim.get("start").catch(&ctx).map_err(|err| err.to_string())?;
+            let finish: Function = shim.get("finish").catch(&ctx).map_err(|err| err.to_string())?;
+            let id: u32 = profiler
+                .time("element.start", || start.call((tag_name, attributes_json, props_json, context_json, light_dom)))
                 .catch(&ctx)
-                .map_err(|err| format!("render <{tag_name}> failed: {err}"))?;
-            let started = reply(&ctx.eval::<String, _>("globalThis.__wcOut").catch(&ctx).map_err(|err| err.to_string())?)?;
-            if !started.ok {
-                return Err(started.error.unwrap_or_default());
-            }
-            let id = started.id.ok_or_else(|| format!("render <{tag_name}> returned no id"))?;
+                .map_err(caught_message)?;
 
-            while ctx.execute_pending_job() {}
+            profiler.time("element.drain_jobs", || while ctx.execute_pending_job() {});
 
-            let finish_script = format!(
-                "globalThis.__wcOut = (() => {{ try {{ return JSON.stringify({{ ok: true, html: __wcSsr.finish({id}) }}); }} catch (err) {{ return JSON.stringify({{ ok: false, error: String(err && err.message || err) }}); }} }})();"
-            );
-            ctx.eval::<(), _>(finish_script.as_str()).catch(&ctx).map_err(|err| err.to_string())?;
-            let finished = reply(&ctx.eval::<String, _>("globalThis.__wcOut").catch(&ctx).map_err(|err| err.to_string())?)?;
-            match (finished.ok, finished.html, finished.error) {
-                (true, Some(html), _) => Ok(html),
-                (_, _, error) => Err(error.unwrap_or_else(|| format!("render <{tag_name}> failed"))),
-            }
+            profiler.time("element.finish", || finish.call((id,)))
+                .catch(&ctx)
+                .map_err(caught_message)
         })
+    }
+}
+
+/// The message of a JS exception, as the shim's `String(err && err.message || err)` gave it.
+fn caught_message(err: CaughtError) -> String {
+    match err {
+        CaughtError::Exception(exception) => match exception.message().filter(|message| !message.is_empty()) {
+            Some(message) => message,
+            // `String(err)` for an error with an empty message is just its name.
+            None => exception.get::<_, Option<String>>("name").ok().flatten().unwrap_or_else(|| "Error".to_string()),
+        },
+        CaughtError::Value(value) => value
+            .as_string()
+            .and_then(|text| text.to_string().ok())
+            .unwrap_or_else(|| format!("{value:?}")),
+        CaughtError::Error(error) => error.to_string(),
     }
 }
 
@@ -152,9 +162,11 @@ fn compile(ctx: &Ctx, name: &str, source: &str) -> Result<Vec<u8>, String> {
         .map_err(|err| format!("{name} failed to serialize: {err}"))
 }
 
-fn load(ctx: &Ctx, bytes: &[u8]) -> Result<(), String> {
+fn load(ctx: &Ctx, bytes: &[u8], profiler: &Profiler) -> Result<(), String> {
     // SAFETY: the bytes were produced in this process by `compile` with the same QuickJS build.
-    let module = unsafe { Module::load(ctx.clone(), bytes) }.catch(ctx).map_err(|err| err.to_string())?;
-    let (_evaluated, promise) = module.eval().catch(ctx).map_err(|err| err.to_string())?;
-    promise.finish::<()>().catch(ctx).map_err(|err| err.to_string())
+    let module = profiler.time("engine.bytecode_read", || unsafe { Module::load(ctx.clone(), bytes) })
+        .catch(ctx)
+        .map_err(|err| err.to_string())?;
+    let (_evaluated, promise) = profiler.time("engine.module_eval", || module.eval()).catch(ctx).map_err(|err| err.to_string())?;
+    profiler.time("engine.module_finish", || promise.finish::<()>()).catch(ctx).map_err(|err| err.to_string())
 }

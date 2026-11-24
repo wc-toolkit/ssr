@@ -51,7 +51,7 @@ pub fn rewrite_pass(
     let light = Rc::new(RefCell::new(if light_targets.is_empty() {
         LightQueues::new()
     } else {
-        light_dom::capture(html, &light_targets)?
+        renderer.engine.profiler().time("rewrite.light_dom_capture", || light_dom::capture(html, &light_targets))?
     }));
 
     let base = inherited.len();
@@ -101,7 +101,11 @@ pub fn rewrite_pass(
     let settings = handlers
         .into_iter()
         .fold(Settings::new(), |settings, handler| settings.append_element_content_handler(handler));
-    let output = rewrite_str(html, settings).map_err(|err| err.to_string())?;
+    let output = renderer
+        .engine
+        .profiler()
+        .time("rewrite.lol_html_pass", || rewrite_str(html, settings))
+        .map_err(|err| err.to_string())?;
 
     let failure = error.borrow_mut().take();
     match failure {
@@ -149,7 +153,10 @@ fn handle_element(
     };
 
     let scope = &ancestry[base.min(ancestry.len())..];
-    let mut shadow = renderer.engine.render(tag, &attributes, &props, ancestry, scope, &children)?;
+    let mut shadow = renderer
+        .engine
+        .profiler()
+        .time("element.render_total", || renderer.engine.render(tag, &attributes, &props, ancestry, scope, &children))?;
     // Full-tier runtimes emit their own styles, so injecting staticStyles there would duplicate them.
     if let Some(css) = metadata
         .static_styles

@@ -8,6 +8,8 @@ struct RenderRequest {
     manifest_json: String,
     component_bundle_js: String,
     state_json: String,
+    #[serde(default)]
+    profile: bool,
 }
 
 #[derive(Serialize)]
@@ -18,6 +20,8 @@ struct RenderResponse {
     html: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    profile: Option<serde_json::Value>,
 }
 
 #[no_mangle]
@@ -33,9 +37,10 @@ pub unsafe extern "C" fn wc_free(ptr: *mut u8, len: usize) {
     drop(Vec::from_raw_parts(ptr, 0, len));
 }
 
-/// Takes a JSON request `{rawHtml, manifestJson, componentBundleJs, stateJson}` and
-/// returns a packed `(ptr << 32) | len` pointing at a JSON response
-/// `{ok, html}` or `{ok, error}`. The caller must free it with `wc_free`.
+/// Takes a JSON request `{rawHtml, manifestJson, componentBundleJs, stateJson, profile?}`
+/// and returns a packed `(ptr << 32) | len` pointing at a JSON response `{ok, html}` or
+/// `{ok, error}`. With `profile: true` the response also has `profile` (stage timings).
+/// The caller must free it with `wc_free`.
 ///
 /// # Safety
 /// `ptr` and `len` must describe a readable buffer, such as one from `wc_alloc`.
@@ -43,16 +48,25 @@ pub unsafe extern "C" fn wc_free(ptr: *mut u8, len: usize) {
 pub unsafe extern "C" fn wc_render(ptr: *const u8, len: usize) -> u64 {
     let input = std::slice::from_raw_parts(ptr, len);
     let response = match serde_json::from_slice::<RenderRequest>(input) {
+        Ok(request) if request.profile => match crate::render_html_profiled(
+            &request.raw_html,
+            &request.manifest_json,
+            &request.component_bundle_js,
+            &request.state_json,
+        ) {
+            Ok((html, profile)) => RenderResponse { ok: true, html: Some(html), error: None, profile: Some(profile) },
+            Err(error) => RenderResponse { ok: false, html: None, error: Some(error), profile: None },
+        },
         Ok(request) => match crate::render_html(
             &request.raw_html,
             &request.manifest_json,
             &request.component_bundle_js,
             &request.state_json,
         ) {
-            Ok(html) => RenderResponse { ok: true, html: Some(html), error: None },
-            Err(error) => RenderResponse { ok: false, html: None, error: Some(error) },
+            Ok(html) => RenderResponse { ok: true, html: Some(html), error: None, profile: None },
+            Err(error) => RenderResponse { ok: false, html: None, error: Some(error), profile: None },
         },
-        Err(err) => RenderResponse { ok: false, html: None, error: Some(format!("invalid request: {err}")) },
+        Err(err) => RenderResponse { ok: false, html: None, error: Some(format!("invalid request: {err}")), profile: None },
     };
     let bytes = serde_json::to_vec(&response).expect("response serializes").into_boxed_slice();
     let len = bytes.len() as u64;

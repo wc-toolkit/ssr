@@ -126,7 +126,7 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 
 - `rquickjs` 0.14 builds for `wasm32-wasip1` on macOS with `wasi-libc` installed.
 - The wasm module is about 2 MB. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
-- Performance: the shims are minified (about 450 KB for the full shim). Compiled bytecode for the shim and component bundle is cached per tier and bundle hash, up to 16 bundles. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders. A full-tier render with an LWC component takes about 21 ms, down from about 57 ms before caching. Minimal-tier renders take about 2 ms.
+- Performance: the shims are minified (about 450 KB for the full shim). Compiled bytecode for the shim and component bundle is cached per tier and bundle hash, up to 16 bundles. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders. A full-tier render with an LWC component takes about 18 ms (BENCHMARKS.md), down from about 57 ms before caching. Minimal-tier renders take about 0.25 ms for one element, and each extra element adds about 0.01 ms. Full-tier renders still pay about 13 ms of shim loading per render. See docs/performance-results.md.
 - Runtimes: the host has been smoke-tested on Node 24, Bun 1.3, and Deno 2.9 (`pnpm smoke:runtimes`), and the Cloudflare Workers runtime (`workerd`, via `wrangler dev`) is tested end to end in `examples/worker`.
 - Lit on the minimal tier fails at import: `document is not defined`.
 - A caution for testing: Lit's `node` export condition loads an SSR build with a different DOM path. Test Lit through the browser build (what esbuild produces here), not by importing it directly in Node.
@@ -191,7 +191,9 @@ const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // awa
 
 ## Performance
 
-See [BENCHMARKS.md](BENCHMARKS.md). `node scripts/bench.mjs` regenerates it (it also runs `scripts/bench-worker.mjs` for the workerd numbers), and `pnpm build` must have run first.
+See [BENCHMARKS.md](BENCHMARKS.md) and [docs/performance-results.md](docs/performance-results.md). `node scripts/bench.mjs` regenerates the benchmark table with fresh processes per sample (it also runs `scripts/bench-worker.mjs` for the workerd numbers), and `pnpm build` must have run first.
+
+For diagnosis, `createSsr` returns a `ProfiledSsr`, which adds `renderProfiled(html)`. It returns the same HTML plus per-stage timings (`profile.stages`) and host timings (`profile.host`). `node scripts/profile.mjs <scenario-id>` prints a stage table across fresh processes. Plain `render` does not collect timings, and the `Ssr` interface is unchanged: `ProfiledSsr` extends it.
 
 ## Comparison with Lit SSR and FAST SSR
 

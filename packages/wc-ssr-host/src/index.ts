@@ -27,6 +27,28 @@ export interface Ssr {
   render(html: string, options?: RenderOptions): string;
 }
 
+/**
+ * What `createSsr` returns: an `Ssr` with timing support. Code that only needs `render`
+ * can keep typing its values as `Ssr`, and hand-written `Ssr` objects stay valid.
+ */
+export interface ProfiledSsr extends Ssr {
+  /**
+   * Same output as `render`, plus timings for one render. Use it for diagnosis; it
+   * adds a little overhead, so do not use it for production traffic.
+   */
+  renderProfiled(html: string, options?: RenderOptions): { html: string; profile: RenderProfile };
+}
+
+export interface RenderProfile {
+  /** Host-side milliseconds: encoding the request, the wasm call, and decoding the reply. */
+  host: { encodeMs: number; wasmMs: number; decodeMs: number };
+  /**
+   * Renderer stages, `{ stage: { ms, count } }`, summed over the render. Stages that
+   * contain other stages (`rewrite.lol_html_pass`, `element.render_total`) include them.
+   */
+  stages: Record<string, { ms: number; count: number }>;
+}
+
 export class SsrError extends Error {
   override name = "SsrError";
 }
@@ -42,22 +64,31 @@ interface RenderResponse {
   ok: boolean;
   html?: string;
   error?: string;
+  profile?: Record<string, { ms: number; count: number }>;
 }
 
-export async function createSsr(options: SsrOptions): Promise<Ssr> {
+export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
   const exports = await instantiate(await options.wasm);
   const manifestJson = typeof options.manifest === "string" ? options.manifest : JSON.stringify(options.manifest);
   const defaultStateJson = JSON.stringify(options.state ?? {});
 
+  const request = (rawHtml: string, renderOptions: RenderOptions | undefined) => ({
+    rawHtml,
+    manifestJson,
+    componentBundleJs: options.components,
+    stateJson: renderOptions?.state ? JSON.stringify(renderOptions.state) : defaultStateJson,
+  });
+
   return {
     render(rawHtml, renderOptions) {
-      const stateJson = renderOptions?.state ? JSON.stringify(renderOptions.state) : defaultStateJson;
-      return call(exports, {
-        rawHtml,
-        manifestJson,
-        componentBundleJs: options.components,
-        stateJson,
-      });
+      return call(exports, request(rawHtml, renderOptions), false).html;
+    },
+    renderProfiled(rawHtml, renderOptions) {
+      const response = call(exports, { ...request(rawHtml, renderOptions), profile: true }, true);
+      return {
+        html: response.html,
+        profile: { host: response.host!, stages: response.profile ?? {} },
+      };
     },
   };
 }
@@ -86,20 +117,40 @@ async function instantiate(source: WebAssembly.Module | BufferSource): Promise<W
   return exports;
 }
 
-function call(exports: WasmExports, request: Record<string, string>): string {
+interface CallResult {
+  html: string;
+  profile?: Record<string, { ms: number; count: number }>;
+  host?: RenderProfile["host"];
+}
+
+function call(exports: WasmExports, request: object, profiling: boolean): CallResult {
+  const encodeStart = now();
   const input = new TextEncoder().encode(JSON.stringify(request));
   const inputPtr = exports.wc_alloc(input.length);
   new Uint8Array(exports.memory.buffer, inputPtr, input.length).set(input);
+  const wasmStart = now();
 
   const packed = exports.wc_render(inputPtr, input.length);
   exports.wc_free(inputPtr, input.length);
 
   const outputPtr = Number(packed >> 32n);
   const outputLen = Number(packed & 0xffffffffn);
+  const wasmEnd = now();
   const raw = new TextDecoder().decode(new Uint8Array(exports.memory.buffer, outputPtr, outputLen));
   exports.wc_free(outputPtr, outputLen);
 
   const response = JSON.parse(raw) as RenderResponse;
+  const decodeEnd = now();
   if (!response.ok) throw new SsrError(response.error ?? "render failed");
-  return response.html ?? "";
+  const result: CallResult = { html: response.html ?? "", profile: response.profile };
+  if (profiling) {
+    result.host = {
+      encodeMs: wasmStart - encodeStart,
+      wasmMs: wasmEnd - wasmStart,
+      decodeMs: decodeEnd - wasmEnd,
+    };
+  }
+  return result;
 }
+
+const now = () => performance.now();
