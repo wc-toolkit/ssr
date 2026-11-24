@@ -21,7 +21,7 @@ Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compile
 - `examples/stencil/` — Stencil component built with `stencil build` (`dist-custom-elements`), then bundled by `scripts/build-examples.mjs`.
 - `examples/lwc/` — LWC component compiled by `@lwc/rollup-plugin` (synthetic shadow disabled).
 - `packages/ssr-shim/src/custom-elements.ts` — define-time lifecycle capture and binding.
-- `tests/` — end-to-end tests that run the shipped wasm through `@wc-ssr/host`.
+- `tests/` — end-to-end tests that run the shipped wasm through `@wc-ssr/host`, plus Chrome checks in `browser.test.mjs`.
 
 ## Usage
 
@@ -110,11 +110,13 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 
 ## Browser verification
 
+`tests/browser.test.mjs` runs these checks in Chrome with `puppeteer-core`. It uses the Chrome at `/Applications/Google Chrome.app` unless `CHROME_PATH` is set, and skips if Chrome is missing.
+
 `scripts/browser-fixture.mjs` writes two pages to `tmp/`: `dsd-ssr-only.html` (engine output only) and `dsd-hydrate.html` (the same output with the client bundles inlined, plus a `process` shim for the LWC bundle). Load them in Chrome and inspect each host's `shadowRoot`.
 
 Results with Chrome:
 
-- Declarative Shadow DOM from the engine parses in Chrome for all five frameworks, and each shadow root matches the engine's output.
+- Declarative Shadow DOM from the engine parses in Chrome for all five frameworks, and each shadow root matches the engine's output. The test asserts the exact shadow contents.
 - With client bundles loaded:
   - LWC: the server content is kept, not duplicated.
   - Vanilla: content is kept when `connectedCallback` doesn't re-render. Components that do re-render (`my-card`, `my-badge` in the fixture) replace the server markup, and they lose their state because the client gets no props.
