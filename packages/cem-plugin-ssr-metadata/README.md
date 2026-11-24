@@ -33,7 +33,7 @@ Then run `cem analyze`. The output in `custom-elements.json` contains `x-ssr` on
 ## How the values are chosen
 
 - **framework**: `extends LitElement` → `lit`, `extends FASTElement` → `fast`, a `Component` decorator imported from `@stencil/core` → `stencil`, otherwise `vanilla`.
-- **domComplexity**: `client-only` if an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. A use is guarded by `typeof window !== 'undefined'` in an enclosing `if`, ternary, or `&&`, or after an early return on `typeof window === 'undefined'`. Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
+- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. A use is guarded by `typeof window !== 'undefined'` in an enclosing `if`, ternary, or `&&`, or after an early return on `typeof window === 'undefined'`. Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
 - **tag name for FAST and Stencil**: the analyzer only reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag" })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration. The class must be exported, because the analyzer only documents exported classes that have no define call.
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
 
@@ -43,4 +43,4 @@ Rules for `domComplexity`, the lifecycle scope, and the `framework` override for
 
 - Only the constructor, `connectedCallback`, `willUpdate`, and `render` are scanned for DOM use, light DOM, and ancestor use.
 - `styleUrl` is not read. `static styles` and `css` template arrays are read only when they have no `${}` substitutions.
-- `needsAncestorStack` tells the engine to track ancestors. The component still has to read `this.ssrContext.ancestors`.
+- `needsAncestorStack` builds a real DOM ancestor chain for the component, so it also sets `domComplexity` to `full`. The chain stops at a shadow root, as in browsers. `@consume` context is flagged, but the context protocol is not implemented.

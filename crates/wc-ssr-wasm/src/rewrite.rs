@@ -3,9 +3,10 @@ use crate::light_dom::{self, LightQueues};
 use crate::manifest::{DomComplexity, SsrMetadata};
 use lol_html::html_content::{ContentType, Element};
 use lol_html::{element, rewrite_str, Settings};
+use serde::Serialize;
 use serde_json::Value;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 pub const MAX_DEPTH: usize = 15;
@@ -15,6 +16,13 @@ const VOID_ELEMENTS: &[&str] = &[
     "track", "wbr",
 ];
 
+/// An element above a component, with the attributes needed to recreate it in the DOM.
+#[derive(Clone, Serialize)]
+pub struct Ancestor {
+    pub tag: String,
+    pub attributes: BTreeMap<String, String>,
+}
+
 pub struct Renderer<'a> {
     pub metadata: &'a HashMap<String, SsrMetadata>,
     pub engine: &'a Engine,
@@ -22,11 +30,13 @@ pub struct Renderer<'a> {
     pub track_ancestors: bool,
 }
 
+/// Renders one HTML pass. `inherited` is the chain above this pass's root: the
+/// document has none, and a nested shadow fragment has its host and host ancestors.
 pub fn rewrite_pass(
     html: &str,
     renderer: &Renderer,
     depth: usize,
-    ancestors: Vec<String>,
+    inherited: Vec<Ancestor>,
 ) -> Result<String, String> {
     if depth > MAX_DEPTH {
         return Err(format!("maximum nesting depth of {MAX_DEPTH} exceeded"));
@@ -44,7 +54,8 @@ pub fn rewrite_pass(
         light_dom::capture(html, &light_targets)?
     }));
 
-    let stack = Rc::new(RefCell::new(ancestors));
+    let base = inherited.len();
+    let stack = Rc::new(RefCell::new(inherited));
     let error: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let mut handlers = Vec::new();
 
@@ -53,13 +64,14 @@ pub fn rewrite_pass(
         let error_for_element = Rc::clone(&error);
         handlers.push(element!("*", move |el| {
             let tag = el.tag_name();
-            let ancestors_before = stack_for_element.borrow().clone();
-            if let Err(message) = handle_element(renderer, el, &tag, &ancestors_before, depth, &light) {
+            let ancestry = stack_for_element.borrow().clone();
+            let host = Ancestor { tag: tag.clone(), attributes: attributes_of(el) };
+            if let Err(message) = handle_element(renderer, el, &tag, &ancestry, base, depth, &light) {
                 error_for_element.borrow_mut().get_or_insert(message);
                 return Ok(());
             }
             if !VOID_ELEMENTS.contains(&tag.as_str()) {
-                stack_for_element.borrow_mut().push(tag);
+                stack_for_element.borrow_mut().push(host);
                 let stack_for_end = Rc::clone(&stack_for_element);
                 el.on_end_tag(Box::new(move |_| {
                     stack_for_end.borrow_mut().pop();
@@ -78,7 +90,7 @@ pub fn rewrite_pass(
             let error_for_tag = Rc::clone(&error_for_tag);
             let light = Rc::clone(&light);
             handlers.push(element!(tag_name.clone(), move |el| {
-                if let Err(message) = handle_element(renderer, el, &tag_name, &[], depth, &light) {
+                if let Err(message) = handle_element(renderer, el, &tag_name, &[], 0, depth, &light) {
                     error_for_tag.borrow_mut().get_or_insert(message);
                 }
                 Ok(())
@@ -98,11 +110,21 @@ pub fn rewrite_pass(
     }
 }
 
+fn attributes_of(el: &Element) -> BTreeMap<String, String> {
+    el.attributes()
+        .iter()
+        .map(|attribute| (attribute.name(), attribute.value()))
+        .collect()
+}
+
+/// `ancestry` is the full chain above `el`; entries from `base` onward lie in the
+/// same shadow scope as `el` and form its DOM ancestors.
 fn handle_element(
     renderer: &Renderer,
     el: &mut Element,
     tag: &str,
-    ancestors: &[String],
+    ancestry: &[Ancestor],
+    base: usize,
     depth: usize,
     light: &RefCell<LightQueues>,
 ) -> Result<(), String> {
@@ -113,11 +135,7 @@ fn handle_element(
         return Ok(());
     }
 
-    let attributes: Vec<(String, String)> = el
-        .attributes()
-        .iter()
-        .map(|attribute| (attribute.name(), attribute.value()))
-        .collect();
+    let attributes: Vec<(String, String)> = attributes_of(el).into_iter().collect();
     let props = renderer.state.get(tag).cloned().unwrap_or_else(|| Value::Object(Default::default()));
 
     let children = if metadata.needs_light_dom_children {
@@ -130,7 +148,8 @@ fn handle_element(
         String::new()
     };
 
-    let mut shadow = renderer.engine.render(tag, &attributes, &props, ancestors, &children)?;
+    let scope = &ancestry[base.min(ancestry.len())..];
+    let mut shadow = renderer.engine.render(tag, &attributes, &props, ancestry, scope, &children)?;
     // Full-tier runtimes emit their own styles, so injecting staticStyles there would duplicate them.
     if let Some(css) = metadata
         .static_styles
@@ -140,9 +159,9 @@ fn handle_element(
         shadow = format!("<style>{css}</style>{shadow}");
     }
     if !metadata.dependencies.is_empty() {
-        let mut nested_ancestors = ancestors.to_vec();
-        nested_ancestors.push(tag.to_string());
-        shadow = rewrite_pass(&shadow, renderer, depth + 1, nested_ancestors)?;
+        let mut nested = ancestry.to_vec();
+        nested.push(Ancestor { tag: tag.to_string(), attributes: attributes.into_iter().collect() });
+        shadow = rewrite_pass(&shadow, renderer, depth + 1, nested)?;
     }
 
     el.prepend(

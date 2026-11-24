@@ -5,8 +5,15 @@ import { patchTemplateMarkup } from "./template-markup";
 import { installCustomElementLifecycle } from "./custom-elements";
 import { parseHTML } from "linkedom";
 
+interface AncestorElement {
+  tag: string;
+  attributes: Record<string, string>;
+}
+
 interface SsrContext {
   ancestors: string[];
+  elements: AncestorElement[];
+  scope: AncestorElement[];
 }
 
 class ShimStyleSheet {
@@ -56,8 +63,28 @@ patchTemplateMarkup(document);
 installCustomElementLifecycle(scope.customElements as any, document);
 scope.document = document;
 
-const pending = new Map<number, any>();
+const pending = new Map<number, { element: any; top: any }>();
 let nextRenderId = 1;
+
+// Builds the component's DOM ancestors from its shadow scope, outermost first, and
+// appends the component into them. Ancestors are plain elements, so an ancestor that is
+// itself a registered component does not run its lifecycle here. Returns the outermost node.
+function attachInChain(element: any, chain: AncestorElement[]): any {
+  const ElementClass = scope.HTMLElement as unknown as new (owner: unknown, tag: string) => any;
+  let parent: any = document.body;
+  let top: any = undefined;
+  for (const ancestor of chain) {
+    const node = new ElementClass(document, ancestor.tag);
+    for (const [name, value] of Object.entries(ancestor.attributes)) {
+      node.setAttribute(name, value);
+    }
+    parent.appendChild(node);
+    parent = node;
+    top ??= node;
+  }
+  parent.appendChild(element);
+  return top ?? element;
+}
 
 // Two steps so the engine can drain deferred work (Lit, FAST and Stencil update
 // in microtasks) before the shadow root is serialized.
@@ -78,7 +105,7 @@ function start(
   Object.assign(element, props);
   element.ssrContext = context;
   element.innerHTML = lightDom;
-  document.body.appendChild(element);
+  const top = attachInChain(element, context.scope ?? []);
   // FAST ignores attribute changes made before connection, so the callbacks run
   // after connectedCallback. Browsers run them first, and only for observed
   // attributes. linkedom reports no observedAttributes for Stencil components, so
@@ -89,23 +116,24 @@ function start(
     }
   }
   const id = nextRenderId++;
-  pending.set(id, element);
+  pending.set(id, { element, top });
   return id;
 }
 
 function finish(id: number): string {
-  const element = pending.get(id);
-  if (!element) {
+  const entry = pending.get(id);
+  if (!entry) {
     throw new Error(`no pending render ${id}`);
   }
   pending.delete(id);
+  const { element, top } = entry;
   try {
     const root = element.shadowRoot;
     if (!root) return "";
     const styles = (root.adoptedStyleSheets ?? []).map((sheet: ShimStyleSheet) => `<style>${sheet.cssText}</style>`).join("");
     return styles + root.innerHTML;
   } finally {
-    element.remove();
+    top.remove();
   }
 }
 

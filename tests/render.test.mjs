@@ -77,8 +77,14 @@ test("passes the ancestor stack to components that need it", () => {
   );
 });
 
-test("stops with an error when nesting exceeds the depth limit", () => {
-  assert.throws(() => render("<my-loop></my-loop>"), /maximum nesting depth of 15 exceeded/);
+test("stops with an error when nesting exceeds the depth limit", async () => {
+  // Its own manifest: a document with an ancestor-tracking component runs on the full tier,
+  // where a self-rendering component overflows the stack before the depth limit applies.
+  const loop = await createTestSsr({
+    manifest: cem([{ kind: "class", name: "MyLoop", tagName: "my-loop", "x-ssr": { dependencies: ["my-loop"] } }]),
+    components,
+  });
+  assert.throws(() => loop.render("<my-loop></my-loop>"), /maximum nesting depth of 15 exceeded/);
 });
 
 test("passes captured light DOM children to components that need them", () => {

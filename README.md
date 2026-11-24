@@ -82,10 +82,14 @@ Next.js: middleware cannot rewrite the body of a page Next renders itself. Use `
 - `domComplexity: "full"` — rendered with the full shim (linkedom). The tier is per document: if any declared component is `full`, every component in that render uses the full tier.
 - `staticStyles` — emitted as `<style>` inside the shadow template, before the rendered content, on the minimal tier only. Full-tier runtimes emit their own styles, so injecting them too duplicated the CSS (confirmed for Lit).
 - `dependencies` — when non-empty, the component's shadow fragment is rendered again for nested custom elements. Components without dependencies are not recursed into.
-- `needsAncestorStack` — when any component sets it, the rewriter tracks open ancestors and passes them to components as `ssrContext.ancestors`.
+- `needsAncestorStack` — the component gets a real DOM ancestor chain on the full tier. Each ancestor is recreated (tag and attributes) around the component, so `closest`, `parentElement`, and selectors like `closest("[data-theme]")` see the real ancestors. The chain stops at the component's shadow root, as in browsers. Components that need it force the full tier for the document.
+  - `this.ssrContext.elements` (tag and attributes) and `this.ssrContext.ancestors` (tag names) give the full chain across shadow roots, for cross-boundary context.
+  - Known difference: a top-level component inside a shadow root reports `parentElement` as `body` (browsers report `null`), and `parentNode` also reaches `body`. Overriding `parentElement` on the instance broke FAST's pre-upgrade property handling, so this is left as is.
+  - `@consume` context is not supported. The context protocol needs event propagation, which the shims do not implement.
 - `needsLightDomChildren` — the light DOM children of each host are captured before rendering and passed to the component as `this.innerHTML`. `lol_html` cannot return raw inner HTML, so `light_dom.rs` rebuilds it from the token stream. The output is the same as the DOM serialization for well-formed markup. The page output still contains the light DOM as written.
 - `state` is keyed by tag name: `{ "my-card": { "items": ["a"] } }` sets `items` on every `<my-card>`.
 - Nesting depth is limited to 15.
+- Tiers are chosen per document. A document with any full-tier component (or any component with `needsAncestorStack`) runs every component on the full tier. A self-rendering component on the full tier overflows the JS stack before the depth limit applies.
 
 ## Full tier: linkedom gaps and workarounds
 

@@ -22,7 +22,10 @@ pub fn render_html(
     };
     let rendered = || metadata.values().filter(|m| m.dom_complexity != manifest::DomComplexity::ClientOnly);
     let track_ancestors = rendered().any(|m| m.needs_ancestor_stack);
-    let full_tier = rendered().any(|m| m.dom_complexity == manifest::DomComplexity::Full);
+    // The ancestor chain is built in the DOM, so components that need it run on the full tier.
+    let full_tier = rendered().any(|m| {
+        m.dom_complexity == manifest::DomComplexity::Full || m.needs_ancestor_stack
+    });
     let engine = Engine::new(component_bundle_js, full_tier)?;
     let renderer = Renderer {
         metadata: &metadata,

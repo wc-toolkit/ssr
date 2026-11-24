@@ -1,6 +1,7 @@
+use crate::rewrite::Ancestor;
 use rquickjs::module::{Declared, WriteOptions};
 use rquickjs::{CatchResultExt, Context, Ctx, Module, Runtime};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -8,6 +9,26 @@ use std::hash::{Hash, Hasher};
 
 const MINIMAL_SHIM: &str = include_str!("../../../packages/ssr-shim/dist/shim.js");
 const FULL_SHIM: &str = include_str!("../../../packages/ssr-shim/dist/full.js");
+
+/// The component's context: the full chain above it (`ancestors` tag names and
+/// `elements` with attributes), and `scope`, the part inside its own shadow root,
+/// which the DOM ancestor chain is built from.
+#[derive(Serialize)]
+struct JsContext<'a> {
+    ancestors: Vec<&'a str>,
+    elements: &'a [Ancestor],
+    scope: &'a [Ancestor],
+}
+
+impl<'a> JsContext<'a> {
+    fn new(elements: &'a [Ancestor], scope: &'a [Ancestor]) -> Self {
+        Self {
+            ancestors: elements.iter().map(|ancestor| ancestor.tag.as_str()).collect(),
+            elements,
+            scope,
+        }
+    }
+}
 
 #[derive(Deserialize)]
 struct Reply {
@@ -75,7 +96,8 @@ impl Engine {
         tag_name: &str,
         attributes: &[(String, String)],
         props: &serde_json::Value,
-        ancestors: &[String],
+        ancestry: &[Ancestor],
+        scope: &[Ancestor],
         light_dom: &str,
     ) -> Result<String, String> {
         let attributes: serde_json::Map<String, serde_json::Value> = attributes
@@ -83,11 +105,11 @@ impl Engine {
             .map(|(name, value)| (name.clone(), serde_json::Value::String(value.clone())))
             .collect();
         let start_script = format!(
-            "globalThis.__wcOut = (() => {{ try {{ return JSON.stringify({{ ok: true, id: __wcSsr.start({}, {}, {}, {{ ancestors: {} }}, {}) }}); }} catch (err) {{ return JSON.stringify({{ ok: false, error: String(err && err.message || err) }}); }} }})();",
+            "globalThis.__wcOut = (() => {{ try {{ return JSON.stringify({{ ok: true, id: __wcSsr.start({}, {}, {}, {}, {}) }}); }} catch (err) {{ return JSON.stringify({{ ok: false, error: String(err && err.message || err) }}); }} }})();",
             serde_json::to_string(tag_name).map_err(|err| err.to_string())?,
             serde_json::to_string(&attributes).map_err(|err| err.to_string())?,
             serde_json::to_string(props).map_err(|err| err.to_string())?,
-            serde_json::to_string(ancestors).map_err(|err| err.to_string())?,
+            serde_json::to_string(&JsContext::new(ancestry, scope)).map_err(|err| err.to_string())?,
             serde_json::to_string(light_dom).map_err(|err| err.to_string())?,
         );
         self.context.with(|ctx| {

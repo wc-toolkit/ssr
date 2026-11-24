@@ -172,7 +172,12 @@ function earlyReturnBefore(ts: TypeScript, container: TS.Block | TS.SourceFile, 
   return false;
 }
 
-export function classifyComplexity(ts: TypeScript, cls: TS.ClassDeclaration, framework: Framework): DomComplexity {
+export function classifyComplexity(
+  ts: TypeScript,
+  cls: TS.ClassDeclaration,
+  framework: Framework,
+  needsAncestors: boolean,
+): DomComplexity {
   let clientOnly = false;
   let fullDom = false;
 
@@ -190,7 +195,8 @@ export function classifyComplexity(ts: TypeScript, cls: TS.ClassDeclaration, fra
   if (clientOnly) return "client-only";
   // The minimal shim has no DOM tree, and the lit, fast, and stencil runtimes need one
   // to render at all (verified: Lit throws "document is not defined" on the minimal tier).
-  if (fullDom || framework !== "vanilla") return "full";
+  // Ancestor chains are built in the DOM, so components that read them need the full tier.
+  if (fullDom || needsAncestors || framework !== "vanilla") return "full";
   return "minimal";
 }
 
@@ -317,12 +323,13 @@ export function extractStaticStyles(ts: TypeScript, cls: TS.ClassDeclaration, fr
 export function analyzeClass(ts: TypeScript, cls: TS.ClassDeclaration): SsrMetadata {
   const framework = detectFramework(ts, cls);
   const staticStyles = extractStaticStyles(ts, cls, framework);
+  const ancestors = needsAncestorStack(ts, cls);
   return {
     framework,
-    domComplexity: classifyComplexity(ts, cls, framework),
+    domComplexity: classifyComplexity(ts, cls, framework, ancestors),
     dependencies: collectDependencies(ts, cls),
     needsLightDomChildren: needsLightDomChildren(ts, cls),
-    needsAncestorStack: needsAncestorStack(ts, cls),
+    needsAncestorStack: ancestors,
     ...(staticStyles !== undefined ? { staticStyles } : {}),
   };
 }

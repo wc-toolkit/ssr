@@ -120,6 +120,12 @@ describe("domComplexity rules", () => {
     expect(metadata.domComplexity).toBe("minimal");
   });
 
+  it("classifies a parentElement reader as full, because the ancestor chain lives in the DOM", () => {
+    const metadata = analyze("class A extends HTMLElement { render() { return this.parentElement; } }");
+    expect(metadata.needsAncestorStack).toBe(true);
+    expect(metadata.domComplexity).toBe("full");
+  });
+
   it("classifies client-only over full when both appear", () => {
     const metadata = analyze(`
       class A extends HTMLElement {

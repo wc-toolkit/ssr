@@ -6,8 +6,15 @@ interface ElementConstructor {
   observedAttributes?: string[];
 }
 
+interface AncestorElement {
+  tag: string;
+  attributes: Record<string, string>;
+}
+
 interface SsrContext {
   ancestors: string[];
+  elements: AncestorElement[];
+  scope: AncestorElement[];
 }
 
 class ShimStyleSheet {
@@ -43,7 +50,7 @@ class ShimShadowRoot {
 class ShimHTMLElement {
   private readonly attributes: Attributes = new Map();
   shadowRoot: ShimShadowRoot | null = null;
-  ssrContext: SsrContext = { ancestors: [] };
+  ssrContext: SsrContext = { ancestors: [], elements: [], scope: [] };
   innerHTML = "";
 
   attachShadow(_init: { mode: "open" | "closed" }): ShimShadowRoot {
