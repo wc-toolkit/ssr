@@ -27,7 +27,9 @@ impl Engine {
                 .map_err(|err| format!("shim failed to load: {err}"))?;
             ctx.eval::<(), _>(component_bundle_js)
                 .catch(&ctx)
-                .map_err(|err| format!("component bundle failed: {err}"))
+                .map_err(|err| format!("component bundle failed: {err}"))?;
+            while ctx.execute_pending_job() {}
+            Ok::<(), String>(())
         })?;
         Ok(Self { context, _runtime: runtime })
     }

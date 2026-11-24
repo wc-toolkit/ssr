@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@microsoft/fast-element':
+        specifier: ^3.1.4
+        version: 3.1.4
       esbuild:
         specifier: ^0.25.12
         version: 0.25.12
@@ -198,6 +201,9 @@ packages:
   '@lit/reactive-element@2.1.2':
     resolution: {integrity: sha512-pbCDiVMnne1lYUIaYNN5wrwQXDtHaYtg7YEFPeW+hws6U47WeFvISGUWekPGKWOP1ygrs0ef0o1VJMk1exos5A==}
 
+  '@microsoft/fast-element@3.1.4':
+    resolution: {integrity: sha512-HiMkg6p4FtJjUpWWf9L8PZDLTwh1eJ5VoxQPc0GZRqnsjn6fkkDMc10QRclwcqeqjIfalSY3ZScqf2YcTEqkzw==}
+
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
 
@@ -384,6 +390,8 @@ snapshots:
   '@lit/reactive-element@2.1.2':
     dependencies:
       '@lit-labs/ssr-dom-shim': 1.6.0
+
+  '@microsoft/fast-element@3.1.4': {}
 
   '@types/trusted-types@2.0.7': {}
 

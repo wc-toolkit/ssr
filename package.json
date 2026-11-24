@@ -12,6 +12,7 @@
     "build:host": "pnpm -C packages/wc-ssr-host build"
   },
   "devDependencies": {
+    "@microsoft/fast-element": "^3.1.4",
     "esbuild": "^0.25.12",
     "lit": "^3.3.3"
   }

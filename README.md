@@ -17,6 +17,7 @@ Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compile
 - `packages/wc-ssr-host` — `@wc-ssr/host`: zero-dependency loader (its own WASI stubs, so it runs on Node, Bun, Deno, and edge runtimes) plus middleware helpers.
 - `examples/components.js` — Vanilla components used by the tests.
 - `examples/lit/counter.js` — Lit component used by the Lit tests.
+- `examples/fast/counter.js` — FAST component used by the FAST tests.
 - `tests/` — end-to-end tests that run the shipped wasm through `@wc-ssr/host`.
 
 ## Usage
@@ -71,6 +72,14 @@ Next.js: middleware cannot rewrite the body of a page Next renders itself. Use `
 3. Lit's `attributeChangedCallback` is not called by linkedom's `setAttribute`. The full shim calls it.
 4. linkedom's CSS code uses `Intl.NumberFormat` at load time, and the QuickJS build has no `Intl`. `polyfills.ts` provides a minimal stub.
 
+FAST needed three more, all generic DOM gaps rather than FAST-specific code:
+
+5. FAST batches updates with `requestAnimationFrame`. `full.ts` provides one that runs as a microtask.
+6. `document.adoptNode` is missing. `template-markup.ts` provides an identity version.
+7. The engine drains pending jobs after loading the component bundle, not only after each render. FAST registers elements in a microtask, so without this the element isn't defined when rendering starts.
+
+One known difference: FAST ignores attribute changes made before an element is connected, so on the full tier `attributeChangedCallback` runs after `connectedCallback`. Browsers run it first. Attributes are still present before `connectedCallback`, so vanilla components that read them there work as expected.
+
 Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate on the client, so the tests match them by pattern instead of exact text.
 
 ## Findings
@@ -86,7 +95,6 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 ## Not yet covered
 
 - `needsLightDomChildren` (needs a DOM parser for those hosts).
-- FAST. Not tested yet; it may need its own shim work.
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
 - Streaming output. The middleware reads the whole response body.
 - Engine caching and bundle size reduction (linkedom is most of the full-tier cost).

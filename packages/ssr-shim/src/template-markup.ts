@@ -17,6 +17,9 @@ export function rewriteProcessingInstructions(markup: string): string {
 }
 
 export function patchTemplateMarkup(document: AnyNode): void {
+  if (typeof document.adoptNode !== "function") {
+    document.adoptNode = (node: AnyNode): AnyNode => node;
+  }
   const originalCreateElement = document.createElement.bind(document);
   document.createElement = (tagName: string, options?: unknown): AnyNode => {
     const element = originalCreateElement(tagName, options);

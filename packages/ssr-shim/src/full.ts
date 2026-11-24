@@ -51,13 +51,8 @@ scope.window = globalThis;
 patchTemplateMarkup(document);
 scope.document = document;
 
-function setAttributeWithCallback(element: any, name: string, value: string): void {
-  const observed = (element.constructor as ElementConstructor).observedAttributes ?? [];
-  const oldValue = element.getAttribute(name);
-  element.setAttribute(name, value);
-  if (observed.includes(name) && typeof element.attributeChangedCallback === "function") {
-    element.attributeChangedCallback(name, oldValue, value);
-  }
+function observedAttributeNames(element: any): string[] {
+  return (element.constructor as ElementConstructor).observedAttributes ?? [];
 }
 
 async function render(
@@ -71,11 +66,19 @@ async function render(
   }
   const element: any = document.createElement(tagName);
   for (const [name, value] of Object.entries(attributes)) {
-    setAttributeWithCallback(element, name, value);
+    element.setAttribute(name, value);
   }
   Object.assign(element, props);
   element.ssrContext = context;
   document.body.appendChild(element);
+  // FAST ignores attribute changes made before connection, so the callbacks run
+  // after connectedCallback. Browsers run them first; this is a known difference.
+  const observed = observedAttributeNames(element);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (observed.includes(name) && typeof element.attributeChangedCallback === "function") {
+      element.attributeChangedCallback(name, null, value);
+    }
+  }
   try {
     await element.updateComplete;
     const root = element.shadowRoot;
@@ -85,6 +88,15 @@ async function render(
   } finally {
     element.remove();
   }
+}
+
+// FAST batches DOM updates with requestAnimationFrame. QuickJS has no frames or
+// timers, so run the callback as a microtask, which the engine drains.
+if (typeof scope.requestAnimationFrame !== "function") {
+  scope.requestAnimationFrame = (callback: (time: number) => void): number => {
+    Promise.resolve().then(() => callback(Date.now()));
+    return 0;
+  };
 }
 
 scope.__wcSsr = { render };
