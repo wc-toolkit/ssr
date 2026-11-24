@@ -127,7 +127,7 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 - `rquickjs` 0.14 builds for `wasm32-wasip1` on macOS with `wasi-libc` installed.
 - The wasm module is about 2 MB. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
 - Performance: the shims are minified (about 450 KB for the full shim). Compiled bytecode for the shim and component bundle is cached per tier and bundle hash, up to 16 bundles. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders. A full-tier render with an LWC component takes about 21 ms, down from about 57 ms before caching. Minimal-tier renders take about 2 ms.
-- Runtimes: the host has been smoke-tested on Node 24, Bun 1.3, and Deno 2.9 (`pnpm smoke:runtimes`). Edge runtimes have not been tested.
+- Runtimes: the host has been smoke-tested on Node 24, Bun 1.3, and Deno 2.9 (`pnpm smoke:runtimes`), and the Cloudflare Workers runtime (`workerd`, via `wrangler dev`) is tested end to end in `examples/worker`.
 - Lit on the minimal tier fails at import: `document is not defined`.
 - A caution for testing: Lit's `node` export condition loads an SSR build with a different DOM path. Test Lit through the browser build (what esbuild produces here), not by importing it directly in Node.
 - Components that render themselves in the full tier recurse until the stack overflows, as they would in a browser. The depth limit only applies to `dependencies` recursion.
@@ -175,6 +175,20 @@ Recommendation: keep mode for FAST and LWC; replace mode for Lit and Stencil; ei
 
 Known gap: FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize, so the plugin can't attach metadata to them yet. Their manifest entries need hand-written `x-ssr` until that's handled.
 
+## Edge runtimes (Cloudflare Workers)
+
+Workers do not compile WebAssembly from bytes, so pass the module that the bundler provides:
+
+```js
+import { createSsr } from "@wc-ssr/host";
+import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
+import components from "./components.txt";   // wrangler: [[rules]] type = "Text"
+
+const ssr = createSsr({ wasm: wasmModule, manifest, components });
+```
+
+`createSsr` accepts a `WebAssembly.Module`, or the bytes, or a promise for either. `examples/worker` shows the full setup and is tested with `wrangler dev --local`.
+
 ## Module strictness
 
 Component and shim bundles are evaluated as ES modules, so they run in strict mode. This is required for bytecode caching. A bundle that depends on sloppy-mode behavior (for example, assigning to an undeclared variable) will fail. Bundles from modern toolchains are strict already.
@@ -184,5 +198,5 @@ Component and shim bundles are evaluated as ES modules, so they run in strict mo
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
 - Streaming output. The middleware reads the whole response body, and the renderer works on the whole document.
 - SvelteKit. The `sveltekitHandle` helper is only tested with stubs.
-- Edge runtime testing (Cloudflare Workers, Vercel Edge, and similar). The host only needs WebAssembly, `crypto.getRandomValues`, and `TextEncoder`, but this is unverified.
+- Vercel Edge, Deno Deploy, and other edge hosts. Only `workerd` has been run.
 - FAST's before-connect attribute handling (see the attribute ordering note).

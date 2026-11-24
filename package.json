@@ -6,12 +6,13 @@
   "scripts": {
     "build:shim": "pnpm --filter @wc-ssr/ssr-shim build",
     "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
-    "build": "pnpm build:shim && pnpm build:examples && pnpm build:wasm && pnpm build:host && pnpm build:astro",
+    "build": "pnpm build:shim && pnpm build:examples && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker",
     "test": "pnpm build && node --test tests/*.test.mjs && pnpm -C packages/cem-plugin-ssr-metadata test",
     "build:examples": "node scripts/build-examples.mjs",
     "build:host": "pnpm -C packages/wc-ssr-host build",
     "smoke:runtimes": "node scripts/smoke-host.mjs && bun scripts/smoke-host.mjs && deno run --allow-read scripts/smoke-host.mjs",
-    "build:astro": "pnpm -C examples/astro-app build"
+    "build:astro": "pnpm -C examples/astro-app build",
+    "build:worker": "pnpm -C examples/worker build:components"
   },
   "devDependencies": {
     "@lwc/compiler": "^9.6.0",

@@ -1,0 +1,13 @@
+name = "wc-ssr-worker-example"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = false
+
+[[rules]]
+type = "Text"
+globs = ["**/*.txt"]
+fallthrough = false

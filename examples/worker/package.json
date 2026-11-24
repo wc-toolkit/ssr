@@ -1,0 +1,16 @@
+{
+  "name": "@wc-ssr/worker-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "build:components": "node build-components.mjs"
+  },
+  "dependencies": {
+    "@wc-ssr/host": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

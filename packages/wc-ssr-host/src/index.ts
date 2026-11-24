@@ -3,8 +3,12 @@ import { createWasiImports } from "./wasi.js";
 export { clearServerShadowRootsScript } from "./hydration.js";
 
 export interface SsrOptions {
-  /** Compiled `wc_ssr_wasm.wasm` bytes, or a promise for them. */
-  wasm: BufferSource | Promise<BufferSource>;
+  /**
+   * The `wc_ssr_wasm.wasm` module: a precompiled `WebAssembly.Module` (required on edge
+   * runtimes such as Cloudflare Workers, which do not compile from bytes), or its bytes,
+   * or a promise for either.
+   */
+  wasm: WebAssembly.Module | BufferSource | Promise<WebAssembly.Module | BufferSource>;
   /** Custom Elements Manifest with `x-ssr` metadata, as an object or JSON string. */
   manifest: object | string;
   /** Bundled component JavaScript, which calls `customElements.define`. */
@@ -60,12 +64,19 @@ export async function createSsr(options: SsrOptions): Promise<Ssr> {
 
 const compiled = new WeakMap<object, Promise<WebAssembly.Module>>();
 
-async function instantiate(bytes: BufferSource): Promise<WasmExports> {
-  const key = bytes instanceof ArrayBuffer ? bytes : (bytes as ArrayBufferView).buffer;
-  let module = compiled.get(key);
-  if (!module) {
-    module = WebAssembly.compile(bytes);
-    compiled.set(key, module);
+async function instantiate(source: WebAssembly.Module | BufferSource): Promise<WasmExports> {
+  let module: Promise<WebAssembly.Module>;
+  if (source instanceof WebAssembly.Module) {
+    module = Promise.resolve(source);
+  } else {
+    const key = source instanceof ArrayBuffer ? source : (source as ArrayBufferView).buffer;
+    const cached = compiled.get(key);
+    if (cached) {
+      module = cached;
+    } else {
+      module = WebAssembly.compile(source);
+      compiled.set(key, module);
+    }
   }
   let memory: WebAssembly.Memory | undefined;
   const imports = { wasi_snapshot_preview1: createWasiImports(() => memory!) };

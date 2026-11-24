@@ -1,8 +1,10 @@
 packages:
   - "packages/*"
   - "examples/astro-app"
+  - "examples/worker"
 
 allowBuilds:
   esbuild: true
   rs-module-lexer: true
+  workerd: true
   sharp: false
