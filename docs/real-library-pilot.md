@@ -1,44 +1,51 @@
 # Real-library SSR pilot: Charm UX and Web Awesome
 
-The read-only integration probe is
-`node scripts/experiments/real-library-pilot.mjs` (after `pnpm build`).
-It uses `CHARM_CORE`, `WEBAWESOME`, and `CHROME_PATH` to override the
-local checkout and Chrome paths. It bundles existing library entry points
-**in memory** with esbuild, loads them into both wc-ssr and a fresh Chrome
-page, and compares the resulting Declarative Shadow DOM structure and
-parseable CSS rule counts. It exits nonzero when a parity check fails.
-Neither library is built, changed, or committed here.
+Run `node scripts/experiments/real-library-pilot.mjs` after `pnpm build`. It is a read-only probe:
+it builds the existing component entry points **in memory** with esbuild, takes SSR metadata from
+the cem-generator pipeline, renders each case with wc-ssr, and compares the result with the same
+markup built in a fresh Chrome page. Neither library is built, changed, or committed here.
+Environment overrides: `CHARM_CORE`, `WEBAWESOME`, `CHROME_PATH`, plus the cem-generator path in the
+script's imports. The probe exits nonzero on any mismatch.
 
-| Library / pilot | Bundle bytes | DSD element structure | Browser CSS rules | wc-ssr CSS rules | Result |
-| --- | ---: | --- | ---: | ---: | --- |
-| Charm UX `<ch-card>` | 115,855 | Same elements | 18 | 18 (same serialized rules, in order) | **Match** |
-| Web Awesome `<wa-card>` | 44,911 | Same elements | 26 | 26 (same serialized rules, in order) | **Match** |
+## Results
 
-**Fixed:** Lit computes a class's styles in `finalize()`, which browsers trigger when `customElements.define` reads `observedAttributes`. The registry never read it, so subclasses such as Web Awesome's `WaCard` emitted only their base styles. `custom-elements.ts` now reads it at define time. `tests/lit-styles.test.mjs` fails without that read and passes with it.
+| Library | Case | Structure | CSS rules | Result |
+| --- | --- | --- | --- | --- |
+| Charm `<ch-card>` | defaults | match | 18 | match |
+| Charm `<ch-card>` | heading, subheading, media-position | match | 18 | match |
+| Web Awesome `<wa-card>` | defaults | match | 26 | match |
+| Web Awesome `<wa-card>` | appearance, `with-header`, `with-footer`, slotted header and footer | match | 26 | match |
 
-The check compares element tag sequences and the serialized CSS rules in order,
-for these two default-attribute cards only. It is **not** full HTML, attribute,
-slot, interaction, or visual parity. Do **not** call these libraries fully
-supported or use this output as a production visual baseline.
+Comparison rules: shadow element tags and attributes (class values compared as token sets) in order,
+plus serialized CSS rules in order. This is **not** full HTML, interaction, or visual parity.
 
-## CEM and bundle implications
+## What the pilot found and fixed
 
-- Charm uses scoped registration from `components/card/index.js`, not direct
-  `customElements.define`; importing the class alone does not register the tag.
-  Its `<scoped-*>` markup is rewritten by `CharmElement.html`, and components
-  declare class-based `static dependencies` that may register other components
-  during construction. The runtime prefix/suffix can change tag names.
-- Web Awesome's card has a source module but no matching built card file in
-  this checkout; the probe bundles its TypeScript source. Its source contains
-  JSDoc `@dependency` tags and side-effect component imports elsewhere. The
-  checked-in CEM lacks `x-ssr` and even omits `wa-button` although that source
-  component exists: validate a freshly generated manifest before relying on
-  dependency closure.
-- Some Web Awesome components use `isServer` guards, which our analyzer does
-  not understand, and its `webawesome.ssr-loader` expects Lit's native SSR
-  hydration markers. These are additional checks, **not** solved by this
-  card-only pilot.
+1. **Lost Lit styles on subclasses.** Lit computes `elementStyles` in `finalize()`, which browsers
+   trigger when `customElements.define` reads `observedAttributes`. The registry never read it, so
+   `WaCard` emitted only its base styles. Fixed in `custom-elements.ts`, with
+   `tests/lit-styles.test.mjs` (fails without the fix).
+2. **Missing light-DOM children for slot checks.** Charm's `hasDefaultSlot()` and Web Awesome's
+   `HasSlotController` read slotted children. Without them the server hid the body. The analyzer now
+   flags these APIs anywhere in the class (both `analyze.ts` ports), and the test suites cover helper
+   and class-field cases. For both pilots the generator reports `needsLightDomChildren: true`.
 
-Next: extend the parity probe to components with attributes, slots, and nested
-children, then try CEM-guided sub-bundles and dependency extraction. Missing or
-dynamic metadata must keep the conservative full-bundle path.
+## Metadata: why the generator, not the analyzer
+
+The metadata is produced by the cem-generator pipeline with `ssrMetadataPlugin()`, which resolves
+inheritance across files. For both cards it reports `framework: lit`, `domComplexity: full`. The
+single-file analyzer plugin reports `vanilla` / `minimal` for the same classes, because their `LitElement`
+base lives in another file. A minimal-tier Lit component fails to render, so analyzer output is not
+safe for these libraries unless framework detection is improved.
+
+## Still open
+
+- Only the default-attribute cards plus slotted header/footer cases are covered. No nested children,
+  event handling, state changes, or hydration.
+- Dependency closure: Charm's class-based `static dependencies` and scoped `<scoped-*>` tags, and Web
+  Awesome's JSDoc `@dependency` tags and side-effect imports, are not yet extracted. The checked-in
+  Web Awesome manifest has no `wa-button` even though its source defines it, so a fresh, validated
+  manifest is required before dependency closure is trusted.
+- Components with `isServer` guards and Web Awesome's SSR-specific behavior (tab-group, markdown,
+  carousel) are not covered.
+- Until those pass, missing or uncertain metadata must keep the conservative full-bundle path.

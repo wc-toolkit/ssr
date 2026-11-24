@@ -26,6 +26,8 @@ const FULL_DOM_APIS = new Set([
 
 const LIGHT_DOM_ON_THIS = new Set(["children", "childNodes", "querySelector"]);
 const LIGHT_DOM_ANYWHERE = new Set(["assignedElements", "assignedNodes"]);
+// Slot-presence helpers read the light DOM, e.g. Charm's hasDefaultSlot() and Web Awesome's HasSlotController.
+const SLOT_PRESENCE = new Set(["hasDefaultSlot", "hasNamedSlot", "HasSlotController"]);
 const ANCESTOR_ON_THIS = new Set(["closest", "parentElement", "parentNode"]);
 
 const CUSTOM_ELEMENT_TAG = /<([a-z][a-z0-9]*-[a-z0-9-]*)/g;
@@ -245,16 +247,18 @@ export function collectDependencies(ts: TypeScript, cls: TS.ClassDeclaration): s
   return [...tags].sort();
 }
 
+// Scans the whole class, not only the lifecycle methods: slot checks are often made from
+// template helpers or class fields. A false positive only costs light-DOM capture and keeps
+// the output correct, so the wider scan is the safe side of the trade-off.
 export function needsLightDomChildren(ts: TypeScript, cls: TS.ClassDeclaration): boolean {
   let found = false;
-  for (const member of scannedMembers(ts, cls)) {
-    walk(ts, member, (node) => {
-      if (!ts.isPropertyAccessExpression(node)) return;
-      const name = node.name.text;
-      if (LIGHT_DOM_ANYWHERE.has(name)) found = true;
-      if (LIGHT_DOM_ON_THIS.has(name) && node.expression.kind === ts.SyntaxKind.ThisKeyword) found = true;
-    });
-  }
+  walk(ts, cls, (node) => {
+    if (ts.isIdentifier(node) && SLOT_PRESENCE.has(node.text)) found = true;
+    if (!ts.isPropertyAccessExpression(node)) return;
+    const name = node.name.text;
+    if (LIGHT_DOM_ANYWHERE.has(name)) found = true;
+    if (LIGHT_DOM_ON_THIS.has(name) && node.expression.kind === ts.SyntaxKind.ThisKeyword) found = true;
+  });
   return found;
 }
 
