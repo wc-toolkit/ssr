@@ -2,6 +2,7 @@ import "./console";
 import "./polyfills";
 import { createTreeWalker } from "./tree-walker";
 import { patchTemplateMarkup } from "./template-markup";
+import { installCustomElementLifecycle } from "./custom-elements";
 import { parseHTML } from "linkedom";
 
 interface SsrContext {
@@ -52,6 +53,7 @@ scope.CSSStyleSheet = ShimStyleSheet;
 scope.window = globalThis;
 (document as unknown as Record<string, unknown>).createTreeWalker = createTreeWalker;
 patchTemplateMarkup(document);
+installCustomElementLifecycle(scope.customElements as any, document);
 scope.document = document;
 
 const pending = new Map<number, any>();

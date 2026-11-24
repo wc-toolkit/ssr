@@ -1,0 +1,63 @@
+// Browsers capture a custom element's lifecycle callbacks when define() runs and
+// call those, not whatever the element's prototype has later. linkedom looks the
+// callbacks up on the element at call time, so a library that swaps the prototype
+// during construction (LWC does) loses them. This binds the captured callbacks to
+// each element as own properties, which survive a prototype swap.
+
+type AnyFunction = (...args: unknown[]) => unknown;
+
+const LIFECYCLE = ["connectedCallback", "disconnectedCallback", "attributeChangedCallback", "adoptedCallback"] as const;
+
+type Callbacks = Partial<Record<(typeof LIFECYCLE)[number], AnyFunction>>;
+
+interface Registry {
+  define(name: string, constructor: AnyFunction, options?: unknown): void;
+  get(name: string): AnyFunction | undefined;
+  upgrade(element: any): void;
+}
+
+export function installCustomElementLifecycle(registry: Registry, document: any): void {
+  const captured = new WeakMap<AnyFunction, Callbacks>();
+  const bound = new WeakSet<object>();
+
+  const bind = (element: any, constructor: AnyFunction | undefined): void => {
+    if (!constructor || bound.has(element)) return;
+    const callbacks = captured.get(constructor);
+    if (!callbacks) return;
+    bound.add(element);
+    for (const name of LIFECYCLE) {
+      const callback = callbacks[name];
+      if (callback) {
+        Object.defineProperty(element, name, {
+          configurable: true,
+          writable: true,
+          value: (...args: unknown[]) => callback.apply(element, args),
+        });
+      }
+    }
+  };
+
+  const originalDefine = registry.define.bind(registry);
+  registry.define = (name, constructor, options) => {
+    originalDefine(name, constructor, options);
+    const prototype = constructor.prototype;
+    const callbacks: Callbacks = {};
+    for (const callbackName of LIFECYCLE) {
+      if (typeof prototype[callbackName] === "function") callbacks[callbackName] = prototype[callbackName];
+    }
+    captured.set(constructor, callbacks);
+  };
+
+  const originalCreateElement = document.createElement.bind(document);
+  document.createElement = (tagName: string, options?: unknown): any => {
+    const element = originalCreateElement(tagName, options);
+    bind(element, registry.get(String(tagName).toLowerCase()));
+    return element;
+  };
+
+  const originalUpgrade = registry.upgrade.bind(registry);
+  registry.upgrade = (element: any): void => {
+    originalUpgrade(element);
+    bind(element, registry.get(element.getAttribute?.("is") || element.localName));
+  };
+}

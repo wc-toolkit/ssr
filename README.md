@@ -20,6 +20,7 @@ Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compile
 - `examples/fast/counter.js` — FAST component used by the FAST tests.
 - `examples/stencil/` — Stencil component built with `stencil build` (`dist-custom-elements`), then bundled by `scripts/build-examples.mjs`.
 - `examples/lwc/` — LWC component compiled by `@lwc/rollup-plugin` (synthetic shadow disabled).
+- `packages/ssr-shim/src/custom-elements.ts` — define-time lifecycle capture and binding.
 - `tests/` — end-to-end tests that run the shipped wasm through `@wc-ssr/host`.
 
 ## Usage
@@ -89,6 +90,9 @@ Stencil needed these, also generic:
 10. linkedom defines `observedAttributes` as a getter-only static on `HTMLElement`, and component libraries assign it on subclasses (LWC does). The full shim replaces it with a writable property.
 11. The render is now two steps: `start` creates and connects the element, the engine drains all pending work (Stencil and FAST update in microtasks), then `finish` serializes the shadow root. Reading the shadow root right after the render's `await` captured it too early.
 
+12. Lifecycle callbacks are captured when `customElements.define` runs and bound to each element as own properties (`custom-elements.ts`), as browsers do. linkedom looked them up on the element at call time, and LWC swaps the element's prototype during construction, so the callbacks were lost. This is the one fix that is about the custom element protocol rather than a single DOM API.
+13. QuickJS has no `process`. The full shim provides `process.env.NODE_ENV = "production"`, which LWC's dev build reads at load.
+
 Known difference, expanded: on the full tier `attributeChangedCallback` runs after `connectedCallback` for every attribute, not only observed ones. linkedom reports no `observedAttributes` for Stencil components, so filtering by it would drop their attributes.
 
 Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate on the client, so the tests match them by pattern instead of exact text.
@@ -111,11 +115,10 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 | Lit | Works (full tier) | Needs the four linkedom fixes above. |
 | FAST | Works (full tier) | Needs the FAST fixes above. |
 | Stencil | Works (full tier) | Compiled with Stencil's `dist-custom-elements` target. Needs the Stencil fixes above. |
-| LWC | Not working | The bundle loads and defines `c-counter`, but the element never renders. LWC's bridge depends on the browser's custom-element upgrade and lifecycle protocol (`elementBeingUpgradedByLWC`, native `connectedCallback` through `customElements.define`). linkedom's upgrade path (`new Class(ownerDocument, localName)`, prototype swap) doesn't reproduce it, and LWC's own `createElement` path also renders empty. The test is skipped until the full shim matches that protocol. |
+| LWC | Works (full tier) | Compiled with `@lwc/rollup-plugin` (synthetic shadow disabled). Needs the custom element lifecycle fix below. |
 
 ## Not yet covered
 
-- LWC (see status above).
 - `needsLightDomChildren` (needs a DOM parser for those hosts).
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
 - Streaming output. The middleware reads the whole response body.

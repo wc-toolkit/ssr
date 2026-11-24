@@ -10,3 +10,7 @@ if (globals.Intl === undefined) {
 }
 
 export {};
+
+if (globals.process === undefined) {
+  globals.process = { env: { NODE_ENV: "production" } };
+}
