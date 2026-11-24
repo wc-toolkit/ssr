@@ -19,12 +19,17 @@ const libraries = {
     entries: [
       `${charm}/packages/core/dist/components/card/index.js`,
       `${charm}/packages/core/dist/components/button/index.js`,
+      `${charm}/packages/core/dist/components/icon/index.js`,
     ],
     manifest: `${charm}/packages/core/custom-elements.json`,
     tsconfig: `${charm}/packages/core/tsconfig.json`,
   },
   webawesome: {
-    entries: [`${webawesome}/src/components/card/card.ts`, `${webawesome}/src/components/button/button.ts`],
+    entries: [
+      `${webawesome}/src/components/card/card.ts`,
+      `${webawesome}/src/components/button/button.ts`,
+      `${webawesome}/src/components/icon/icon.ts`,
+    ],
     manifest: `${webawesome}/custom-elements.json`,
     tsconfig: `${webawesome}/tsconfig.json`,
   },
@@ -71,6 +76,18 @@ const cases = [
     name: "nested button in the card body",
     tag: "wa-card",
     markup: "<wa-card><wa-button>Go</wa-button></wa-card>",
+  },
+  {
+    library: "charm",
+    name: "icon inside a button inside the card",
+    tag: "ch-card",
+    markup: '<ch-card><ch-button><ch-icon name="check"></ch-icon>Go</ch-button></ch-card>',
+  },
+  {
+    library: "webawesome",
+    name: "icon inside a button inside the card",
+    tag: "wa-card",
+    markup: '<wa-card><wa-button><wa-icon name="check"></wa-icon>Go</wa-button></wa-card>',
   },
   {
     library: "webawesome",
