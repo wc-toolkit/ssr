@@ -5,6 +5,7 @@ import puppeteer from "puppeteer-core";
 import { createSsr } from "../../packages/wc-ssr-host/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
 import { ssrMetadataPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/ssr-metadata/dist/index.js";
+import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
 
 // Read-only integration probe. Library bundles are built in memory; neither library
 // is built, changed, or committed here. Override the paths with environment variables.
@@ -33,7 +34,8 @@ const libraries = {
 // would classify these inherited Lit components as vanilla.
 const generated = new Map();
 for (const [library, paths] of Object.entries(libraries)) {
-  const manifest = generateCem({ tsConfigPath: paths.tsconfig, plugins: [ssrMetadataPlugin()] });
+  // litPlugin supplies the declared slots that the metadata reads (as in Web Awesome's own config).
+  const manifest = generateCem({ tsConfigPath: paths.tsconfig, plugins: [litPlugin(), ssrMetadataPlugin()] });
   const declaration = manifest.modules.flatMap((module) => module.declarations ?? []).find((d) => d.name === paths.className);
   assert.ok(declaration?.["x-ssr"], `generator produced no x-ssr for ${paths.className}`);
   generated.set(library, declaration["x-ssr"]);

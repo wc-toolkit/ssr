@@ -25,10 +25,12 @@ plus serialized CSS rules in order. This is **not** full HTML, interaction, or v
    trigger when `customElements.define` reads `observedAttributes`. The registry never read it, so
    `WaCard` emitted only its base styles. Fixed in `custom-elements.ts`, with
    `tests/lit-styles.test.mjs` (fails without the fix).
-2. **Missing light-DOM children for slot checks.** Charm's `hasDefaultSlot()` and Web Awesome's
-   `HasSlotController` read slotted children. Without them the server hid the body. The analyzer now
-   flags these APIs anywhere in the class (both `analyze.ts` ports), and the test suites cover helper
-   and class-field cases. For both pilots the generator reports `needsLightDomChildren: true`.
+2. **Missing light-DOM children for slot checks.** Both libraries' card templates read slotted
+   children (through Charm's `hasDefaultSlot()` and Web Awesome's `HasSlotController`), so without the
+   children the server hid the body. The flag now comes from
+   the CEM's declared slots (`needsLightDomChildren` is set whenever a component declares a slot),
+   not from library helper names, which are specific to each library. The source scan keeps only
+   standard DOM reads of the host's children.
 
 ## Metadata: why the generator, not the analyzer
 

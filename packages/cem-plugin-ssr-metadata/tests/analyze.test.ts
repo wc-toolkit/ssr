@@ -173,17 +173,17 @@ describe("light DOM and ancestor stack", () => {
     expect(analyze("class A extends HTMLElement { render() { this.slot.assignedElements(); } }").needsLightDomChildren).toBe(true);
   });
 
-  it("flags slot-presence checks made from a template helper, not a lifecycle method", () => {
+  it("flags a standard child read made from a template helper, not a lifecycle method", () => {
     const metadata = analyze(`
       class A extends HTMLElement {
-        protected contentTemplate() { return this.hasDefaultSlot() ? "yes" : "no"; }
+        protected contentTemplate() { return this.childNodes.length > 0 ? "yes" : "no"; }
         render() { return this.contentTemplate(); }
       }`);
     expect(metadata.needsLightDomChildren).toBe(true);
   });
 
-  it("flags a HasSlotController class field", () => {
-    expect(analyze("class A extends LitElement { private slots = new HasSlotController(this, 'footer'); }").needsLightDomChildren).toBe(true);
+  it("does not flag library-specific helper names; declared slots are the signal for those", () => {
+    expect(analyze("class A extends LitElement { render() { return this.hasDefaultSlot() ? 'y' : 'n'; } }").needsLightDomChildren).toBe(false);
   });
 
   it("does not flag light DOM for a shadow root query", () => {

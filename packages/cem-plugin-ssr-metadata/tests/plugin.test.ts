@@ -101,6 +101,22 @@ describe("cem-plugin-ssr-metadata", () => {
     expect(declarationsByTag(manifest).get("x-other")).toBeUndefined();
   });
 
+  it("sets needsLightDomChildren when the component declares a slot", () => {
+    const manifest = analyzeFiles({
+      "panel.js": `
+        /**
+         * @slot footer - The panel footer.
+         */
+        class Panel extends HTMLElement {
+          render() { return this.hasDefaultSlot(); }
+        }
+        customElements.define("x-panel", Panel);`,
+    });
+    const declaration = declarationsByTag(manifest).get("x-panel") as Record<string, unknown>;
+    expect(declaration.slots).toHaveLength(1);
+    expect(declaration["x-ssr"]).toMatchObject({ needsLightDomChildren: true });
+  });
+
   it("is safe with no custom elements in the manifest", () => {
     const manifest = analyzeFiles({ "empty.js": "export const x = 1;" });
     const declarations = (manifest.modules[0].declarations ?? []) as Record<string, unknown>[];
