@@ -128,23 +128,23 @@ function endsWithReturn(ts: TypeScript, statement: TS.Statement): boolean {
 /**
  * A browser API use is guarded when an enclosing `if`, ternary, or `&&` tests
  * `typeof window !== 'undefined'`, or when an earlier statement in the same block
- * returns early on `typeof window === 'undefined'`.
+ * returns early on `typeof window === 'undefined'` or on Lit's `isServer` flag.
  */
-function isGuarded(ts: TypeScript, node: TS.Node, boundary: TS.Node): boolean {
+function isGuarded(ts: TypeScript, node: TS.Node, boundary: TS.Node, api: string): boolean {
   let child: TS.Node = node;
   let parent: TS.Node | undefined = node.parent;
   while (parent && child !== boundary) {
-    if (ts.isIfStatement(parent) && child === parent.thenStatement && WINDOW_DEFINED.test(parent.expression.getText())) {
+    if (ts.isIfStatement(parent) && child === parent.thenStatement && isFeatureGuard(parent.expression.getText(), api)) {
       return true;
     }
-    if (ts.isConditionalExpression(parent) && child === parent.whenTrue && WINDOW_DEFINED.test(parent.condition.getText())) {
+    if (ts.isConditionalExpression(parent) && child === parent.whenTrue && isFeatureGuard(parent.condition.getText(), api)) {
       return true;
     }
     if (
       ts.isBinaryExpression(parent) &&
       parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
       child === parent.right &&
-      WINDOW_DEFINED.test(parent.left.getText())
+      isFeatureGuard(parent.left.getText(), api)
     ) {
       return true;
     }
@@ -157,13 +157,27 @@ function isGuarded(ts: TypeScript, node: TS.Node, boundary: TS.Node): boolean {
   return false;
 }
 
+/**
+ * A positive guard: `typeof window !== 'undefined'`, a feature test for the API itself
+ * (`typeof ResizeObserver !== 'undefined'`), or the Lit `!isServer` check.
+ */
+function isFeatureGuard(text: string, api: string): boolean {
+  const apiTest = new RegExp(`typeof\\s+${api}\\s*(!==|!=)\\s*["']undefined["']`);
+  return WINDOW_DEFINED.test(text) || apiTest.test(text) || text.trim() === "!isServer";
+}
+
+/** `typeof window === 'undefined'`, or Lit's `isServer` flag, which is true only in a server build. */
+function isServerGuard(text: string): boolean {
+  return WINDOW_UNDEFINED.test(text) || text.trim() === "isServer";
+}
+
 function earlyReturnBefore(ts: TypeScript, container: TS.Block | TS.SourceFile, child: TS.Node): boolean {
   const index = container.statements.indexOf(child as TS.Statement);
   for (let i = 0; i < index; i++) {
     const statement = container.statements[i];
     if (
       ts.isIfStatement(statement) &&
-      WINDOW_UNDEFINED.test(statement.expression.getText()) &&
+      isServerGuard(statement.expression.getText()) &&
       endsWithReturn(ts, statement.thenStatement)
     ) {
       return true;
@@ -183,7 +197,9 @@ export function classifyComplexity(
 
   for (const member of scannedMembers(ts, cls)) {
     walk(ts, member, (node) => {
-      if (ts.isIdentifier(node) && CLIENT_ONLY_APIS.has(node.text) && !isGuarded(ts, node, member)) {
+      // The operand of `typeof` is a feature test, not a use of the API.
+      if (ts.isTypeOfExpression(node.parent)) return;
+      if (ts.isIdentifier(node) && CLIENT_ONLY_APIS.has(node.text) && !isGuarded(ts, node, member, node.text)) {
         clientOnly = true;
       }
       if (ts.isPropertyAccessExpression(node) && FULL_DOM_APIS.has(node.name.text)) {

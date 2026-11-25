@@ -6,6 +6,20 @@
 
 type AnyFunction = (...args: unknown[]) => unknown;
 
+// Set while the renderer removes its own elements after a render. A server render never
+// disconnects anything in a browser, so teardown must not run component disconnect code.
+let engineTeardown = false;
+
+/** Runs `fn` with disconnectedCallback suppressed (used for the renderer's own cleanup). */
+export function withoutDisconnectCallbacks(fn: () => void): void {
+  engineTeardown = true;
+  try {
+    fn();
+  } finally {
+    engineTeardown = false;
+  }
+}
+
 const LIFECYCLE = ["connectedCallback", "disconnectedCallback", "attributeChangedCallback", "adoptedCallback"] as const;
 
 type Callbacks = Partial<Record<(typeof LIFECYCLE)[number], AnyFunction>>;
@@ -31,7 +45,10 @@ export function installCustomElementLifecycle(registry: Registry, document: any)
         Object.defineProperty(element, name, {
           configurable: true,
           writable: true,
-          value: (...args: unknown[]) => callback.apply(element, args),
+          value: (...args: unknown[]) => {
+            if (name === "disconnectedCallback" && engineTeardown) return;
+            return callback.apply(element, args);
+          },
         });
       }
     }

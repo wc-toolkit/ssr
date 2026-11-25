@@ -2,7 +2,7 @@ import "./console";
 import "./polyfills";
 import { createTreeWalker } from "./tree-walker";
 import { patchTemplateMarkup } from "./template-markup";
-import { installCustomElementLifecycle } from "./custom-elements";
+import { installCustomElementLifecycle, withoutDisconnectCallbacks } from "./custom-elements";
 import { parseHTML } from "linkedom";
 
 interface AncestorElement {
@@ -33,6 +33,7 @@ const { window, document } = parseHTML("<!doctype html><html><head></head><body>
 
 const scope = globalThis as unknown as Record<string, unknown>;
 const windowGlobals = [
+  "EventTarget",
   "Event",
   "CustomEvent",
   "customElements",
@@ -63,6 +64,12 @@ scope.window = globalThis;
 (document as unknown as Record<string, unknown>).createTreeWalker = createTreeWalker;
 patchTemplateMarkup(document);
 installCustomElementLifecycle(scope.customElements as any, document);
+// Libraries append document-level stylesheets at load. Document styles are not part of a
+// shadow root, so the server render does not use them. Defined on the instance, not the
+// prototype, so Lit's feature check still selects its <style> fallback for shadow roots.
+if ((document as unknown as { adoptedStyleSheets?: unknown }).adoptedStyleSheets === undefined) {
+  (document as unknown as { adoptedStyleSheets: unknown[] }).adoptedStyleSheets = [];
+}
 scope.document = document;
 
 const pending = new Map<number, { element: any; top: any }>();
@@ -140,7 +147,7 @@ function finish(id: number): string {
     const styles = (root.adoptedStyleSheets ?? []).map((sheet: ShimStyleSheet) => `<style>${sheet.cssText}</style>`).join("");
     return styles + root.innerHTML;
   } finally {
-    top.remove();
+    withoutDisconnectCallbacks(() => top.remove());
   }
 }
 

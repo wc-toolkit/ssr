@@ -112,6 +112,37 @@ describe("domComplexity rules", () => {
     expect(metadata.domComplexity).toBe("minimal");
   });
 
+  it("treats a browser API after an isServer early return as guarded", () => {
+    const metadata = analyze(`
+      class A extends LitElement {
+        connectedCallback() {
+          if (isServer) return;
+          this.observer = new ResizeObserver(() => {});
+        }
+      }`);
+    expect(metadata.domComplexity).toBe("full");
+  });
+
+  it("treats a feature test for the API itself as a guard, not a use", () => {
+    const metadata = analyze(`
+      class A extends HTMLElement {
+        connectedCallback() {
+          this.observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {}) : null;
+        }
+      }`);
+    expect(metadata.domComplexity).toBe("minimal");
+  });
+
+  it("treats a positive !isServer check as a guard", () => {
+    const metadata = analyze(`
+      class A extends LitElement {
+        connectedCallback() {
+          if (!isServer) { this.observer = new ResizeObserver(() => {}); }
+        }
+      }`);
+    expect(metadata.domComplexity).toBe("full");
+  });
+
   it("ignores browser APIs outside the lifecycle methods", () => {
     const metadata = analyze(`
       class A extends HTMLElement {
