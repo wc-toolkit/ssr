@@ -12,7 +12,7 @@ examples/stencil/.stencil/
 tmp/
 examples/astro-app/dist/
 examples/astro-app/.astro/
-packages/cem-plugin-ssr-metadata/dist/
+packages/cem-ssr-metadata/dist/
 examples/manifest/
 examples/worker/src/components.txt
 examples/worker/src/wc_ssr_wasm.wasm

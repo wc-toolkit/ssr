@@ -9,7 +9,7 @@ wc-ssr is a pnpm monorepo with a Rust crate. It renders Web Components to Declar
 | `crates/wc-ssr-wasm` | Rust crate (not on npm) | The renderer: QuickJS engine, manifest reader, rewriting, and the wasm exports. |
 | `packages/wc-ssr-host` | `@wc-toolkit/wc-ssr-host` | Public host API, middleware, wasm path. [Guide](packages/wc-ssr-host/CONTRIBUTING.md) |
 | `packages/ssr-shim` | `@wc-toolkit/wc-ssr-shim` | Browser-API shim embedded in the wasm module. [Guide](packages/ssr-shim/CONTRIBUTING.md) |
-| `packages/cem-plugin-ssr-metadata` | `@wc-toolkit/cem-plugin-ssr-metadata` | CEM analyzer plugin that sets `x-ssr`. [Guide](packages/cem-plugin-ssr-metadata/CONTRIBUTING.md) |
+| `packages/cem-ssr-metadata` | `@wc-toolkit/cem-ssr-metadata` | CEM analyzer plugin that sets `x-ssr`. [Guide](packages/cem-ssr-metadata/CONTRIBUTING.md) |
 | `packages/ssr-comparison` | `@wc-toolkit/wc-ssr-comparison` | Benchmark against Lit SSR and FAST SSR. Not published. [Guide](packages/ssr-comparison/CONTRIBUTING.md) |
 | `examples/astro-app`, `examples/worker`, `examples/stencil` | `@wc-toolkit/wc-ssr-*-example` | Integration examples, tested end to end. |
 | `examples/lit`, `examples/fast`, `examples/lwc`, `examples/components.js` | (no package) | Component fixtures used by the tests. |
@@ -47,7 +47,7 @@ cargo test -p wc-ssr-wasm
 
 ## Changes that cross packages
 
-- **Manifest contract**: `packages/cem-plugin-ssr-metadata/src/types.ts` and `crates/wc-ssr-wasm/src/manifest.rs` must agree. Change both, and cover the change in `tests/manifest-render.test.mjs`.
+- **Manifest contract**: `packages/cem-ssr-metadata/src/types.ts` and `crates/wc-ssr-wasm/src/manifest.rs` must agree. Change both, and cover the change in `tests/manifest-render.test.mjs`.
 - **Analyzer rules**: the plugin here and the `cem-generator` port (`cem-generator/packages/ssr-metadata`) must stay in step. See the plugin's guide.
 - **Shim and host ABI**: the host's wasm exports and the reply shape are shared with the Rust side. See the host's guide.
 

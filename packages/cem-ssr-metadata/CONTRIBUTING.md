@@ -1,0 +1,52 @@
+# Contributing to @wc-toolkit/cem-ssr-metadata
+
+This package sets `x-ssr` metadata on each custom element in a Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
+
+## Layout
+
+- `src/rules.ts`: the shared classification rules. Everything about `framework`, `domComplexity`, `dependencies`, `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` lives here. It imports no TypeScript binding, so it works with either host.
+- `src/analyzer.ts`: the Custom Elements Manifest Analyzer plugin (`.`). Its `analyzerHost` gives the rules the analyzer's TypeScript and a single file.
+- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes, the checker, and base classes resolved across files.
+- `src/index.ts`: the analyzer entry's public exports.
+- `src/types.ts`: the `SsrMetadata` shape. It must match the renderer's manifest reader in `crates/wc-ssr-wasm/src/manifest.rs`.
+- `tests/analyze.test.ts`, `tests/plugin.test.ts`: analyzer tests (vitest). `tests/helpers.ts` parses source with the pinned TypeScript 5.
+- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test).
+
+## The host interface
+
+The rules never import TypeScript. They read nodes through `Host` (see `src/rules.ts`):
+
+- `ts`: the binding's `isX` predicates and `SyntaxKind`.
+- `text`, `children`, `decorators`, `sourceFile`: node access.
+- `baseNames(cls)`: the names of the base classes, nearest first. The analyzer host reads its own heritage clause. The generator host walks the chain with the checker.
+
+A change in a rule goes in `rules.ts`, once. A change that needs the host to behave differently goes in the host, and should be a method on `Host`, not a branch in the rules.
+
+## TypeScript versions
+
+- **Generator entry: TypeScript 7** (`typescript/ast`, `typescript/ast/is`). The published `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils` are still on TypeScript 6 (0.2.10 and 0.1.8). Their nodes and types do not match this entry, so the generator tests cannot pass against them. Until cem-generator is released on TypeScript 7, the generator test has no working input. The casts at the boundary in `src/generator.ts` (marked "until those packages move to TypeScript 7") go away with that release.
+- **Analyzer entry: no compile-time TypeScript.** At runtime the analyzer passes its own TypeScript, which is 5.4.5 in the CEM analyzer this repo uses.
+- **Tests parse with TypeScript 5.4.5** (`typescript5` alias). `SyntaxKind` numbers change between TypeScript minor versions, so the alias is pinned to the version the analyzer runs, not `^5`.
+
+## Rules
+
+- A browser API is `client-only` unless it is guarded. A false `client-only` leaves a component unrendered, so when the code is unclear, prefer `full` and add a test that shows the case.
+- Keep the guard forms in one place (`isGuarded`, `isFeatureGuard`, `isServerGuard` in `rules.ts`). A new guard form needs a positive test and a negative test.
+- The `typeof` operand is a feature test, not a use. Do not count it as a use.
+- Read only the lifecycle methods the renderer runs (constructor, `connectedCallback`, `willUpdate`, `render`). Changing that scope changes which components are `client-only`, so it needs a test and a README note.
+- Keep `PLUGIN_NAME` in `analyzer.ts` as it is. Existing manifest configs refer to the plugin by that name.
+- Do not add framework-specific rendering logic here. The package reports metadata; the renderer decides how to render.
+
+## Checks
+
+```sh
+pnpm -C packages/cem-ssr-metadata test              # build, then analyzer tests (vitest)
+pnpm -C packages/cem-ssr-metadata test:generator    # generator tests; needs a TypeScript 7 cem-generator
+pnpm -C packages/cem-ssr-metadata typecheck
+```
+
+From the repository root, `pnpm test` runs the analyzer tests and the rest of the suite. For a change that affects real components, run `scripts/experiments/classifier-pilot.mjs` (every `client-only` result must be explained) and the real-library pilot.
+
+## Documentation
+
+If a rule changes, update the rules section of the [package README](README.md) so it matches `src/rules.ts`.

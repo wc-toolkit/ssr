@@ -1,6 +1,6 @@
 import type { Module, Package } from "custom-elements-manifest/schema.js";
 import type { Plugin } from "@custom-elements-manifest/analyzer";
-import { analyzeClass, stencilComponentTag } from "./analyze.js";
+import { analyzeClass, stencilComponentTag, type Host, type Node } from "./rules.js";
 import type { SsrMetadata } from "./types.js";
 
 export const PLUGIN_NAME = "cem-plugin-ssr-metadata";
@@ -14,10 +14,41 @@ interface ElementDeclaration {
   "x-ssr"?: SsrMetadata;
 }
 
+type AnalyzerTypeScript = Parameters<NonNullable<Plugin["analyzePhase"]>>[0]["ts"];
+
+/**
+ * The CEM analyzer's TypeScript and its single file. Base classes are read from the heritage
+ * clause only: a class that extends a base in another file is not seen through it. The
+ * generator entry resolves those across files.
+ */
+export function analyzerHost(ts: AnalyzerTypeScript): Host {
+  return {
+    ts: ts as unknown as Host["ts"],
+    text: (node: Node) => node.getText(),
+    children: (node: Node, visit: (child: Node) => void) => {
+      ts.forEachChild(node, visit);
+    },
+    decorators: (node: Node) => ts.getDecorators(node),
+    sourceFile: (node: Node) => node.getSourceFile(),
+    baseNames: (cls: Node) => {
+      const names: string[] = [];
+      for (const clause of cls.heritageClauses ?? []) {
+        if (clause.token !== ts.SyntaxKind.ExtendsKeyword) continue;
+        for (const heritage of clause.types) {
+          const expression = heritage.expression;
+          if (ts.isIdentifier(expression)) names.push(expression.text);
+          else if (ts.isPropertyAccessExpression(expression)) names.push(expression.name.text);
+        }
+      }
+      return names;
+    },
+  };
+}
+
 /** Records the tag from `ClassName.define({ name: "tag-name", ... })` (FAST). */
 function recordFastDefinition(
-  ts: Parameters<NonNullable<Plugin["analyzePhase"]>>[0]["ts"],
-  call: import("typescript").CallExpression,
+  ts: AnalyzerTypeScript,
+  call: Node,
   tagsByModule: WeakMap<Module, Map<string, string>>,
   module: Module,
 ): void {
@@ -62,10 +93,11 @@ export default function ssrMetadataPlugin(): Plugin {
         return;
       }
       if (!ts.isClassDeclaration(node) || !node.name) return;
+      const host = analyzerHost(ts);
       const classes = analysisByModule.get(module) ?? new Map<string, SsrMetadata>();
       analysisByModule.set(module, classes);
-      classes.set(node.name.text, analyzeClass(ts, node));
-      const stencilTag = stencilComponentTag(ts, node);
+      classes.set(node.name.text, analyzeClass(host, node));
+      const stencilTag = stencilComponentTag(host, node);
       if (stencilTag) {
         const tags = tagsByModule.get(module) ?? new Map<string, string>();
         tagsByModule.set(module, tags);

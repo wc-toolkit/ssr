@@ -12,7 +12,7 @@ npm install @wc-toolkit/wc-ssr-host
 
 You also need:
 
-- A Custom Elements Manifest (`custom-elements.json`) whose declarations carry `x-ssr` metadata. Generate it with [`@wc-toolkit/cem-plugin-ssr-metadata`](../cem-plugin-ssr-metadata/README.md), or write it by hand.
+- A Custom Elements Manifest (`custom-elements.json`) whose declarations carry `x-ssr` metadata. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand.
 - Your components, bundled as one IIFE script that calls `customElements.define`. Any bundler works (esbuild, Rollup, Vite).
 
 ## Render a page

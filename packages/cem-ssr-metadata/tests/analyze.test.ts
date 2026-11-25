@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { analyzeClass } from "../src/analyze.js";
+import { analyzeClass } from "../src/rules.js";
+import { analyzerHost } from "../src/analyzer.js";
+
 import { parseClass, ts } from "./helpers.js";
 
-const analyze = (source: string) => analyzeClass(ts, parseClass(source));
+const analyze = (source: string) => analyzeClass(analyzerHost(ts), parseClass(source));
 
 describe("framework detection", () => {
   it("detects vanilla from HTMLElement", () => {
@@ -193,7 +195,7 @@ describe("dependencies", () => {
       class A extends LitElement {
         render() { return html\`<x-a></x-a><x-b></x-b><x-b></x-b>\`; }
       }`);
-    const metadata = analyzeClass(ts, cls);
+    const metadata = analyzeClass(analyzerHost(ts), cls);
     expect(metadata.dependencies).toEqual(["x-a", "x-b"]);
   });
 });

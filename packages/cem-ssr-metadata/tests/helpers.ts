@@ -1,4 +1,4 @@
-import * as ts from "typescript";
+import * as ts from "typescript5";
 
 export function parseClass(source: string, fileName = "component.ts"): ts.ClassDeclaration {
   const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true);

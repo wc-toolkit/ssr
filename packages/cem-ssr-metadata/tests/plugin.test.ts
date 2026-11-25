@@ -21,7 +21,7 @@ function declarationsByTag(manifest: ReturnType<typeof create>) {
   return map;
 }
 
-describe("cem-plugin-ssr-metadata", () => {
+describe("cem-ssr-metadata", () => {
   it("attaches x-ssr to a custom element declaration", () => {
     const manifest = analyzeFiles({
       "card.js": `

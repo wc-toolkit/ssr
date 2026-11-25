@@ -1,0 +1,73 @@
+{
+  "name": "@wc-toolkit/cem-ssr-metadata",
+  "version": "0.0.0",
+  "description": "Adds wc-ssr x-ssr metadata to Custom Elements Manifests, from the CEM analyzer or cem-generator",
+  "keywords": [
+    "custom-elements",
+    "custom-elements-manifest",
+    "server-side-rendering",
+    "web-components"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wc-toolkit/wc-ssr.git",
+    "directory": "packages/cem-ssr-metadata"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./generator": {
+      "types": "./dist/generator.d.ts",
+      "default": "./dist/generator.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm build && vitest run",
+    "test:generator": "pnpm build && node --test tests/generator.test.mjs"
+  },
+  "peerDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "@wc-toolkit/cem-generator": "^0.2.10",
+    "@wc-toolkit/cem-generator-utils": "^0.1.8",
+    "typescript": "7.1.0-beta"
+  },
+  "peerDependenciesMeta": {
+    "@custom-elements-manifest/analyzer": {
+      "optional": true
+    },
+    "@wc-toolkit/cem-generator": {
+      "optional": true
+    },
+    "@wc-toolkit/cem-generator-utils": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
+    "@types/node": "^26.6.6",
+    "@wc-toolkit/cem-generator": "0.2.10",
+    "@wc-toolkit/cem-generator-utils": "0.1.8",
+    "custom-elements-manifest": "^2.1.0",
+    "typescript": "7.1.0-beta",
+    "vitest": "^5.1.1",
+    "typescript5": "npm:typescript@5.4.5"
+  }
+}

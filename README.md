@@ -4,7 +4,7 @@ Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compile
 `wasm32-wasip1`, with a zero-dependency TypeScript host.
 
 Packages: [`@wc-toolkit/wc-ssr-host`](packages/wc-ssr-host/README.md) (use this to render),
-[`@wc-toolkit/cem-plugin-ssr-metadata`](packages/cem-plugin-ssr-metadata/README.md) (generates `x-ssr` metadata),
+[`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) (generates `x-ssr` metadata),
 and the [examples](examples/). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Layout
@@ -175,7 +175,7 @@ Recommendation: keep mode for FAST and LWC; replace mode for Lit and Stencil; ei
 
 ## Generating x-ssr metadata
 
-`packages/cem-plugin-ssr-metadata` is a Custom Elements Manifest analyzer plugin that derives `x-ssr` from each component's source. `custom-elements-manifest.config.mjs` at the root shows the setup, and `examples/manifest/custom-elements.json` is its output for the examples. Its README has the rules and limits.
+`packages/cem-ssr-metadata` is a Custom Elements Manifest analyzer plugin that derives `x-ssr` from each component's source. `custom-elements-manifest.config.mjs` at the root shows the setup, and `examples/manifest/custom-elements.json` is its output for the examples. Its README has the rules and limits.
 
 Known gap: FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize, so the plugin can't attach metadata to them yet. Their manifest entries need hand-written `x-ssr` until that's handled.
 
