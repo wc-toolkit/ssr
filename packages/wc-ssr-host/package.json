@@ -1,5 +1,5 @@
 {
-  "name": "@wc-ssr/host",
+  "name": "@wc-toolkit/wc-ssr-host",
   "version": "0.0.0",
   "private": true,
   "description": "Zero-dependency host for the wc-ssr WebAssembly renderer",

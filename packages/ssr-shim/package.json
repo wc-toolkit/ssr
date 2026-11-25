@@ -1,5 +1,5 @@
 {
-  "name": "@wc-ssr/ssr-shim",
+  "name": "@wc-toolkit/wc-ssr-shim",
   "version": "0.0.0",
   "private": true,
   "type": "module",

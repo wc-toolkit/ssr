@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { createSsr } from "@wc-ssr/host";
+import { createSsr } from "@wc-toolkit/wc-ssr-host";
 import { measure } from "./measure.mjs";
 
 const root = new URL("../../", import.meta.url);

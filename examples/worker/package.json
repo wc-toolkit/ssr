@@ -1,5 +1,5 @@
 {
-  "name": "@wc-ssr/worker-example",
+  "name": "@wc-toolkit/wc-ssr-worker-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "build:components": "node build-components.mjs"
   },
   "dependencies": {
-    "@wc-ssr/host": "workspace:*"
+    "@wc-toolkit/wc-ssr-host": "workspace:*"
   },
   "devDependencies": {
     "wrangler": "^4"

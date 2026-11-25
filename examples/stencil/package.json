@@ -1,5 +1,5 @@
 {
-  "name": "stencil-example",
+  "name": "@wc-toolkit/wc-ssr-stencil-example",
   "private": true,
   "type": "module"
 }

@@ -19,7 +19,7 @@ interface SsrMetadata {
 
 ```js
 // custom-elements-manifest.config.mjs
-import ssrMetadata from "cem-plugin-ssr-metadata";
+import ssrMetadata from "@wc-toolkit/cem-plugin-ssr-metadata";
 
 export default {
   globs: ["src/**/*.{js,ts}"],
@@ -33,7 +33,12 @@ Then run `cem analyze`. The output in `custom-elements.json` contains `x-ssr` on
 ## How the values are chosen
 
 - **framework**: `extends LitElement` → `lit`, `extends FASTElement` → `fast`, a `Component` decorator imported from `@stencil/core` → `stencil`, otherwise `vanilla`.
-- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. A use is guarded by `typeof window !== 'undefined'` in an enclosing `if`, ternary, or `&&`, or after an early return on `typeof window === 'undefined'`. Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
+- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
+  - `typeof window !== 'undefined'`
+  - a feature test for the API itself, such as `typeof ResizeObserver !== 'undefined'`. The operand of `typeof` is not counted as a use.
+  - Lit's `isServer` flag: `if (!isServer) { ... }`, or `if (isServer) return;` before the use.
+
+  Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
 - **tag name for FAST and Stencil**: the analyzer only reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag" })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration. The class must be exported, because the analyzer only documents exported classes that have no define call.
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
 

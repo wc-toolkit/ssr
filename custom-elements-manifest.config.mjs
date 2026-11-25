@@ -1,4 +1,4 @@
-import ssrMetadata from "cem-plugin-ssr-metadata";
+import ssrMetadata from "@wc-toolkit/cem-plugin-ssr-metadata";
 
 export default {
   globs: [

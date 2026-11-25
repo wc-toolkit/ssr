@@ -3,6 +3,10 @@
 Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compiled to
 `wasm32-wasip1`, with a zero-dependency TypeScript host.
 
+Packages: [`@wc-toolkit/wc-ssr-host`](packages/wc-ssr-host/README.md) (use this to render),
+[`@wc-toolkit/cem-plugin-ssr-metadata`](packages/cem-plugin-ssr-metadata/README.md) (generates `x-ssr` metadata),
+and the [examples](examples/). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Layout
 
 - `crates/wc-ssr-wasm` — Rust library and wasm module.
@@ -14,14 +18,14 @@ Framework-agnostic Web Component SSR engine: Rust + QuickJS (`rquickjs`) compile
 - `packages/ssr-shim` — DOM shims bundled as IIFEs and embedded into the module.
   - `src/index.ts` — minimal tier: `HTMLElement`, `customElements`, `attachShadow`, attribute reflection, `CSSStyleSheet`, no-op events.
   - `src/full.ts` — full tier: `linkedom` installed as globals, with workarounds for the gaps Lit needs (see below).
-- `packages/wc-ssr-host` — `@wc-ssr/host`: zero-dependency loader (its own WASI stubs, so it runs on Node, Bun, Deno, and edge runtimes) plus middleware helpers.
+- `packages/wc-ssr-host` — `@wc-toolkit/wc-ssr-host`: zero-dependency loader (its own WASI stubs, so it runs on Node, Bun, Deno, and edge runtimes) plus middleware helpers.
 - `examples/components.js` — Vanilla components used by the tests.
 - `examples/lit/counter.js` — Lit component used by the Lit tests.
 - `examples/fast/counter.js` — FAST component used by the FAST tests.
 - `examples/stencil/` — Stencil component built with `stencil build` (`dist-custom-elements`), then bundled by `scripts/build-examples.mjs`.
 - `examples/lwc/` — LWC component compiled by `@lwc/rollup-plugin` (synthetic shadow disabled).
 - `packages/ssr-shim/src/custom-elements.ts` — define-time lifecycle capture and binding.
-- `tests/` — end-to-end tests that run the shipped wasm through `@wc-ssr/host`, plus Chrome checks in `browser.test.mjs`.
+- `tests/` — end-to-end tests that run the shipped wasm through `@wc-toolkit/wc-ssr-host`, plus Chrome checks in `browser.test.mjs`.
 
 ## Usage
 
@@ -33,11 +37,11 @@ pnpm test          # builds the shims, examples, wasm and host, then runs tests
 ```
 
 ```js
-import { createSsr } from "@wc-ssr/host";
+import { createSsr } from "@wc-toolkit/wc-ssr-host";
 import { cem } from "./helpers.js"; // any CEM with x-ssr metadata
 
 const ssr = await createSsr({
-  wasm: await readFile("node_modules/@wc-ssr/host/dist/wc_ssr_wasm.wasm"),
+  wasm: await readFile("node_modules/@wc-toolkit/wc-ssr-host/dist/wc_ssr_wasm.wasm"),
   manifest: manifestJson,        // object or JSON string
   components: componentBundleJs, // IIFE that calls customElements.define
   state: { "my-card": { items: ["a"] } },
@@ -51,22 +55,22 @@ Astro (`examples/astro-app`, tested end to end):
 // src/middleware.js
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { createSsr } from "@wc-ssr/host";
-import { astroMiddleware } from "@wc-ssr/host/middleware";
+import { createSsr } from "@wc-toolkit/wc-ssr-host";
+import { astroMiddleware } from "@wc-toolkit/wc-ssr-host/middleware";
 import components from "./components/counter.js?raw";
 
 const require = createRequire(import.meta.url);
-const wasm = await readFile(require.resolve("@wc-ssr/host/wasm"));
+const wasm = await readFile(require.resolve("@wc-toolkit/wc-ssr-host/wasm"));
 const ssr = await createSsr({ wasm, components, manifest });
 export const onRequest = astroMiddleware(ssr);
 ```
 
 Two details matter once the framework bundles the middleware:
 
-- Resolve the wasm through the package (`@wc-ssr/host/wasm`), not a relative path. A relative path points into `dist/` after bundling and fails.
+- Resolve the wasm through the package (`@wc-toolkit/wc-ssr-host/wasm`), not a relative path. A relative path points into `dist/` after bundling and fails.
 - Import component sources with `?raw` (Vite) or your bundler's text loader. Reading them from disk at runtime has the same relative-path problem.
 
-Middleware (`@wc-ssr/host/middleware`):
+Middleware (`@wc-toolkit/wc-ssr-host/middleware`):
 
 - `astroMiddleware(ssr)` — `export const onRequest = astroMiddleware(ssr)`.
 - `sveltekitHandle(ssr)` — `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
@@ -153,7 +157,7 @@ Results with Chrome:
 The engine guarantees the server markup. What the client bundle does with it is a page-level choice, and the engine can't make it per framework without special cases. Two modes:
 
 - **Keep** (default, no extra code). The server markup stays. Components that don't re-render on connect (FAST, LWC) keep it. Components that re-render replace it with their own output, and state they never received is lost (vanilla `my-card` in the fixture). Lit and Stencil append a second copy.
-- **Replace** (`clearServerShadowRootsScript`, exported from `@wc-ssr/host`). Include the script before the client bundles. It empties each declarative shadow root, so each component renders once. Cost: the server content is visible until the bundles run, then swapped. Props from state still have to match the server render, or the re-render will differ.
+- **Replace** (`clearServerShadowRootsScript`, exported from `@wc-toolkit/wc-ssr-host`). Include the script before the client bundles. It empties each declarative shadow root, so each component renders once. Cost: the server content is visible until the bundles run, then swapped. Props from state still have to match the server render, or the re-render will differ.
 
 The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ssr-client`, Stencil's hydrate target). Those need framework-specific SSR markers that this engine does not emit, so they aren't used here. FAST's hydration markers are also not emitted, so FAST uses keep mode.
 
@@ -180,7 +184,7 @@ Known gap: FAST components register with `FastCounter.define({ name })`, which t
 Workers do not compile WebAssembly from bytes, so pass the module that the bundler provides:
 
 ```js
-import { createSsr } from "@wc-ssr/host";
+import { createSsr } from "@wc-toolkit/wc-ssr-host";
 import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
 import components from "./components.txt";   // wrangler: [[rules]] type = "Text"
 

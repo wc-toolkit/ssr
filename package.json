@@ -1,10 +1,10 @@
 {
-  "name": "wc-ssr",
+  "name": "@wc-toolkit/wc-ssr-workspace",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build:shim": "pnpm --filter @wc-ssr/ssr-shim build",
+    "build:shim": "pnpm --filter @wc-toolkit/wc-ssr-shim build",
     "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
     "build": "pnpm build:shim && pnpm build:examples && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker",
     "test": "pnpm build && pnpm -C packages/wc-ssr-host typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-plugin-ssr-metadata test",
@@ -23,7 +23,7 @@
     "@lwc/wire-service": "^9.6.0",
     "@microsoft/fast-element": "^3.1.4",
     "@stencil/core": "^4.45.5",
-    "cem-plugin-ssr-metadata": "workspace:*",
+    "@wc-toolkit/cem-plugin-ssr-metadata": "workspace:*",
     "esbuild": "^0.25.12",
     "lit": "^3.3.3",
     "puppeteer-core": "^25.18.1",

@@ -1,5 +1,5 @@
 {
-  "name": "@wc-ssr/astro-example",
+  "name": "@wc-toolkit/wc-ssr-astro-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,6 +10,6 @@
   "dependencies": {
     "@astrojs/node": "^9",
     "astro": "^5",
-    "@wc-ssr/host": "workspace:*"
+    "@wc-toolkit/wc-ssr-host": "workspace:*"
   }
 }

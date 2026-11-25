@@ -29,7 +29,7 @@ importers:
       '@stencil/core':
         specifier: ^4.45.5
         version: 4.45.5
-      cem-plugin-ssr-metadata:
+      '@wc-toolkit/cem-plugin-ssr-metadata':
         specifier: workspace:*
         version: link:packages/cem-plugin-ssr-metadata
       esbuild:
@@ -50,7 +50,7 @@ importers:
       '@astrojs/node':
         specifier: ^9
         version: 9.5.5(astro@5.18.2(@types/node@26.6.6)(rollup@4.68.8)(typescript@5.9.3))
-      '@wc-ssr/host':
+      '@wc-toolkit/wc-ssr-host':
         specifier: workspace:*
         version: link:../../packages/wc-ssr-host
       astro:
@@ -59,7 +59,7 @@ importers:
 
   examples/worker:
     dependencies:
-      '@wc-ssr/host':
+      '@wc-toolkit/wc-ssr-host':
         specifier: workspace:*
         version: link:../../packages/wc-ssr-host
     devDependencies:
@@ -96,7 +96,7 @@ importers:
       '@microsoft/fast-ssr':
         specifier: 1.0.0-beta.40
         version: 1.0.0-beta.40(@microsoft/fast-element@2.10.5)
-      '@wc-ssr/host':
+      '@wc-toolkit/wc-ssr-host':
         specifier: workspace:*
         version: link:../wc-ssr-host
       esbuild:
