@@ -29,9 +29,8 @@ The 35 mismatches fall into these groups:
 4. **Empty server output (real gap).** `wa-format-date`, `wa-relative-time`, `wa-known-date`, and `wa-time-input`
    render an empty shadow root on the server. The cause is date and time formatting: the shim's `Intl` covers only
    `NumberFormat`. `wa-option` is also empty; its cause is not yet known.
-5. **Nested attributes lost (real gap).** The close buttons in `wa-dialog`, `wa-drawer`, and `wa-page` lose the
-   `appearance` the parent sets, and show the default. Attributes are applied after connection, so a reflected
-   default may overwrite them. This is the same ordering question as the FAST deviation in the main README.
+5. **Nested attributes lost (fixed, see below).** The close buttons in `wa-dialog`, `wa-drawer`, and `wa-page`
+   lost the `appearance` their parent sets. Their remaining difference is group 1 only.
 
 ## Fixes made in this step
 
@@ -39,6 +38,10 @@ The 35 mismatches fall into these groups:
   (`typeof ResizeObserver !== 'undefined'`), and an `isServer` early return. The `typeof` operand is not counted
   as a use. Without these, `wa-tab-group`, `wa-scroller`, `wa-split-panel`, and `wa-page` were wrongly
   `client-only`. Both analyzer ports and their tests are updated.
+- **Shim: template clones.** Lit creates its template contents with `document.importNode`. linkedom's clone
+  copies attributes without reporting them, so an observed attribute (`appearance` on `wa-button`) never reached
+  the component's property. The shim now reports observed attributes on the imported tree, as a browser does.
+  Covered by `tests/shim-compat.test.mjs`.
 - **Shim: renderer teardown.** The engine removes its own elements after a render, which fired
   `disconnectedCallback`. A server render never disconnects anything in a browser, so that callback is now
   suppressed during the renderer's own cleanup.
@@ -51,6 +54,5 @@ The 35 mismatches fall into these groups:
 
 - The four empty-output components need `Intl` date and time formats, or a decision on how to represent them.
   Investigate `wa-option` separately.
-- The nested `appearance` loss needs an investigation into attribute order for Lit components.
 - Normalize group 1 and group 2 in the parity probe (or document them as expected) so the match count reflects
   real differences.

@@ -30,6 +30,15 @@ interface Registry {
   upgrade(element: any): void;
 }
 
+function reportObservedAttributes(element: any): void {
+  const observed: string[] = element.constructor?.observedAttributes ?? [];
+  if (typeof element.attributeChangedCallback !== "function") return;
+  for (const name of observed) {
+    const value = element.getAttribute?.(name);
+    if (value !== null && value !== undefined) element.attributeChangedCallback(name, null, value);
+  }
+}
+
 export function installCustomElementLifecycle(registry: Registry, document: any): void {
   const captured = new WeakMap<AnyFunction, Callbacks>();
   const bound = new WeakSet<object>();
@@ -79,5 +88,16 @@ export function installCustomElementLifecycle(registry: Registry, document: any)
   registry.upgrade = (element: any): void => {
     originalUpgrade(element);
     bind(element, registry.get(element.getAttribute?.("is") || element.localName));
+  };
+
+  // A browser reports each observed attribute of an element it creates from a template clone,
+  // and Lit creates its template contents this way. linkedom's cloneNode copies the attributes
+  // without reporting them, so the property keeps its default (e.g. wa-button's appearance).
+  const originalImportNode = document.importNode.bind(document);
+  document.importNode = (node: any, deep?: boolean): any => {
+    const imported = originalImportNode(node, deep);
+    const elements = [imported, ...(imported.querySelectorAll?.("*") ?? [])];
+    for (const element of elements) reportObservedAttributes(element);
+    return imported;
   };
 }
