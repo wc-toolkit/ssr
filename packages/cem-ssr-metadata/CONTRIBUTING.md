@@ -10,7 +10,7 @@ This package sets `x-ssr` metadata on each custom element in a Custom Elements M
 - `src/index.ts`: the analyzer entry's public exports.
 - `src/types.ts`: the `SsrMetadata` shape. It must match the renderer's manifest reader in `crates/wc-ssr-wasm/src/manifest.rs`.
 - `tests/analyze.test.ts`, `tests/plugin.test.ts`: analyzer tests (vitest). `tests/helpers.ts` parses source with the pinned TypeScript 5.
-- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test).
+- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the linked cem-generator.
 
 ## The host interface
 
@@ -22,9 +22,10 @@ The rules never import TypeScript. They read nodes through `Host` (see `src/rule
 
 A change in a rule goes in `rules.ts`, once. A change that needs the host to behave differently goes in the host, and should be a method on `Host`, not a branch in the rules.
 
-## TypeScript versions
+## TypeScript versions and linked packages
 
-- **Generator entry: TypeScript 7** (`typescript/ast`, `typescript/ast/is`). The published `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils` are still on TypeScript 6 (0.2.10 and 0.1.8). Their nodes and types do not match this entry, so the generator tests cannot pass against them. Until cem-generator is released on TypeScript 7, the generator test has no working input. The casts at the boundary in `src/generator.ts` (marked "until those packages move to TypeScript 7") go away with that release.
+- **Generator entry: TypeScript 7** (`typescript/ast`, `typescript/ast/is`). The generator tests run against the local cem-generator packages, linked in `devDependencies` with `link:../../../cem-generator/packages/core` and `.../core-utils`. Those packages are on TypeScript 7 beta, so the nodes match. Build them first (`npx tsc -b packages/core-utils packages/core` in the cem-generator repo).
+- **Published cem-generator is not yet compatible.** `@wc-toolkit/cem-generator@0.2.10` and `cem-generator-utils@0.1.8` are on TypeScript 6. Until cem-generator is released on TypeScript 7, switch the two `link:` entries back to published versions only after that release.
 - **Analyzer entry: no compile-time TypeScript.** At runtime the analyzer passes its own TypeScript, which is 5.4.5 in the CEM analyzer this repo uses.
 - **Tests parse with TypeScript 5.4.5** (`typescript5` alias). `SyntaxKind` numbers change between TypeScript minor versions, so the alias is pinned to the version the analyzer runs, not `^5`.
 
@@ -40,12 +41,11 @@ A change in a rule goes in `rules.ts`, once. A change that needs the host to beh
 ## Checks
 
 ```sh
-pnpm -C packages/cem-ssr-metadata test              # build, then analyzer tests (vitest)
-pnpm -C packages/cem-ssr-metadata test:generator    # generator tests; needs a TypeScript 7 cem-generator
+pnpm -C packages/cem-ssr-metadata test        # build, analyzer tests (vitest), generator tests (node:test)
 pnpm -C packages/cem-ssr-metadata typecheck
 ```
 
-From the repository root, `pnpm test` runs the analyzer tests and the rest of the suite. For a change that affects real components, run `scripts/experiments/classifier-pilot.mjs` (every `client-only` result must be explained) and the real-library pilot.
+From the repository root, `pnpm test` runs the analyzer tests and the rest of the suite. For a change that affects real components, run `scripts/experiments/classifier-pilot.mjs` (every `client-only` result must be explained), `classifier-parity.mjs`, and `real-library-pilot.mjs`. Their last recorded results: 70 components with 0 `client-only` and 0 misses; parity 35 of 70 match; real-library 8 of 8 match.
 
 ## Documentation
 

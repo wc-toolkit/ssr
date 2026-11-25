@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 import { createSsr } from "../../packages/wc-ssr-host/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
-import { ssrMetadataPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/ssr-metadata/dist/index.js";
+import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
 
 // Classifier check: does `domComplexity: "client-only"` agree with whether the component

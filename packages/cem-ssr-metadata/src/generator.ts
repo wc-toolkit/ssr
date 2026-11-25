@@ -31,7 +31,7 @@ function generatorHost(context: FileContext): Host {
     baseNames: (cls: Node) => {
       const names: string[] = [];
       // The matcher records each base and returns false, so inheritsFrom walks the whole chain.
-      inheritsFrom(cls, context.checker, ({ expression }: { expression: Node }) => {
+      inheritsFrom(cls, context.checker, ({ expression }) => {
         if (is.isIdentifier(expression)) names.push(expression.text);
         else if (is.isPropertyAccessExpression(expression)) names.push(expression.name.text);
         return false;
@@ -93,13 +93,11 @@ export function ssrMetadataPlugin(): Plugin {
 
     onFile(context: FileContext): ManifestFragment {
       const fragment: ManifestFragment = {};
-      // The published cem-generator and utils declare their types against TypeScript 6. Their
-      // nodes are cast here, at the boundary, until those packages move to TypeScript 7.
-      const registered = detectCustomElementRegistrations(context.sourceFile as never);
-      const fastTags = fastDefinitions(context.sourceFile as unknown as tsAst.SourceFile);
+      const registered = detectCustomElementRegistrations(context.sourceFile);
+      const fastTags = fastDefinitions(context.sourceFile);
       const host = generatorHost(context);
 
-      (context.sourceFile as unknown as Node).forEachChild((node: Node) => {
+      context.sourceFile.forEachChild((node) => {
         if (!is.isClassDeclaration(node) || !node.name || isAmbient(node)) return;
         const className = node.name.text;
         const isElement =

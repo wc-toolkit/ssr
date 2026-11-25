@@ -79,11 +79,11 @@ importers:
         specifier: ^26.6.6
         version: 26.6.6
       '@wc-toolkit/cem-generator':
-        specifier: 0.2.10
-        version: 0.2.10
+        specifier: link:../../../cem-generator/packages/core
+        version: link:../../../cem-generator/packages/core
       '@wc-toolkit/cem-generator-utils':
-        specifier: 0.1.8
-        version: 0.1.8
+        specifier: link:../../../cem-generator/packages/core-utils
+        version: link:../../../cem-generator/packages/core-utils
       custom-elements-manifest:
         specifier: ^2.1.0
         version: 2.1.0
@@ -1928,12 +1928,6 @@ packages:
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
 
-  '@wc-toolkit/cem-generator-utils@0.1.8':
-    resolution: {integrity: sha512-5GL/PhRI3YPoA/KiekYOwaWRfwLRQ6Bw3urVqrqJKXhxSx1vCg0NsA97qLbXmnP1iknrCe1pqO9lYmntVXJKRQ==}
-
-  '@wc-toolkit/cem-generator@0.2.10':
-    resolution: {integrity: sha512-CtPmduY6ex5eLW6aXJ1BkgTAZ6ZGsxbJfJatIkZqZd9XctbD6EQ+cHUl7jKmO6RXxtW8q8QQENp9HUSQBm8N8Q==}
-
   '@web/config-loader@0.1.3':
     resolution: {integrity: sha512-XVKH79pk4d3EHRhofete8eAnqto1e8mCRAqPV00KLNFzCWSe8sWmLnqKCqkPNARC6nksMaGrATnA5sPDRllMpQ==}
     engines: {node: '>=10.0.0'}
@@ -3545,11 +3539,6 @@ packages:
 
   typescript@5.9.3:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
-
-  typescript@6.0.3:
-    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -5442,16 +5431,6 @@ snapshots:
       vite: 6.4.6(@types/node@26.6.6)
 
   '@vitest/spy@5.1.1': {}
-
-  '@wc-toolkit/cem-generator-utils@0.1.8':
-    dependencies:
-      typescript: 6.0.3
-
-  '@wc-toolkit/cem-generator@0.2.10':
-    dependencies:
-      '@wc-toolkit/cem-generator-utils': 0.1.8
-      postcss: 8.5.33
-      typescript: 6.0.3
 
   '@web/config-loader@0.1.3':
     dependencies:
@@ -7453,8 +7432,6 @@ snapshots:
   typescript@5.4.5: {}
 
   typescript@5.9.3: {}
-
-  typescript@6.0.3: {}
 
   typescript@7.1.0-beta:
     optionalDependencies:

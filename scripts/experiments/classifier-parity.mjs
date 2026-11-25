@@ -4,7 +4,7 @@ import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
 import { createSsr } from "../../packages/wc-ssr-host/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
-import { ssrMetadataPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/ssr-metadata/dist/index.js";
+import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
 
 // Parity sweep over the Web Awesome components: does the server's default render match the
