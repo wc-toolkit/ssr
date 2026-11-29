@@ -18,6 +18,7 @@
     "version": "changeset version"
   },
   "devDependencies": {
+    "@changesets/cli": "^2.29.7",
     "@lwc/compiler": "^9.6.0",
     "@lwc/engine-dom": "^9.6.0",
     "@lwc/rollup-plugin": "^9.6.0",
@@ -30,7 +31,7 @@
     "lit": "^3.3.3",
     "puppeteer-core": "^25.18.1",
     "rollup": "^4.68.8",
-    "@changesets/cli": "^2.29.7"
+    "vite-plus": "catalog:"
   },
   "customElements": "examples/manifest/custom-elements.json"
 }

@@ -12,7 +12,7 @@ The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is
 - `src/tree-walker.ts`: a `TreeWalker` that honors `currentNode` assignments (Lit reuses one walker).
 - `src/console.ts`: `console` that collects messages in memory.
 
-Build with `pnpm -C packages/ssr-shim build` (`node build.mjs`). Then run `pnpm build:wasm`, because the built shim is embedded in the module.
+Build with `pnpm -C packages/ssr-shim build` (`vp pack`, configured in `vite.config.ts`). It writes `dist/shim.js` and `dist/full.js` as IIFE bundles. Then run `pnpm build:wasm`, because the built shim is embedded in the module.
 
 ## Rules
 

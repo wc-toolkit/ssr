@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { create } from "@custom-elements-manifest/analyzer";
 import ssrMetadataPlugin from "../src/index.js";
 import { ts } from "./helpers.js";
@@ -46,12 +46,19 @@ describe("cem-ssr-metadata", () => {
         customElements.define("a-thing", A);`,
     });
     const declaration = declarationsByTag(manifest).get("a-thing") as Record<string, unknown>;
-    expect(declaration["x-ssr"]).toMatchObject({ framework: "lit", domComplexity: "full", dependencies: [] });
+    expect(declaration["x-ssr"]).toMatchObject({
+      framework: "lit",
+      domComplexity: "full",
+      dependencies: [],
+    });
   });
 
   it("leaves classes that are not custom elements without x-ssr", () => {
     const manifest = analyzeFiles({ "util.js": "export class Helper {}" });
-    const helper = manifest.modules[0].declarations?.find((d) => d.name === "Helper") as Record<string, unknown>;
+    const helper = manifest.modules[0].declarations?.find((d) => d.name === "Helper") as Record<
+      string,
+      unknown
+    >;
     expect(helper["x-ssr"]).toBeUndefined();
   });
 
@@ -79,7 +86,11 @@ describe("cem-ssr-metadata", () => {
         FastCounter.define({ name: "fast-counter", template: html\`<p>count: \${(x) => x.start}</p>\` });`,
     });
     const declaration = declarationsByTag(manifest).get("fast-counter") as Record<string, unknown>;
-    expect(declaration["x-ssr"]).toMatchObject({ framework: "fast", domComplexity: "full", dependencies: [] });
+    expect(declaration["x-ssr"]).toMatchObject({
+      framework: "fast",
+      domComplexity: "full",
+      dependencies: [],
+    });
   });
 
   it("reads the tag from a Stencil @Component({ tag }) decorator", () => {
@@ -92,7 +103,10 @@ describe("cem-ssr-metadata", () => {
           render() { return <p>count: {this.start}</p>; }
         }`,
     });
-    const declaration = declarationsByTag(manifest).get("stencil-counter") as Record<string, unknown>;
+    const declaration = declarationsByTag(manifest).get("stencil-counter") as Record<
+      string,
+      unknown
+    >;
     expect(declaration["x-ssr"]).toMatchObject({ framework: "stencil", domComplexity: "full" });
   });
 
