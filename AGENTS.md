@@ -23,6 +23,8 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 
 Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package check, then run `pnpm test` once before handing off.
 
+Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 0. Warnings are allowed. Formatting is not enforced (`vp fmt --check` flags existing files), so don't reformat files you aren't changing.
+
 ## Rules
 
 - Framework-agnostic engine. No per-framework branches in the renderer, host, or shim. Fix a framework gap with a generic DOM or custom-element behavior, plus a regression test. Shim fixes need a test that fails without the fix.
@@ -42,6 +44,9 @@ Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package
 - Chain build steps with `&&`. A failed build can leave a stale wasm or dist that passes tests incorrectly.
 - Experiments in `scripts/experiments/` need Chrome (`CHROME_PATH` overrides the default) and the sibling checkouts. They are not part of `pnpm test`.
 - The `wrangler.toml` Worker name and the `PLUGIN_NAME` analyzer identifier are deliberately not renamed.
+- Vite+ (`vite-plus`) is the workspace toolchain. Test files import from `vite-plus/test`, and `vite.config.ts` lives at the root.
+- The `vite` alias override lives in `pnpm-workspace.yaml` (`overrides`), not in `package.json`. pnpm 11 ignores the `pnpm` field. `vp migrate` may write it there again, so move it back.
+- Run `vp migrate` with `--no-agent --no-editor --no-hooks`. Otherwise it overwrites this file and adds hooks.
 
 ## Handoff
 
