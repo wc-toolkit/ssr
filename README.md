@@ -135,7 +135,7 @@ Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate o
 - Lit on the minimal tier fails at import: `document is not defined`.
 - A caution for testing: Lit's `node` export condition loads an SSR build with a different DOM path. Test Lit through the browser build (what esbuild produces here), not by importing it directly in Node.
 - Components that render themselves in the full tier recurse until the stack overflows, as they would in a browser. The depth limit only applies to `dependencies` recursion.
-- pnpm 11 blocks esbuild's install script unless allowed (`allowBuilds` in `pnpm-workspace.yaml`). The shims are built with esbuild's JS API because the CLI shim failed under pnpm.
+- pnpm 11 blocks esbuild's install script unless allowed (`allowBuilds` in `pnpm-workspace.yaml`). The example bundles and benchmarks still build with esbuild's JS API. The shims are built with `vp pack` (Vite+) from `packages/ssr-shim/vite.config.ts`.
 
 ## Browser verification
 
