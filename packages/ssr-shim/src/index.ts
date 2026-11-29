@@ -159,6 +159,6 @@ const globals = globalThis as unknown as Record<string, unknown>;
 globals.HTMLElement = ShimHTMLElement;
 globals.CSSStyleSheet = ShimStyleSheet;
 globals.customElements = customElements;
-globals.__wcSsr = { start, finish };
+globals.__wcSsr = { start, finish, defined: () => [...registry.keys()] };
 
 export {};

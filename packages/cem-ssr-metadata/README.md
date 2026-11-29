@@ -7,7 +7,7 @@ The package has two entry points, one for each manifest tool:
 | Tool | Import | TypeScript |
 | --- | --- | --- |
 | [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata` | Uses the analyzer's own TypeScript (5.x) |
-| [cem-generator](https://cem-generator.wc-toolkit.com/) | `@wc-toolkit/cem-ssr-metadata/generator` | Requires TypeScript 7 |
+| [cem-generator](https://cem-generator.wc-toolkit.com/) | `@wc-toolkit/cem-ssr-metadata/generator` | Requires cem-generator on TypeScript 7 |
 
 Both entries apply the same classification rules. The generator entry also resolves base classes across files, so a component that extends a base class in another file is classified from its real base.
 
@@ -53,7 +53,7 @@ const manifest = generateCem({
 });
 ```
 
-The generator entry needs a TypeScript 7 toolchain. It reads TypeScript nodes from cem-generator, so the two must use the same TypeScript. Versions of cem-generator that run on TypeScript 6 are not compatible with this entry.
+The generator entry needs a cem-generator that runs on TypeScript 7 and passes `context.typescript` to plugins. The plugin takes its TypeScript API from that field, so it doesn't install TypeScript itself. cem-generator versions on TypeScript 6 are not compatible with this entry.
 
 ## How the values are chosen
 

@@ -1,4 +1,4 @@
-# @wc-toolkit/wc-ssr-host
+# @wc-toolkit/wc-ssr
 
 Server-side rendering for Web Components. It renders each declared custom element to Declarative Shadow DOM (`<template shadowrootmode="open">`), so the page shows the component's markup before any JavaScript runs.
 
@@ -7,26 +7,21 @@ The renderer is framework-agnostic. It runs your component bundle in a sandboxed
 ## Install
 
 ```sh
-npm install @wc-toolkit/wc-ssr-host
+npm install @wc-toolkit/wc-ssr
 ```
 
-You also need:
+You also need your components, bundled as one IIFE script that calls `customElements.define`. Any bundler works (esbuild, Rollup, Vite).
 
-- A Custom Elements Manifest (`custom-elements.json`) whose declarations carry `x-ssr` metadata. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand.
-- Your components, bundled as one IIFE script that calls `customElements.define`. Any bundler works (esbuild, Rollup, Vite).
+A Custom Elements Manifest (`custom-elements.json`) is optional. Without one, every element the components define renders as `minimal`. A manifest adds `x-ssr` metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand.
 
 ## Render a page
 
 ```js
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { createSsr } from "@wc-toolkit/wc-ssr-host";
+import { createSsr } from "@wc-toolkit/wc-ssr";
 
-const require = createRequire(import.meta.url);
 const ssr = await createSsr({
-  wasm: await readFile(require.resolve("@wc-toolkit/wc-ssr-host/wasm")),
-  manifest: manifestJson,        // object or JSON string
   components: componentBundleJs, // IIFE that calls customElements.define
+  manifest: manifestJson,        // optional: object or JSON string
   state: { "my-card": { items: ["a"] } }, // optional props, keyed by tag name
 });
 
@@ -41,16 +36,16 @@ const html = ssr.render(pageHtml);
 
 | Option | Type | Notes |
 | --- | --- | --- |
-| `wasm` | `WebAssembly.Module`, `BufferSource`, or a promise for either | Pass a `WebAssembly.Module` on edge runtimes that cannot compile from bytes. |
-| `manifest` | `object` or `string` | The Custom Elements Manifest with `x-ssr` metadata. |
-| `components` | `string` | The bundled component JavaScript. |
+| `components` | `string` | The bundled component JavaScript. Required. |
+| `manifest` | `object` or `string` | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered. |
 | `state` | `Record<string, unknown>` | Props keyed by tag name. Applied to every instance of that element. |
+| `wasm` | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
 
 Errors from the renderer are thrown as `SsrError`.
 
 ## Wasm path
 
-Resolve the module through the package (`@wc-toolkit/wc-ssr-host/wasm`), not a relative path. After a framework bundles your server code, a relative path points into `dist/` and fails.
+Node loads `wc_ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
 
 Import component sources as text (`?raw` in Vite, or your bundler's text loader). Reading them from disk at runtime has the same relative-path problem.
 
@@ -73,7 +68,7 @@ This changes only the flag, not Lit's rendering. The static analyzer recognizes 
 
 ## Framework middleware
 
-Import from `@wc-toolkit/wc-ssr-host/middleware`:
+Import from `@wc-toolkit/wc-ssr/middleware`:
 
 - `astroMiddleware(ssr)`: `export const onRequest = astroMiddleware(ssr)`.
 - `sveltekitHandle(ssr)`: `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
@@ -86,12 +81,12 @@ Next.js middleware cannot rewrite the body of a page that Next renders itself. U
 // src/middleware.js (Astro)
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { createSsr } from "@wc-toolkit/wc-ssr-host";
-import { astroMiddleware } from "@wc-toolkit/wc-ssr-host/middleware";
+import { createSsr } from "@wc-toolkit/wc-ssr";
+import { astroMiddleware } from "@wc-toolkit/wc-ssr/middleware";
 import components from "./components/counter.js?raw";
 
 const require = createRequire(import.meta.url);
-const wasm = await readFile(require.resolve("@wc-toolkit/wc-ssr-host/wasm"));
+const wasm = await readFile(require.resolve("@wc-toolkit/wc-ssr/wasm"));
 const ssr = await createSsr({ wasm, components, manifest });
 export const onRequest = astroMiddleware(ssr);
 ```
@@ -101,7 +96,7 @@ export const onRequest = astroMiddleware(ssr);
 Workers do not compile WebAssembly from bytes. Pass the module the bundler provides:
 
 ```js
-import { createSsr } from "@wc-toolkit/wc-ssr-host";
+import { createSsr } from "@wc-toolkit/wc-ssr";
 import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
 import components from "./components.txt";   // wrangler: [[rules]] type = "Text"
 

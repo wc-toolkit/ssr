@@ -39,9 +39,11 @@ function reportObservedAttributes(element: any): void {
   }
 }
 
-export function installCustomElementLifecycle(registry: Registry, document: any): void {
+/** Installs the lifecycle capture. Returns the names passed to `define`, in order. */
+export function installCustomElementLifecycle(registry: Registry, document: any): () => string[] {
   const captured = new WeakMap<AnyFunction, Callbacks>();
   const bound = new WeakSet<object>();
+  const names: string[] = [];
 
   const bind = (element: any, constructor: AnyFunction | undefined): void => {
     if (!constructor || bound.has(element)) return;
@@ -66,6 +68,7 @@ export function installCustomElementLifecycle(registry: Registry, document: any)
   const originalDefine = registry.define.bind(registry);
   registry.define = (name, constructor, options) => {
     originalDefine(name, constructor, options);
+    names.push(name);
     // The spec reads observedAttributes once during define. Lit computes elementStyles in that
     // getter (finalize), so skipping it drops the subclass's styles.
     void (constructor as { observedAttributes?: unknown }).observedAttributes;
@@ -100,4 +103,6 @@ export function installCustomElementLifecycle(registry: Registry, document: any)
     for (const element of elements) reportObservedAttributes(element);
     return imported;
   };
+
+  return () => [...names];
 }

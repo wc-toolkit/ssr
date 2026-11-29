@@ -1,11 +1,11 @@
-import * as tsAst from "typescript/ast";
-import * as is from "typescript/ast/is";
+import type * as tsAst from "typescript/ast";
 import {
   detectCustomElementRegistrations,
   type ClassFragment,
   type FileContext,
   type ManifestFragment,
   type Plugin,
+  type TypeScriptApi,
 } from "@wc-toolkit/cem-generator";
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
 import { analyzeClass, isStencilComponent, stencilComponentTag, type Host, type Node } from "./rules.js";
@@ -16,24 +16,25 @@ export const PLUGIN_NAME = "ssr-metadata";
 const ELEMENT_BASES = new Set(["HTMLElement", "LitElement", "FASTElement"]);
 
 /**
- * The cem-generator's TypeScript 7 and its checker. Base classes are resolved through the
- * checker, so a class that extends a base in another file is recognized.
+ * The TypeScript API that built the program (`context.typescript`). Base classes are resolved
+ * through the checker, so a class that extends a base in another file is recognized.
  */
 function generatorHost(context: FileContext): Host {
+  const api = context.typescript;
   return {
-    ts: { ...tsAst, ...is } as unknown as Host["ts"],
+    ts: api as unknown as Host["ts"],
     text: (node: Node) => node.getText(),
     children: (node: Node, visit: (child: Node) => void) => {
       node.forEachChild(visit);
     },
-    decorators: (node: Node) => decoratorsOf(node),
+    decorators: (node: Node) => decoratorsOf(api, node),
     sourceFile: () => context.sourceFile,
     baseNames: (cls: Node) => {
       const names: string[] = [];
       // The matcher records each base and returns false, so inheritsFrom walks the whole chain.
       inheritsFrom(cls, context.checker, ({ expression }) => {
-        if (is.isIdentifier(expression)) names.push(expression.text);
-        else if (is.isPropertyAccessExpression(expression)) names.push(expression.name.text);
+        if (api.isIdentifier(expression)) names.push(expression.text);
+        else if (api.isPropertyAccessExpression(expression)) names.push(expression.name.text);
         return false;
       });
       return names;
@@ -42,37 +43,37 @@ function generatorHost(context: FileContext): Host {
 }
 
 /** The decorators in a node's modifiers, as `ts.getDecorators` returns them. */
-function decoratorsOf(node: Node): readonly Node[] | undefined {
-  const decorators = (node.modifiers ?? []).filter((modifier: Node) => is.isDecorator(modifier));
+function decoratorsOf(api: TypeScriptApi, node: Node): readonly Node[] | undefined {
+  const decorators = (node.modifiers ?? []).filter((modifier: Node) => api.isDecorator(modifier));
   return decorators.length > 0 ? decorators : undefined;
 }
 
 /** `declare class` declarations describe types from elsewhere and are not components. */
-function isAmbient(node: tsAst.ClassDeclaration): boolean {
-  return (node.modifiers ?? []).some((modifier: Node) => modifier.kind === tsAst.SyntaxKind.DeclareKeyword);
+function isAmbient(api: TypeScriptApi, node: tsAst.ClassDeclaration): boolean {
+  return (node.modifiers ?? []).some((modifier: Node) => modifier.kind === api.SyntaxKind.DeclareKeyword);
 }
 
 /** Tags from `ClassName.define({ name: "tag" })` (FAST), keyed by class name. */
-function fastDefinitions(sourceFile: tsAst.SourceFile): Map<string, string> {
+function fastDefinitions(api: TypeScriptApi, sourceFile: tsAst.SourceFile): Map<string, string> {
   const tags = new Map<string, string>();
   sourceFile.forEachChild(function visit(node: tsAst.Node) {
-    if (is.isExpressionStatement(node) && is.isCallExpression(node.expression)) {
+    if (api.isExpressionStatement(node) && api.isCallExpression(node.expression)) {
       const call = node.expression;
       const callee = call.expression;
       const [options] = call.arguments;
       if (
-        is.isPropertyAccessExpression(callee) &&
+        api.isPropertyAccessExpression(callee) &&
         callee.name.text === "define" &&
-        is.isIdentifier(callee.expression) &&
+        api.isIdentifier(callee.expression) &&
         options &&
-        is.isObjectLiteralExpression(options)
+        api.isObjectLiteralExpression(options)
       ) {
         for (const property of options.properties) {
           if (
-            is.isPropertyAssignment(property) &&
-            is.isIdentifier(property.name) &&
+            api.isPropertyAssignment(property) &&
+            api.isIdentifier(property.name) &&
             property.name.text === "name" &&
-            is.isStringLiteral(property.initializer)
+            api.isStringLiteral(property.initializer)
           ) {
             tags.set(callee.expression.text, property.initializer.text);
           }
@@ -93,12 +94,13 @@ export function ssrMetadataPlugin(): Plugin {
 
     onFile(context: FileContext): ManifestFragment {
       const fragment: ManifestFragment = {};
+      const api = context.typescript;
       const registered = detectCustomElementRegistrations(context.sourceFile);
-      const fastTags = fastDefinitions(context.sourceFile);
+      const fastTags = fastDefinitions(api, context.sourceFile);
       const host = generatorHost(context);
 
       context.sourceFile.forEachChild((node) => {
-        if (!is.isClassDeclaration(node) || !node.name || isAmbient(node)) return;
+        if (!api.isClassDeclaration(node) || !node.name || isAmbient(api, node)) return;
         const className = node.name.text;
         const isElement =
           registered.has(className) ||

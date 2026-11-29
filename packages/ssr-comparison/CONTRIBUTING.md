@@ -12,7 +12,7 @@ This package measures wc-ssr against Lit SSR and FAST SSR. Read the [package REA
 
 ## Setup
 
-Run `pnpm build` at the repository root first. The bench uses the built host (`@wc-toolkit/wc-ssr-host`) and the wasm module.
+Run `pnpm build` at the repository root first. The bench uses the built host (`@wc-toolkit/wc-ssr`) and the wasm module.
 
 ## Rules
 

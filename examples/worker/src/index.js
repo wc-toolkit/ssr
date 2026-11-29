@@ -1,4 +1,4 @@
-import { createSsr } from "@wc-toolkit/wc-ssr-host";
+import { createSsr } from "@wc-toolkit/wc-ssr";
 import wasmModule from "./wc_ssr_wasm.wasm";
 import components from "./components.txt";
 

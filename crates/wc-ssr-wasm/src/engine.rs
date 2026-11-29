@@ -92,6 +92,16 @@ impl Engine {
         self.profiler
     }
 
+    /// Tag names the component bundle passed to `customElements.define`.
+    pub fn defined_tags(&self) -> Result<Vec<String>, String> {
+        self.context.with(|ctx| {
+            let shim: Object = ctx.globals().get("__wcSsr").catch(&ctx).map_err(|err| err.to_string())?;
+            let defined: Function = shim.get("defined").catch(&ctx).map_err(|err| err.to_string())?;
+            let tags: Vec<String> = defined.call(()).catch(&ctx).map_err(caught_message)?;
+            Ok(tags)
+        })
+    }
+
     pub fn render(
         &self,
         tag_name: &str,

@@ -6,7 +6,7 @@ This package sets `x-ssr` metadata on each custom element in a Custom Elements M
 
 - `src/rules.ts`: the shared classification rules. Everything about `framework`, `domComplexity`, `dependencies`, `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` lives here. It imports no TypeScript binding, so it works with either host.
 - `src/analyzer.ts`: the Custom Elements Manifest Analyzer plugin (`.`). Its `analyzerHost` gives the rules the analyzer's TypeScript and a single file.
-- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes, the checker, and base classes resolved across files.
+- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files.
 - `src/index.ts`: the analyzer entry's public exports.
 - `src/types.ts`: the `SsrMetadata` shape. It must match the renderer's manifest reader in `crates/wc-ssr-wasm/src/manifest.rs`.
 - `tests/analyze.test.ts`, `tests/plugin.test.ts`: analyzer tests (vitest). `tests/helpers.ts` parses source with the pinned TypeScript 5.

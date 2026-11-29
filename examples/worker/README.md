@@ -1,6 +1,6 @@
 # @wc-toolkit/wc-ssr-worker-example
 
-A Cloudflare Worker that server-renders Web Components with `@wc-toolkit/wc-ssr-host`. Use it as a reference for running the renderer on edge runtimes, where WebAssembly must be precompiled.
+A Cloudflare Worker that server-renders Web Components with `@wc-toolkit/wc-ssr`. Use it as a reference for running the renderer on edge runtimes, where WebAssembly must be precompiled.
 
 ## What it shows
 

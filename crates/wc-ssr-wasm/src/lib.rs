@@ -9,6 +9,7 @@ use engine::Engine;
 use profile::Profiler;
 use rewrite::{rewrite_pass, Renderer};
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 
 pub fn render_html(
     raw_html: &str,
@@ -38,7 +39,13 @@ fn render_with_profiler(
     state_json: &str,
     profiler: Profiler,
 ) -> Result<(String, Profiler), String> {
-    let metadata = profiler.time("render.manifest_parse", || manifest::parse(manifest_json))?;
+    // An empty manifest means none was given: every element the bundle defines renders as minimal.
+    let has_manifest = !manifest_json.trim().is_empty();
+    let mut metadata = if has_manifest {
+        profiler.time("render.manifest_parse", || manifest::parse(manifest_json))?
+    } else {
+        HashMap::new()
+    };
     let state: Value = if state_json.trim().is_empty() {
         Value::Object(Map::new())
     } else {
@@ -51,6 +58,11 @@ fn render_with_profiler(
         m.dom_complexity == manifest::DomComplexity::Full || m.needs_ancestor_stack
     });
     let engine = Engine::new(component_bundle_js, full_tier, profiler)?;
+    if !has_manifest {
+        for tag in engine.defined_tags()? {
+            metadata.insert(tag, manifest::SsrMetadata::default());
+        }
+    }
     let renderer = Renderer {
         metadata: &metadata,
         engine: &engine,

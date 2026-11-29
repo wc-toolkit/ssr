@@ -6,11 +6,15 @@ export interface SsrOptions {
   /**
    * The `wc_ssr_wasm.wasm` module: a precompiled `WebAssembly.Module` (required on edge
    * runtimes such as Cloudflare Workers, which do not compile from bytes), or its bytes,
-   * or a promise for either.
+   * or a promise for either. Optional in Node, where `@wc-toolkit/wc-ssr` loads the bundled module.
    */
-  wasm: WebAssembly.Module | BufferSource | Promise<WebAssembly.Module | BufferSource>;
-  /** Custom Elements Manifest with `x-ssr` metadata, as an object or JSON string. */
-  manifest: object | string;
+  wasm?: WebAssembly.Module | BufferSource | Promise<WebAssembly.Module | BufferSource>;
+  /**
+   * Custom Elements Manifest with `x-ssr` metadata, as an object or JSON string. Optional:
+   * without one, every element the components define renders as `minimal`. With one, only
+   * the elements it lists are rendered.
+   */
+  manifest?: object | string;
   /** Bundled component JavaScript, which calls `customElements.define`. */
   components: string;
   /** Props keyed by tag name, applied to every instance of that element. */
@@ -68,8 +72,12 @@ interface RenderResponse {
 }
 
 export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
+  if (options.wasm === undefined) {
+    throw new SsrError("`wasm` is required on this runtime. In Node, import createSsr from '@wc-toolkit/wc-ssr' to load it automatically.");
+  }
   const exports = await instantiate(await options.wasm);
-  const manifestJson = typeof options.manifest === "string" ? options.manifest : JSON.stringify(options.manifest);
+  const manifestJson =
+    options.manifest === undefined ? "" : typeof options.manifest === "string" ? options.manifest : JSON.stringify(options.manifest);
   const defaultStateJson = JSON.stringify(options.state ?? {});
 
   const request = (rawHtml: string, renderOptions: RenderOptions | undefined) => ({

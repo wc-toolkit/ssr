@@ -7,7 +7,7 @@ wc-ssr is a pnpm monorepo with a Rust crate. It renders Web Components to Declar
 | Path | Package | Purpose |
 | --- | --- | --- |
 | `crates/wc-ssr-wasm` | Rust crate (not on npm) | The renderer: QuickJS engine, manifest reader, rewriting, and the wasm exports. |
-| `packages/wc-ssr-host` | `@wc-toolkit/wc-ssr-host` | Public host API, middleware, wasm path. [Guide](packages/wc-ssr-host/CONTRIBUTING.md) |
+| `packages/wc-ssr-host` | `@wc-toolkit/wc-ssr` | Public host API, middleware, wasm path. [Guide](packages/wc-ssr-host/CONTRIBUTING.md) |
 | `packages/ssr-shim` | `@wc-toolkit/wc-ssr-shim` | Browser-API shim embedded in the wasm module. [Guide](packages/ssr-shim/CONTRIBUTING.md) |
 | `packages/cem-ssr-metadata` | `@wc-toolkit/cem-ssr-metadata` | CEM analyzer plugin that sets `x-ssr`. [Guide](packages/cem-ssr-metadata/CONTRIBUTING.md) |
 | `packages/ssr-comparison` | `@wc-toolkit/wc-ssr-comparison` | Benchmark against Lit SSR and FAST SSR. Not published. [Guide](packages/ssr-comparison/CONTRIBUTING.md) |
@@ -16,7 +16,7 @@ wc-ssr is a pnpm monorepo with a Rust crate. It renders Web Components to Declar
 | `scripts/` | (no package) | Build, bench, smoke, and experiment scripts. |
 | `tests/` | (no package) | End-to-end tests that run the shipped wasm through the host. |
 
-Naming: npm packages live under the `@wc-toolkit` scope with a `wc-ssr-` prefix, except the analyzer plugin, which is named for what it does. Do not add unscoped npm names.
+Naming: npm packages live under the `@wc-toolkit` scope. The renderer host is `@wc-toolkit/wc-ssr`. Other packages use a `wc-ssr-` prefix, except the analyzer plugin, which is named for what it does. Do not add unscoped npm names.
 
 ## Setup
 
@@ -39,7 +39,7 @@ cargo test -p wc-ssr-wasm
 
 - Keep the engine framework-agnostic. Do not add per-framework code paths to the renderer or the host. A framework-specific difference is fixed by a generic DOM or custom-element behavior in the shim, with a regression test.
 - Keep the public API stable. Additions must be optional or on new types. Behavior changes need a test and a line in the relevant README.
-- Treat generated files as output: `dist/`, `target/`, `.astro/`, `.wrangler/`, `node_modules/`, `custom-elements.json` (except `examples/manifest/custom-elements.json`, which the examples use), and `tmp/`. Change the source, then rebuild.
+- Treat generated files as output: `dist/`, `target/`, `.astro/`, `.wrangler/`, `node_modules/`, `custom-elements.json` (except `examples/manifest/custom-elements.generator.json`, which the examples use), and `tmp/`. Change the source, then rebuild.
 - Do not modify libraries you measure against (Web Awesome, Charm UX). Bundle them in memory from their checkouts.
 - Use the workspace's package manager. Don't add `package-lock.json` or `yarn.lock`.
 - After renaming or adding a package, run `pnpm install` so `pnpm-lock.yaml` and the workspace links update.

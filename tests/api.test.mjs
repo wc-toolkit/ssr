@@ -31,3 +31,29 @@ test("the real renderer works through renderResponse exactly as a plain Ssr woul
   const response = await renderResponse(ssr, new Response(page, { headers: { "content-type": "text/html" } }));
   assert.equal(await response.text(), ssr.render(page));
 });
+
+test("without a manifest, every element the components define renders as minimal", async () => {
+  const ssr = await createSsr({ wasm, components });
+  assert.equal(
+    ssr.render('<my-counter start="3"></my-counter>'),
+    '<my-counter start="3"><template shadowrootmode="open"><p>count: 3</p></template></my-counter>',
+  );
+});
+
+test("with a manifest, elements it does not list are left untouched", async () => {
+  const ssr = await createSsr({ wasm, components, manifest: cem([{ kind: "class", name: "Other", tagName: "other-tag" }]) });
+  assert.equal(ssr.render('<my-counter start="3"></my-counter>'), '<my-counter start="3"></my-counter>');
+});
+
+test("the Node entry loads the bundled wasm when wasm is omitted", async () => {
+  const { createSsr: createNodeSsr } = await import("../packages/wc-ssr-host/dist/node.js");
+  const ssr = await createNodeSsr({ components });
+  assert.equal(
+    ssr.render('<my-counter start="3"></my-counter>'),
+    '<my-counter start="3"><template shadowrootmode="open"><p>count: 3</p></template></my-counter>',
+  );
+});
+
+test("the main entry requires wasm, with a message that points to the Node entry", async () => {
+  await assert.rejects(createSsr({ components }), /import createSsr from '@wc-toolkit\/wc-ssr'/);
+});

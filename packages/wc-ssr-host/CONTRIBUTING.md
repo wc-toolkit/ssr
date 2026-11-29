@@ -1,4 +1,4 @@
-# Contributing to @wc-toolkit/wc-ssr-host
+# Contributing to @wc-toolkit/wc-ssr
 
 This package is the host side of the renderer: the loader that instantiates the wasm module, encodes render requests, and decodes replies. It also ships the framework middleware and the hydration script. Read the [package README](README.md) for the public API.
 

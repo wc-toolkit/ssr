@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "allowJs": true,
+    "experimentalDecorators": true,
+    "jsx": "react",
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "./components.js",
+    "./lit/counter.js",
+    "./fast/counter.js",
+    "./stencil/src/components/**/*.tsx"
+  ]
+}

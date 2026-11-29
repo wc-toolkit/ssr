@@ -1,6 +1,6 @@
 # @wc-toolkit/wc-ssr-astro-example
 
-An Astro site that server-renders Web Components with `@wc-toolkit/wc-ssr-host`. Use it as a reference for wiring the renderer into Astro.
+An Astro site that server-renders Web Components with `@wc-toolkit/wc-ssr`. Use it as a reference for wiring the renderer into Astro.
 
 ## What it shows
 
@@ -22,5 +22,5 @@ Then open the page at the address the Node adapter serves (set the port with `PO
 
 ## Notes
 
-- Resolve the wasm through the package (`@wc-toolkit/wc-ssr-host/wasm`). See the [host README](../../packages/wc-ssr-host/README.md#wasm-path).
+- Resolve the wasm through the package (`@wc-toolkit/wc-ssr/wasm`). See the [host README](../../packages/wc-ssr-host/README.md#wasm-path).
 - The component bundle is imported with `?raw`, so Astro bundles the text into the server build.

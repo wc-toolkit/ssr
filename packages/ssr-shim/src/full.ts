@@ -63,7 +63,7 @@ scope.CSSStyleSheet = ShimStyleSheet;
 scope.window = globalThis;
 (document as unknown as Record<string, unknown>).createTreeWalker = createTreeWalker;
 patchTemplateMarkup(document);
-installCustomElementLifecycle(scope.customElements as any, document);
+const definedNames = installCustomElementLifecycle(scope.customElements as any, document);
 // Libraries append document-level stylesheets at load. Document styles are not part of a
 // shadow root, so the server render does not use them. Defined on the instance, not the
 // prototype, so Lit's feature check still selects its <style> fallback for shadow roots.
@@ -228,4 +228,4 @@ if (typeof scope.requestAnimationFrame !== "function") {
   };
 }
 
-scope.__wcSsr = { start, finish };
+scope.__wcSsr = { start, finish, defined: definedNames };
