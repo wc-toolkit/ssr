@@ -13,7 +13,7 @@ This package is the host side of the renderer: the loader that instantiates the 
 
 ## Setup
 
-- Node 24 or later and pnpm 11.
+- Node 24 or later and pnpm 12.
 - Rust with the `wasm32-wasip1` target, and `wasi-libc` (`brew install wasi-libc`). The renderer's wasm module must exist before this package builds.
 - Google Chrome for the browser tests in the repository's `tests/browser.test.mjs`.
 

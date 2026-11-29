@@ -20,7 +20,7 @@ Naming: npm packages live under the `@wc-toolkit` scope with a `wc-ssr-` prefix,
 
 ## Setup
 
-- Node 24 or later, pnpm 11 (the lockfile is pnpm's).
+- Node 24 or later, pnpm 12 (the lockfile is pnpm's).
 - Rust with the `wasm32-wasip1` target, and `wasi-libc` (`brew install wasi-libc`).
 - Google Chrome at `/Applications/Google Chrome.app`, or set `CHROME_PATH`. Browser tests skip without it.
 - Optional, for the runtime smoke test: Bun and Deno.
