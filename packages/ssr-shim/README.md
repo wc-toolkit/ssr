@@ -2,7 +2,7 @@
 
 The browser-API shim that the renderer runs inside. It is not a library you import. The build bundles it into the wasm module, and it provides the DOM globals that your components need during a server render: `HTMLElement`, `customElements`, `attachShadow`, `CSSStyleSheet`, `EventTarget`, `console`, and the other globals listed in the [contributing guide](CONTRIBUTING.md).
 
-To render components, install [`@wc-toolkit/wc-ssr`](../wc-ssr-host/README.md) instead.
+To render components, install [`@wc-toolkit/wc-ssr`](../wc-ssr/README.md) instead.
 
 ## What you get
 

@@ -41,7 +41,7 @@ const results = [];
 results.push(...JSON.parse(execFileSync(process.execPath, [here("fast-native.mjs")], { encoding: "utf8" })));
 
 // wc-ssr renders the same components.
-const wasm = readFileSync(new URL("packages/wc-ssr-host/dist/wc_ssr_wasm.wasm", root));
+const wasm = readFileSync(new URL("packages/wc-ssr/dist/wc_ssr_wasm.wasm", root));
 const LIT_ONE = '<lit-counter start="3"></lit-counter>';
 const FAST_ONE = '<fast-counter start="3"></fast-counter>';
 for (const [framework, tag, one, page, components] of [

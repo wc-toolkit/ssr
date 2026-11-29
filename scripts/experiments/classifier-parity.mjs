@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
-import { createSsr } from "../../packages/wc-ssr-host/dist/index.js";
+import { createSsr } from "../../packages/wc-ssr/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
 import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";

@@ -23,8 +23,8 @@ Run from the repository root:
 
 ```sh
 pnpm build:wasm                  # target/wasm32-wasip1/release/wc_ssr_wasm.wasm
-pnpm -C packages/wc-ssr-host build      # tsc, then copies the wasm to dist/
-pnpm -C packages/wc-ssr-host typecheck  # source and test/api-compat.ts
+pnpm -C packages/wc-ssr build      # tsc, then copies the wasm to dist/
+pnpm -C packages/wc-ssr typecheck  # source and test/api-compat.ts
 pnpm smoke:runtimes              # the host on Node, Bun, and Deno
 pnpm test                        # full suite; runs the typecheck and the tests in tests/
 ```

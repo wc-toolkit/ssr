@@ -6,7 +6,7 @@ import {
   createRequestHandler,
   astroMiddleware,
   sveltekitHandle,
-} from "../packages/wc-ssr-host/dist/middleware.js";
+} from "../packages/wc-ssr/dist/middleware.js";
 
 const ssr = await createTestSsr({
   manifest: cem([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]),

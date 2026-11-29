@@ -20,5 +20,5 @@ Then `pnpm test` renders the component through `tests/stencil.test.mjs`.
 
 ## Notes
 
-- Stencil's hydration build is not used. The engine does not emit Stencil's hydration markers, so client-side Stencil appends a second copy of the server markup unless you use replace mode. See the [host README](../../packages/wc-ssr-host/README.md#hydration).
+- Stencil's hydration build is not used. The engine does not emit Stencil's hydration markers, so client-side Stencil appends a second copy of the server markup unless you use replace mode. See the [host README](../../packages/wc-ssr/README.md#hydration).
 - `dist/`, `dist-bundle/`, and `src/components.d.ts` are generated.

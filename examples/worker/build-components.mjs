@@ -14,6 +14,6 @@ await build({
 });
 
 await copyFile(
-  fileURLToPath(new URL("packages/wc-ssr-host/dist/wc_ssr_wasm.wasm", root)),
+  fileURLToPath(new URL("packages/wc-ssr/dist/wc_ssr_wasm.wasm", root)),
   fileURLToPath(new URL("src/wc_ssr_wasm.wasm", import.meta.url)),
 );

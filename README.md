@@ -131,7 +131,7 @@ Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either f
 | Framework | Status                       | Notes                                                                                                                           |
 | --------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Vanilla   | Works, minimal and full tier |                                                                                                                                 |
-| Lit       | Works, full tier             | Bundle the server build with `isServer` set to `true`. See the [host README](packages/wc-ssr-host/README.md#component-bundles). |
+| Lit       | Works, full tier             | Bundle the server build with `isServer` set to `true`. See the [host README](packages/wc-ssr/README.md#component-bundles). |
 | FAST      | Works, full tier             | Set `start` in the constructor. Hydrates in keep mode.                                                                          |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                                                                             |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin`, synthetic shadow disabled.                                                                     |
@@ -150,7 +150,7 @@ FAST components register with `FastCounter.define({ name })`, which the analyzer
 
 | Package                                                               | Purpose                                                  |
 | --------------------------------------------------------------------- | -------------------------------------------------------- |
-| [`@wc-toolkit/wc-ssr`](packages/wc-ssr-host/README.md)                | Render pages. Public API, middleware, and the wasm path. |
+| [`@wc-toolkit/wc-ssr`](packages/wc-ssr/README.md)                | Render pages. Public API, middleware, and the wasm path. |
 | [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) | Adds `x-ssr` metadata to a Custom Elements Manifest.     |
 
 For the engine internals (tier rules, full-tier DOM workarounds, browser checks, performance), see [docs/engine.md](docs/engine.md). Benchmarks are in [BENCHMARKS.md](BENCHMARKS.md).

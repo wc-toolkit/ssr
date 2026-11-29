@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSsr } from "../packages/wc-ssr-host/dist/index.js";
-import { createRequestHandler, renderResponse } from "../packages/wc-ssr-host/dist/middleware.js";
+import { createSsr } from "../packages/wc-ssr/dist/index.js";
+import { createRequestHandler, renderResponse } from "../packages/wc-ssr/dist/middleware.js";
 import { createTestSsr, cem, readExample, wasm } from "./helpers.mjs";
 
 const manifest = cem([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]);
@@ -56,7 +56,7 @@ test("with a manifest, elements it does not list are left untouched", async () =
 });
 
 test("the Node entry loads the bundled wasm when wasm is omitted", async () => {
-  const { createSsr: createNodeSsr } = await import("../packages/wc-ssr-host/dist/node.js");
+  const { createSsr: createNodeSsr } = await import("../packages/wc-ssr/dist/node.js");
   const ssr = await createNodeSsr({ components });
   assert.equal(
     ssr.render('<my-counter start="3"></my-counter>'),

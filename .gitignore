@@ -1,7 +1,7 @@
 target/
 node_modules/
 packages/ssr-shim/dist/
-packages/wc-ssr-host/dist/
+packages/wc-ssr/dist/
 examples/lit/dist/
 examples/fast/dist/
 examples/lwc/dist/

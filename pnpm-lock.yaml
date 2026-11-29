@@ -277,7 +277,7 @@ importers:
         version: 9.5.5(astro@5.18.2(@types/node@26.6.6)(rollup@4.68.8)(supports-color@10.2.2)(typescript@5.9.3))(supports-color@10.2.2)
       '@wc-toolkit/wc-ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr-host
+        version: link:../../packages/wc-ssr
       astro:
         specifier: ^5
         version: 5.18.2(@types/node@26.6.6)(rollup@4.68.8)(supports-color@10.2.2)(typescript@5.9.3)
@@ -286,7 +286,7 @@ importers:
     dependencies:
       '@wc-toolkit/wc-ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr-host
+        version: link:../../packages/wc-ssr
     devDependencies:
       wrangler:
         specifier: ^4
@@ -329,7 +329,7 @@ importers:
         version: 1.0.0-beta.40(@microsoft/fast-element@2.10.5)
       '@wc-toolkit/wc-ssr':
         specifier: workspace:*
-        version: link:../wc-ssr-host
+        version: link:../wc-ssr
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
@@ -347,7 +347,7 @@ importers:
         specifier: ^5.6.0
         version: 5.9.3
 
-  packages/wc-ssr-host:
+  packages/wc-ssr:
     devDependencies:
       '@types/node':
         specifier: ^26.6.6

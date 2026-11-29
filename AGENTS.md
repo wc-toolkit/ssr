@@ -14,7 +14,7 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 | --------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | Renderer, rewriting, manifest, QuickJS              | `crates/wc-ssr-wasm`                            | `cargo test -p wc-ssr-wasm` (compile check)                                   |
 | Browser globals, DOM, lifecycle, custom elements    | `packages/ssr-shim/src`                         | `pnpm build` (rebuilds the wasm, which embeds the shim), then `pnpm test`     |
-| Public API, middleware, hydration script, wasm path | `packages/wc-ssr-host`                          | `pnpm -C packages/wc-ssr-host typecheck`, then `node --test tests/*.test.mjs` |
+| Public API, middleware, hydration script, wasm path | `packages/wc-ssr`                          | `pnpm -C packages/wc-ssr typecheck`, then `node --test tests/*.test.mjs` |
 | `x-ssr` classification rules                        | `packages/cem-ssr-metadata/src/rules.ts`        | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Analyzer plugin host (`.`)                          | `packages/cem-ssr-metadata/src/analyzer.ts`     | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Generator plugin host (`./generator`)               | `packages/cem-ssr-metadata/src/generator.ts`    | `pnpm -C packages/cem-ssr-metadata test`                                      |
