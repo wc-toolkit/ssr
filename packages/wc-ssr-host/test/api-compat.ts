@@ -10,7 +10,7 @@ const rendered = renderResponse(handwritten, new Response("ok"));
 
 // The base interface does not promise timing support.
 // @ts-expect-error a plain Ssr has no renderProfiled
-handwritten.renderProfiled;
+void handwritten.renderProfiled;
 // @ts-expect-error a plain Ssr is not a ProfiledSsr
 const notProfiled: ProfiledSsr = handwritten;
 

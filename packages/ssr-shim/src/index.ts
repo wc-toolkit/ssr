@@ -159,4 +159,3 @@ globals.CSSStyleSheet = ShimStyleSheet;
 globals.customElements = customElements;
 globals.__wcSsr = { start, finish, defined: () => [...registry.keys()] };
 
-export {};

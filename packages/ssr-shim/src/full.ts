@@ -228,7 +228,7 @@ if (typeof scope.MutationObserver !== "function") {
 // timers, so run the callback as a microtask, which the engine drains.
 if (typeof scope.requestAnimationFrame !== "function") {
   scope.requestAnimationFrame = (callback: (time: number) => void): number => {
-    Promise.resolve().then(() => callback(Date.now()));
+    void Promise.resolve().then(() => callback(Date.now()));
     return 0;
   };
 }

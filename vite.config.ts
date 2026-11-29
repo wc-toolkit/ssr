@@ -9,5 +9,12 @@ export default defineConfig({
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
     options: { typeAware: true, typeCheck: false },
+    overrides: [
+      {
+        // node:test calls return promises that the runner awaits, so un-awaited test() calls are intended.
+        files: ["tests/**", "packages/*/tests/**", "packages/*/test/**"],
+        rules: { "typescript/no-floating-promises": "off" },
+      },
+    ],
   },
 });

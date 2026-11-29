@@ -131,6 +131,8 @@ try {
     page.on("pageerror", (error) => pageErrors.push(error.message));
     const client = await page.evaluate(
       async (source, tag) => {
+        // Indirect eval runs the bundle in the page's global scope, as a script tag would.
+        // oxlint-disable-next-line no-eval
         (0, eval)(source);
         document.body.innerHTML = `<${tag}></${tag}>`;
         const el = document.querySelector(tag);

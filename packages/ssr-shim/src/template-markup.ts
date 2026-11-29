@@ -29,7 +29,9 @@ export function patchTemplateMarkup(document: AnyNode): void {
     Object.defineProperty(element, "innerHTML", {
       configurable: true,
       get: () => descriptor.get?.call(element),
-      set: (markup: string) => descriptor.set?.call(element, rewriteProcessingInstructions(String(markup))),
+      set: (markup: string) => {
+        descriptor.set?.call(element, rewriteProcessingInstructions(String(markup)));
+      },
     });
     return element;
   };

@@ -98,7 +98,7 @@ const cases = [
   },
 ];
 
-for (const [library, paths] of Object.entries(libraries)) {
+for (const paths of Object.values(libraries)) {
   for (const path of [...paths.entries, paths.manifest, paths.tsconfig].filter(Boolean)) {
     if (!existsSync(path)) throw new Error(`Missing ${path}; set CHARM_CORE / WEBAWESOME to local checkouts`);
   }
@@ -149,6 +149,8 @@ try {
     page.on("pageerror", (error) => pageErrors.push(error.message));
     const client = await page.evaluate(
       async (source, tag, markup) => {
+        // Indirect eval runs the bundle in the page's global scope, as a script tag would.
+        // oxlint-disable-next-line no-eval
         (0, eval)(source);
         document.body.innerHTML = markup;
         const hosts = [...document.body.querySelectorAll(tag)];

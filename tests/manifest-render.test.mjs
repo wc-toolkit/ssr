@@ -38,6 +38,7 @@ test("the analyzer and cem-generator manifests give every example element the sa
     );
   const fromAnalyzer = ssrByTag(analyzed);
   const fromGenerator = ssrByTag(manifest);
-  assert.deepEqual([...fromGenerator.keys()].sort(), [...fromAnalyzer.keys()].sort());
+  const byName = (a, b) => a.localeCompare(b);
+  assert.deepEqual([...fromGenerator.keys()].sort(byName), [...fromAnalyzer.keys()].sort(byName));
   for (const [tag, ssr] of fromAnalyzer) assert.deepEqual(fromGenerator.get(tag), ssr, tag);
 });

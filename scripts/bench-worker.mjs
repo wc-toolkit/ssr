@@ -46,7 +46,7 @@ try {
   console.log(`warm-up requests (first 20 median): ${warmup.sort((a, b) => a - b)[10].toFixed(2)} ms`);
 } finally {
   try {
-    process.kill(-wrangler.pid, "SIGTERM");
+    if (wrangler.pid) process.kill(-wrangler.pid, "SIGTERM");
   } catch {
     // already exited
   }

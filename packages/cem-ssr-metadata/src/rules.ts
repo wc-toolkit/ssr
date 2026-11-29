@@ -61,7 +61,7 @@ function scannedMembers(h: Host, cls: Node): Node[] {
   });
 }
 
-function propertyName(h: Host, name: Node | undefined): string | undefined {
+function propertyName(h: Host, name: Node): string | undefined {
   if (!name) return undefined;
   const t = h.ts;
   if (t.isIdentifier(name) || t.isStringLiteral(name) || t.isNoSubstitutionTemplateLiteral(name)) {
@@ -112,7 +112,7 @@ function stencilComponentNames(h: Host, cls: Node): Set<string> {
   return names;
 }
 
-function stencilComponentDecorator(h: Host, cls: Node): Node | undefined {
+function stencilComponentDecorator(h: Host, cls: Node): Node {
   const names = stencilComponentNames(h, cls);
   for (const decorator of h.decorators(cls) ?? []) {
     const expression = decorator.expression;

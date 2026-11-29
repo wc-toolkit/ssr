@@ -31,7 +31,7 @@ rows.push(["wall per render (renderProfiled)", median(pooled.map((w) => w.wallMs
 rows.push(["host: encode request", median(pooled.map((w) => w.host.encodeMs)), "-"]);
 rows.push(["host: wasm call", median(pooled.map((w) => w.host.wasmMs)), "-"]);
 rows.push(["host: decode response", median(pooled.map((w) => w.host.decodeMs)), "-"]);
-for (const stage of [...stageNames].sort()) {
+for (const stage of [...stageNames].sort((a, b) => a.localeCompare(b))) {
   const values = pooled.map((w) => w.stages?.[stage]?.ms ?? 0);
   const counts = pooled.map((w) => w.stages?.[stage]?.count ?? 0);
   rows.push([stage, median(values), String(median(counts))]);

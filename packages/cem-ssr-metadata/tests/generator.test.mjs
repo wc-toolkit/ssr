@@ -9,6 +9,9 @@ import { ssrMetadataPlugin } from "../dist/generator.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tsConfigPath = path.resolve(__dirname, "fixtures/tsconfig.json");
 
+// Formatting moves CSS across lines; the static styles are compared with their whitespace collapsed.
+const collapse = (css) => css.replace(/\s+/g, " ").trim();
+
 const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataPlugin()] });
 const declarations = new Map(
   manifest.modules.flatMap((module) =>
@@ -33,7 +36,7 @@ test("lit component with nested elements and static styles, self-reference and u
   assert.equal(meta.framework, "lit");
   assert.equal(meta.domComplexity, "full");
   assert.deepEqual(meta.dependencies, ["my-child"]);
-  assert.equal(meta.staticStyles, ":host { display: block; }");
+  assert.equal(collapse(meta.staticStyles), ":host { display: block; }");
 });
 
 test("vanilla component that needs the full DOM", () => {
@@ -53,7 +56,7 @@ test("fast component: framework, tag from define({ name }), and full DOM", () =>
 test("stencil component: tag and styles from the Component decorator", () => {
   assert.equal(declarations.get("StencilCounter").tagName, "stencil-counter");
   assert.equal(ssrOf("StencilCounter").framework, "stencil");
-  assert.equal(ssrOf("StencilCounter").staticStyles, ":host { display: flex; }");
+  assert.equal(collapse(ssrOf("StencilCounter").staticStyles), ":host { display: flex; }");
 });
 
 test("framework is inherited across files through a custom base", () => {

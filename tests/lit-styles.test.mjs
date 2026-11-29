@@ -11,6 +11,6 @@ test("every static style sheet of a Lit component reaches the server output", as
   });
   const html = ssr.render("<lit-styled></lit-styled>");
   assert.equal((html.match(/<style>/g) ?? []).length, 2);
-  assert.match(html, /<style>p \{ color: red; \}<\/style>/);
-  assert.match(html, /<style>span \{ font-weight: bold; \}<\/style>/);
+  assert.match(html, /<style>\s*p \{\s*color: red;\s*\}\s*<\/style>/);
+  assert.match(html, /<style>\s*span \{\s*font-weight: bold;\s*\}\s*<\/style>/);
 });
