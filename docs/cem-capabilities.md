@@ -9,10 +9,10 @@ render. This is an experiment, not a new public API.
 On an Apple M1 Pro (Node 24, warm medians, 80 serial renders in one process;
 range of two runs, not a statistically rigorous benchmark):
 
-| Route | Full tier | Selected tier |
-| --- | ---: | ---: |
-| Vanilla counter, with an unused Lit declaration in the manifest | 13.45–13.93 ms | 0.24 ms (minimal) |
-| Lit counter | — | 13.69–14.47 ms (still full) |
+| Route                                                           |      Full tier |               Selected tier |
+| --------------------------------------------------------------- | -------------: | --------------------------: |
+| Vanilla counter, with an unused Lit declaration in the manifest | 13.45–13.93 ms |           0.24 ms (minimal) |
+| Lit counter                                                     |              — | 13.69–14.47 ms (still full) |
 
 The vanilla comparison uses the **same vanilla bundle** in both arms to isolate
 the tier-selection cost. It does not measure a combined Lit+vanilla bundle.

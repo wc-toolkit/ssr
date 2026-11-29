@@ -18,10 +18,16 @@ test("createSsr returns an object whose render output has no profile data", asyn
 
 test("a hand-written Ssr with only render works with the middleware helpers", async () => {
   const handwritten = { render: (html) => html.replace("<p>", "<p data-handwritten>") };
-  const response = await renderResponse(handwritten, new Response("<p>hi</p>", { headers: { "content-type": "text/html" } }));
+  const response = await renderResponse(
+    handwritten,
+    new Response("<p>hi</p>", { headers: { "content-type": "text/html" } }),
+  );
   assert.equal(await response.text(), "<p data-handwritten>hi</p>");
 
-  const handler = createRequestHandler(handwritten, () => new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
+  const handler = createRequestHandler(
+    handwritten,
+    () => new Response("<p>x</p>", { headers: { "content-type": "text/html" } }),
+  );
   assert.equal(await (await handler(new Request("http://localhost/"))).text(), "<p data-handwritten>x</p>");
 });
 
@@ -41,7 +47,11 @@ test("without a manifest, every element the components define renders as minimal
 });
 
 test("with a manifest, elements it does not list are left untouched", async () => {
-  const ssr = await createSsr({ wasm, components, manifest: cem([{ kind: "class", name: "Other", tagName: "other-tag" }]) });
+  const ssr = await createSsr({
+    wasm,
+    components,
+    manifest: cem([{ kind: "class", name: "Other", tagName: "other-tag" }]),
+  });
   assert.equal(ssr.render('<my-counter start="3"></my-counter>'), '<my-counter start="3"></my-counter>');
 });
 

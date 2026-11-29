@@ -9,7 +9,14 @@ const root = new URL("../../", import.meta.url);
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 for (const name of ["lit-counter", "fast-counter", "imperative"]) {
-  await build({ entryPoints: [here(`fixtures/${name}.js`)], bundle: true, format: "iife", target: "es2020", outfile: here(`dist/${name}.js`), logLevel: "silent" });
+  await build({
+    entryPoints: [here(`fixtures/${name}.js`)],
+    bundle: true,
+    format: "iife",
+    target: "es2020",
+    outfile: here(`dist/${name}.js`),
+    logLevel: "silent",
+  });
 }
 
 const results = [];
@@ -23,7 +30,9 @@ const results = [];
   await import("./fixtures/lit-counter.js");
   const one = () => collectResult(render(html`<lit-counter start="3"></lit-counter>`));
   const page = () =>
-    collectResult(render(html`<main>${Array.from({ length: 50 }, () => html`<lit-counter start="3"></lit-counter>`)}</main>`));
+    collectResult(
+      render(html`<main>${Array.from({ length: 50 }, () => html`<lit-counter start="3"></lit-counter>`)}</main>`),
+    );
   results.push({ framework: "Lit (@lit-labs/ssr)", ...(await measure("1 element", 300, one)) });
   results.push({ framework: "Lit (@lit-labs/ssr)", ...(await measure("50 elements", 40, page)) });
 }
@@ -69,7 +78,10 @@ const lines = [
   "",
   "| Renderer | Page | HTML bytes | cold (ms) | median (ms) | p95 (ms) | renders/s |",
   "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
-  ...results.map((r) => `| ${r.framework} | ${r.label} | ${r.bytes} | ${f(r.cold)} | ${f(r.median)} | ${f(r.p95)} | ${Math.round(r.perSecond)} |`),
+  ...results.map(
+    (r) =>
+      `| ${r.framework} | ${r.label} | ${r.bytes} | ${f(r.cold)} | ${f(r.median)} | ${f(r.p95)} | ${Math.round(r.perSecond)} |`,
+  ),
   "",
   "## Fidelity: imperative DOM work in `connectedCallback`",
   "",

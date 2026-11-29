@@ -95,12 +95,21 @@ test("an error with an empty message is reported by its name, as before", () => 
 });
 
 test("a declared element missing from the bundle reports the same error as before", () => {
-  assert.throws(() => ssr.render("<my-missing></my-missing>"), { name: "SsrError", message: "<my-missing> is not defined" });
+  assert.throws(() => ssr.render("<my-missing></my-missing>"), {
+    name: "SsrError",
+    message: "<my-missing> is not defined",
+  });
 });
 
 test("module state from one render does not reach the next (isolation)", () => {
-  assert.equal(ssr.render("<counting-el></counting-el>"), '<counting-el><template shadowrootmode="open"><p>1</p></template></counting-el>');
-  assert.equal(ssr.render("<counting-el></counting-el>"), '<counting-el><template shadowrootmode="open"><p>1</p></template></counting-el>');
+  assert.equal(
+    ssr.render("<counting-el></counting-el>"),
+    '<counting-el><template shadowrootmode="open"><p>1</p></template></counting-el>',
+  );
+  assert.equal(
+    ssr.render("<counting-el></counting-el>"),
+    '<counting-el><template shadowrootmode="open"><p>1</p></template></counting-el>',
+  );
 });
 
 test("a failed render does not leave module state behind for the next render", () => {
@@ -108,7 +117,10 @@ test("a failed render does not leave module state behind for the next render", (
   // render is gone: the next render fails the same way instead of reaching "clean".
   assert.throws(() => ssr.render("<flaky-el></flaky-el>"), { message: "first render fails" });
   assert.throws(() => ssr.render("<flaky-el></flaky-el>"), { message: "first render fails" });
-  assert.equal(ssr.render("<counting-el></counting-el>"), '<counting-el><template shadowrootmode="open"><p>1</p></template></counting-el>');
+  assert.equal(
+    ssr.render("<counting-el></counting-el>"),
+    '<counting-el><template shadowrootmode="open"><p>1</p></template></counting-el>',
+  );
 });
 
 test("repeated renders keep the process heap bounded", async () => {

@@ -21,7 +21,8 @@ export default {
     if (url.pathname !== "/") {
       return new Response("not found", { status: 404 });
     }
-    const page = '<!doctype html><html><body><h1>Edge</h1><my-counter start="5"></my-counter><my-card></my-card></body></html>';
+    const page =
+      '<!doctype html><html><body><h1>Edge</h1><my-counter start="5"></my-counter><my-card></my-card></body></html>';
     const ssr = await ssrPromise;
     const html = ssr.render(page, { state: { "my-card": { items: ["x", "y"] } } });
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });

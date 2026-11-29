@@ -3,12 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "build:shim": "pnpm --filter @wc-toolkit/wc-ssr-shim build",
     "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
     "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker",
     "test": "pnpm build && pnpm -C packages/wc-ssr-host typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-ssr-metadata test",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
     "build:examples": "node scripts/build-examples.mjs",
     "build:manifest": "cem analyze && node scripts/generate-manifest.mjs",
     "build:host": "pnpm -C packages/wc-ssr-host build",
@@ -37,5 +39,6 @@
     "rollup": "^4.68.8",
     "vite-plus": "catalog:"
   },
+  "packageManager": "pnpm@12.23.0",
   "customElements": "examples/manifest/custom-elements.json"
 }

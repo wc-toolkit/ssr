@@ -52,5 +52,8 @@ test("closest, parentElement, and the full ancestor context see real ancestors w
 
 test("the DOM ancestor chain stops at a shadow root, while ssrContext keeps the host chain", () => {
   const html = ssr.render('<section data-theme="light"><x-host></x-host></section>');
-  assert.match(html, /<p>no-outer \| theme=none \| parent=body \| ctx=section\[light\]&gt;x-host|<p>no-outer \| theme=none \| parent=body \| ctx=section\[light\]>x-host/);
+  assert.match(
+    html,
+    /<p>no-outer \| theme=none \| parent=body \| ctx=section\[light\]&gt;x-host|<p>no-outer \| theme=none \| parent=body \| ctx=section\[light\]>x-host/,
+  );
 });

@@ -1,7 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { createSsr } from "../packages/wc-ssr-host/dist/index.js";
 
-const runtime = typeof Bun !== "undefined" ? `bun ${Bun.version}` : typeof Deno !== "undefined" ? `deno ${Deno.version.deno}` : `node ${process.versions.node}`;
+const runtime =
+  typeof Bun !== "undefined"
+    ? `bun ${Bun.version}`
+    : typeof Deno !== "undefined"
+      ? `deno ${Deno.version.deno}`
+      : `node ${process.versions.node}`;
 const [wasm, components] = await Promise.all([
   readFile(new URL("../packages/wc-ssr-host/dist/wc_ssr_wasm.wasm", import.meta.url)),
   readFile(new URL("../examples/components.js", import.meta.url), "utf8"),

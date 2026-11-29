@@ -6,45 +6,49 @@
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 export namespace Components {
-    interface StencilCounter {
-        /**
-          * @default 0
-         */
-        "start": number;
-    }
+  interface StencilCounter {
+    /**
+     * @default 0
+     */
+    start: number;
+  }
 }
 declare global {
-    interface HTMLStencilCounterElement extends Components.StencilCounter, HTMLStencilElement {
-    }
-    var HTMLStencilCounterElement: {
-        prototype: HTMLStencilCounterElement;
-        new (): HTMLStencilCounterElement;
-    };
-    interface HTMLElementTagNameMap {
-        "stencil-counter": HTMLStencilCounterElement;
-    }
+  interface HTMLStencilCounterElement extends Components.StencilCounter, HTMLStencilElement {}
+  var HTMLStencilCounterElement: {
+    prototype: HTMLStencilCounterElement;
+    new (): HTMLStencilCounterElement;
+  };
+  interface HTMLElementTagNameMap {
+    "stencil-counter": HTMLStencilCounterElement;
+  }
 }
 declare namespace LocalJSX {
-    interface StencilCounter {
-        /**
-          * @default 0
-         */
-        "start"?: number;
-    }
+  interface StencilCounter {
+    /**
+     * @default 0
+     */
+    start?: number;
+  }
 
-    interface StencilCounterAttributes {
-        "start": number;
-    }
+  interface StencilCounterAttributes {
+    start: number;
+  }
 
-    interface IntrinsicElements {
-        "stencil-counter": Omit<StencilCounter, keyof StencilCounterAttributes> & { [K in keyof StencilCounter & keyof StencilCounterAttributes]?: StencilCounter[K] } & { [K in keyof StencilCounter & keyof StencilCounterAttributes as `attr:${K}`]?: StencilCounterAttributes[K] } & { [K in keyof StencilCounter & keyof StencilCounterAttributes as `prop:${K}`]?: StencilCounter[K] };
-    }
+  interface IntrinsicElements {
+    "stencil-counter": Omit<StencilCounter, keyof StencilCounterAttributes> & {
+      [K in keyof StencilCounter & keyof StencilCounterAttributes]?: StencilCounter[K];
+    } & {
+      [K in keyof StencilCounter & keyof StencilCounterAttributes as `attr:${K}`]?: StencilCounterAttributes[K];
+    } & { [K in keyof StencilCounter & keyof StencilCounterAttributes as `prop:${K}`]?: StencilCounter[K] };
+  }
 }
 export { LocalJSX as JSX };
 declare module "@stencil/core" {
-    export namespace JSX {
-        interface IntrinsicElements {
-            "stencil-counter": LocalJSX.IntrinsicElements["stencil-counter"] & JSXBase.HTMLAttributes<HTMLStencilCounterElement>;
-        }
+  export namespace JSX {
+    interface IntrinsicElements {
+      "stencil-counter": LocalJSX.IntrinsicElements["stencil-counter"] &
+        JSXBase.HTMLAttributes<HTMLStencilCounterElement>;
     }
+  }
 }

@@ -32,7 +32,10 @@ test("renders a Vanilla element into a Declarative Shadow DOM template", () => {
 });
 
 test("leaves client-only, unknown, and undeclared elements untouched", () => {
-  assert.equal(render("<my-hidden></my-hidden><x-unknown></x-unknown>"), "<my-hidden></my-hidden><x-unknown></x-unknown>");
+  assert.equal(
+    render("<my-hidden></my-hidden><x-unknown></x-unknown>"),
+    "<my-hidden></my-hidden><x-unknown></x-unknown>",
+  );
 });
 
 test("hydrates complex props from state keyed by tag name", () => {

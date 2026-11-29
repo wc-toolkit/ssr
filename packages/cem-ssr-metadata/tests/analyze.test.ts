@@ -154,9 +154,7 @@ describe("domComplexity rules", () => {
   });
 
   it("classifies a parentElement reader as full, because the ancestor chain lives in the DOM", () => {
-    const metadata = analyze(
-      "class A extends HTMLElement { render() { return this.parentElement; } }",
-    );
+    const metadata = analyze("class A extends HTMLElement { render() { return this.parentElement; } }");
     expect(metadata.needsAncestorStack).toBe(true);
     expect(metadata.domComplexity).toBe("full");
   });
@@ -173,9 +171,7 @@ describe("domComplexity rules", () => {
   });
 
   it("keeps lit, fast, and stencil at full even with declarative markup", () => {
-    expect(
-      analyze("class A extends LitElement { render() { return html`<p>x</p>`; } }").domComplexity,
-    ).toBe("full");
+    expect(analyze("class A extends LitElement { render() { return html`<p>x</p>`; } }").domComplexity).toBe("full");
     expect(analyze("class A extends FASTElement {}").domComplexity).toBe("full");
   });
 });
@@ -207,12 +203,10 @@ describe("dependencies", () => {
 describe("light DOM and ancestor stack", () => {
   it("flags this.children and assignedElements as light DOM use", () => {
     expect(
-      analyze("class A extends HTMLElement { connectedCallback() { this.children; } }")
-        .needsLightDomChildren,
+      analyze("class A extends HTMLElement { connectedCallback() { this.children; } }").needsLightDomChildren,
     ).toBe(true);
     expect(
-      analyze("class A extends HTMLElement { render() { this.slot.assignedElements(); } }")
-        .needsLightDomChildren,
+      analyze("class A extends HTMLElement { render() { this.slot.assignedElements(); } }").needsLightDomChildren,
     ).toBe(true);
   });
 
@@ -227,29 +221,25 @@ describe("light DOM and ancestor stack", () => {
 
   it("does not flag library-specific helper names; declared slots are the signal for those", () => {
     expect(
-      analyze(
-        "class A extends LitElement { render() { return this.hasDefaultSlot() ? 'y' : 'n'; } }",
-      ).needsLightDomChildren,
+      analyze("class A extends LitElement { render() { return this.hasDefaultSlot() ? 'y' : 'n'; } }")
+        .needsLightDomChildren,
     ).toBe(false);
   });
 
   it("does not flag light DOM for a shadow root query", () => {
     expect(
-      analyze(
-        "class A extends HTMLElement { connectedCallback() { this.shadowRoot.querySelector('p'); } }",
-      ).needsLightDomChildren,
+      analyze("class A extends HTMLElement { connectedCallback() { this.shadowRoot.querySelector('p'); } }")
+        .needsLightDomChildren,
     ).toBe(false);
   });
 
   it("flags this.closest, this.parentElement and @consume as ancestor use", () => {
     expect(
-      analyze("class A extends HTMLElement { connectedCallback() { this.closest('x'); } }")
-        .needsAncestorStack,
+      analyze("class A extends HTMLElement { connectedCallback() { this.closest('x'); } }").needsAncestorStack,
     ).toBe(true);
-    expect(
-      analyze("class A extends HTMLElement { render() { return this.parentElement; } }")
-        .needsAncestorStack,
-    ).toBe(true);
+    expect(analyze("class A extends HTMLElement { render() { return this.parentElement; } }").needsAncestorStack).toBe(
+      true,
+    );
     const source = `class A extends LitElement { @consume({ context: ctx }) theme; }`;
     expect(analyze(source).needsAncestorStack).toBe(true);
   });
@@ -257,23 +247,18 @@ describe("light DOM and ancestor stack", () => {
 
 describe("staticStyles", () => {
   it("extracts a FAST static styles css template", () => {
-    expect(
-      analyze("class A extends FASTElement { static styles = css`p { color: red; }`; }")
-        .staticStyles,
-    ).toBe("p { color: red; }");
+    expect(analyze("class A extends FASTElement { static styles = css`p { color: red; }`; }").staticStyles).toBe(
+      "p { color: red; }",
+    );
   });
 
   it("joins a css array", () => {
-    const metadata = analyze(
-      "class A extends LitElement { static styles = [css`a{}`, css`b{}`]; }",
-    );
+    const metadata = analyze("class A extends LitElement { static styles = [css`a{}`, css`b{}`]; }");
     expect(metadata.staticStyles).toBe("a{}\nb{}");
   });
 
   it("omits styles that contain substitutions", () => {
-    const metadata = analyze(
-      "class A extends LitElement { static styles = css`p { color: ${c}; }`; }",
-    );
+    const metadata = analyze("class A extends LitElement { static styles = css`p { color: ${c}; }`; }");
     expect(metadata.staticStyles).toBeUndefined();
   });
 

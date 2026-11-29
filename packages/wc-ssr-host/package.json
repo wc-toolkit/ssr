@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "Server-side rendering for Web Components, via a WebAssembly renderer",
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -18,9 +21,6 @@
     },
     "./wasm": "./dist/wc_ssr_wasm.wasm"
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-wasm.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"

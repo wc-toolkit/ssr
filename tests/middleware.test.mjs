@@ -1,17 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cem, createTestSsr, readExample } from "./helpers.mjs";
-import { renderResponse, createRequestHandler, astroMiddleware, sveltekitHandle } from "../packages/wc-ssr-host/dist/middleware.js";
+import {
+  renderResponse,
+  createRequestHandler,
+  astroMiddleware,
+  sveltekitHandle,
+} from "../packages/wc-ssr-host/dist/middleware.js";
 
 const ssr = await createTestSsr({
   manifest: cem([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]),
   components: readExample("examples/components.js"),
 });
 
-const page = () => new Response('<main><my-counter start="4"></my-counter></main>', {
-  status: 200,
-  headers: { "content-type": "text/html; charset=utf-8", "content-length": "99" },
-});
+const page = () =>
+  new Response('<main><my-counter start="4"></my-counter></main>', {
+    status: 200,
+    headers: { "content-type": "text/html; charset=utf-8", "content-length": "99" },
+  });
 
 test("renderResponse renders HTML bodies and keeps status and headers", async () => {
   const response = await renderResponse(ssr, page());

@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@astrojs/node": "^9",
-    "astro": "^5",
-    "@wc-toolkit/wc-ssr": "workspace:*"
+    "@wc-toolkit/wc-ssr": "workspace:*",
+    "astro": "^5"
   }
 }

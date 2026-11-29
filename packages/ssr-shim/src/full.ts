@@ -144,7 +144,9 @@ function finish(id: number): string {
   try {
     const root = element.shadowRoot;
     if (!root) return "";
-    const styles = (root.adoptedStyleSheets ?? []).map((sheet: ShimStyleSheet) => `<style>${sheet.cssText}</style>`).join("");
+    const styles = (root.adoptedStyleSheets ?? [])
+      .map((sheet: ShimStyleSheet) => `<style>${sheet.cssText}</style>`)
+      .join("");
     return styles + root.innerHTML;
   } finally {
     withoutDisconnectCallbacks(() => top.remove());
@@ -190,7 +192,10 @@ if (scope.CustomEvent === undefined) {
     cancelable: boolean;
     composed: boolean;
 
-    constructor(type: string, init: { detail?: unknown; bubbles?: boolean; cancelable?: boolean; composed?: boolean } = {}) {
+    constructor(
+      type: string,
+      init: { detail?: unknown; bubbles?: boolean; cancelable?: boolean; composed?: boolean } = {},
+    ) {
       this.type = type;
       this.detail = init.detail ?? null;
       this.bubbles = init.bubbles ?? false;

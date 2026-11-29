@@ -15,7 +15,11 @@ const wasm = readFileSync(new URL("../packages/wc-ssr-host/dist/wc_ssr_wasm.wasm
 const now = () => performance.now();
 
 const loadStart = now();
-const ssr = await createSsr({ wasm: wasm.buffer.slice(0), manifest: scenario.manifest, components: scenario.components });
+const ssr = await createSsr({
+  wasm: wasm.buffer.slice(0),
+  manifest: scenario.manifest,
+  components: scenario.components,
+});
 const load = now() - loadStart;
 
 const coldStart = now();
@@ -40,6 +44,8 @@ process.stdout.write(
     bytes: Buffer.byteLength(first),
     // Lit's hydration markers carry a random number per render (`lit$549388471$`), so the
     // hash normalises it. Every other byte of the output is hashed as is.
-    sha256: createHash("sha256").update(first.replace(/lit\$\d+\$/g, "lit$N$")).digest("hex"),
+    sha256: createHash("sha256")
+      .update(first.replace(/lit\$\d+\$/g, "lit$N$"))
+      .digest("hex"),
   }),
 );

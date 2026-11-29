@@ -10,16 +10,16 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 
 ## Route by task
 
-| Task | Package | Check |
-| --- | --- | --- |
-| Renderer, rewriting, manifest, QuickJS | `crates/wc-ssr-wasm` | `cargo test -p wc-ssr-wasm` (compile check) |
-| Browser globals, DOM, lifecycle, custom elements | `packages/ssr-shim/src` | `pnpm build` (rebuilds the wasm, which embeds the shim), then `pnpm test` |
-| Public API, middleware, hydration script, wasm path | `packages/wc-ssr-host` | `pnpm -C packages/wc-ssr-host typecheck`, then `node --test tests/*.test.mjs` |
-| `x-ssr` classification rules | `packages/cem-ssr-metadata/src/rules.ts` | `pnpm -C packages/cem-ssr-metadata test` |
-| Analyzer plugin host (`.`) | `packages/cem-ssr-metadata/src/analyzer.ts` | `pnpm -C packages/cem-ssr-metadata test` |
-| Generator plugin host (`./generator`) | `packages/cem-ssr-metadata/src/generator.ts` | `pnpm -C packages/cem-ssr-metadata test` |
-| Benchmarks | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench` |
-| Examples (astro, worker, stencil) | `examples/*` | `pnpm build:examples` / `build:astro` / `build:worker`, then `pnpm test` |
+| Task                                                | Package                                         | Check                                                                         |
+| --------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| Renderer, rewriting, manifest, QuickJS              | `crates/wc-ssr-wasm`                            | `cargo test -p wc-ssr-wasm` (compile check)                                   |
+| Browser globals, DOM, lifecycle, custom elements    | `packages/ssr-shim/src`                         | `pnpm build` (rebuilds the wasm, which embeds the shim), then `pnpm test`     |
+| Public API, middleware, hydration script, wasm path | `packages/wc-ssr-host`                          | `pnpm -C packages/wc-ssr-host typecheck`, then `node --test tests/*.test.mjs` |
+| `x-ssr` classification rules                        | `packages/cem-ssr-metadata/src/rules.ts`        | `pnpm -C packages/cem-ssr-metadata test`                                      |
+| Analyzer plugin host (`.`)                          | `packages/cem-ssr-metadata/src/analyzer.ts`     | `pnpm -C packages/cem-ssr-metadata test`                                      |
+| Generator plugin host (`./generator`)               | `packages/cem-ssr-metadata/src/generator.ts`    | `pnpm -C packages/cem-ssr-metadata test`                                      |
+| Benchmarks                                          | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench`                                       |
+| Examples (astro, worker, stencil)                   | `examples/*`                                    | `pnpm build:examples` / `build:astro` / `build:worker`, then `pnpm test`      |
 
 Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package check, then run `pnpm test` once before handing off.
 
@@ -51,6 +51,7 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 ## Handoff
 
 Report in the final message:
+
 - files changed, by package
 - checks run and their results (exact command and pass/fail counts)
 - anything not run, and generated files left stale

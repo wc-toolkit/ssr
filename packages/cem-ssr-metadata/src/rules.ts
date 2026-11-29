@@ -116,7 +116,11 @@ function stencilComponentDecorator(h: Host, cls: Node): Node | undefined {
   const names = stencilComponentNames(h, cls);
   for (const decorator of h.decorators(cls) ?? []) {
     const expression = decorator.expression;
-    if (h.ts.isCallExpression(expression) && h.ts.isIdentifier(expression.expression) && names.has(expression.expression.text)) {
+    if (
+      h.ts.isCallExpression(expression) &&
+      h.ts.isIdentifier(expression.expression) &&
+      names.has(expression.expression.text)
+    ) {
       return expression;
     }
   }
@@ -162,7 +166,11 @@ function isGuarded(h: Host, node: Node, ancestors: Ancestors, boundary: Node, ap
     if (t.isIfStatement(parent) && child === parent.thenStatement && isFeatureGuard(h.text(parent.expression), api)) {
       return true;
     }
-    if (t.isConditionalExpression(parent) && child === parent.whenTrue && isFeatureGuard(h.text(parent.condition), api)) {
+    if (
+      t.isConditionalExpression(parent) &&
+      child === parent.whenTrue &&
+      isFeatureGuard(h.text(parent.condition), api)
+    ) {
       return true;
     }
     if (
@@ -218,7 +226,11 @@ export function classifyComplexity(h: Host, cls: Node, framework: Framework, nee
     walk(h, member, (node, ancestors) => {
       // The operand of `typeof` is a feature test, not a use of the API.
       if (ancestors.length > 0 && t.isTypeOfExpression(ancestors[ancestors.length - 1])) return;
-      if (t.isIdentifier(node) && CLIENT_ONLY_APIS.has(node.text) && !isGuarded(h, node, ancestors, member, node.text)) {
+      if (
+        t.isIdentifier(node) &&
+        CLIENT_ONLY_APIS.has(node.text) &&
+        !isGuarded(h, node, ancestors, member, node.text)
+      ) {
         clientOnly = true;
       }
       if (t.isPropertyAccessExpression(node) && FULL_DOM_APIS.has(node.name.text)) {

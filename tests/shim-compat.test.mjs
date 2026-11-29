@@ -22,7 +22,9 @@ customElements.define("compat-widget", CompatWidget);
 
 test("a component can emit events, use attachInternals, and read navigator during a render", async () => {
   const ssr = await createTestSsr({
-    manifest: cem([{ kind: "class", name: "CompatWidget", tagName: "compat-widget", "x-ssr": { domComplexity: "full" } }]),
+    manifest: cem([
+      { kind: "class", name: "CompatWidget", tagName: "compat-widget", "x-ssr": { domComplexity: "full" } },
+    ]),
     components,
   });
   assert.equal(

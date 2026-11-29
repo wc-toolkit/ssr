@@ -4,10 +4,10 @@ Adds `x-ssr` metadata to each custom element in a Custom Elements Manifest. The 
 
 The package has two entry points, one for each manifest tool:
 
-| Tool | Import | TypeScript |
-| --- | --- | --- |
-| [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata` | Uses the analyzer's own TypeScript (5.x) |
-| [cem-generator](https://cem-generator.wc-toolkit.com/) | `@wc-toolkit/cem-ssr-metadata/generator` | Requires cem-generator on TypeScript 7 |
+| Tool                                                                                     | Import                                   | TypeScript                               |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
+| [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata`           | Uses the analyzer's own TypeScript (5.x) |
+| [cem-generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | Requires cem-generator on TypeScript 7   |
 
 Both entries apply the same classification rules. The generator entry also resolves base classes across files, so a component that extends a base class in another file is classified from its real base.
 
@@ -19,10 +19,10 @@ For every custom element class it sets:
 interface SsrMetadata {
   framework: "lit" | "fast" | "stencil" | "vanilla";
   domComplexity: "minimal" | "full" | "client-only";
-  dependencies: string[];          // hyphenated tags rendered inside this component
-  needsLightDomChildren: boolean;  // reads this.children, childNodes, assignedElements, ...
-  needsAncestorStack: boolean;     // reads this.closest, parentElement, parentNode, or @consume
-  staticStyles?: string;           // static css, when statically resolvable
+  dependencies: string[]; // hyphenated tags rendered inside this component
+  needsLightDomChildren: boolean; // reads this.children, childNodes, assignedElements, ...
+  needsAncestorStack: boolean; // reads this.closest, parentElement, parentNode, or @consume
+  staticStyles?: string; // static css, when statically resolvable
 }
 ```
 
@@ -64,6 +64,7 @@ The generator entry needs a cem-generator that runs on TypeScript 7 and passes `
   - Lit's `isServer` flag: `if (!isServer) { ... }`, or `if (isServer) return;` before the use.
 
   Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
+
 - **tag name for FAST and Stencil**: the analyzer reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag-name", ... })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration. The class must be exported, because the analyzer only documents exported classes that have no define call.
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
 - **needsLightDomChildren**: standard DOM reads of the host's children, and any component that declares slots.

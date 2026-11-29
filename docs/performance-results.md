@@ -6,11 +6,11 @@ from the latest run.
 
 ## Status
 
-| Plan section | Status |
-| --- | --- |
-| 1. Reliable baseline | Done. Opt-in stage profile (`renderProfiled`), clean-process benchmark protocol, output hashes. |
-| 2. Low-risk optimizations | Per-element eval/JSON removed. The "skip the runtime for pages with no eligible element" idea was tried and **removed**: it changed validation (see below). The per-render shim cost is not reduced. |
-| 3. Runtime reuse prototype | Not shipped. The reuse experiment shows state leaks between renders and after failures. |
+| Plan section               | Status                                                                                                                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Reliable baseline       | Done. Opt-in stage profile (`renderProfiled`), clean-process benchmark protocol, output hashes.                                                                                                      |
+| 2. Low-risk optimizations  | Per-element eval/JSON removed. The "skip the runtime for pages with no eligible element" idea was tried and **removed**: it changed validation (see below). The per-render shim cost is not reduced. |
+| 3. Runtime reuse prototype | Not shipped. The reuse experiment shows state leaks between renders and after failures.                                                                                                              |
 
 Goals reached:
 
@@ -59,16 +59,16 @@ Same machine, same session, alternating runs. `HEAD` was rebuilt from `git archi
 directory. Each build ran twice with 5 processes per scenario. The last column is the final run that wrote
 `BENCHMARKS.md` (with workerd). Times are medians in ms. Raw data is in `tmp/bench/*.json`.
 
-| Scenario | HEAD (run 1 / run 2) | new (run 1 / run 2 / final) | HEAD p95 | new p95 (run 1 / run 2 / final) | HEAD cold | new cold (run 1 / run 2 / final) |
-| --- | --- | --- | --- | --- | --- | --- |
-| minimal: 1 element | 0.30 / 0.30 | 0.26 / 0.25 / 0.25 | 0.53 / 0.51 | 0.44 / 0.44 / 0.43 | 21.8 / 21.8 | 24.1 / 21.8 / 21.3 |
-| minimal: 200 elements in one page | 8.21 / 8.11 | **2.06 / 1.97 / 1.95** | 9.77 / 8.60 | 2.56 / 2.29 / 2.29 | 37.2 / 37.1 | 31.0 / 25.3 / 25.3 |
-| minimal: nested dependencies (20 × my-app) | 2.11 / 2.09 | **0.79 / 0.76 / 0.78** | 2.52 / 2.44 | 1.66 / 1.28 / 1.30 | 25.8 / 25.0 | 24.0 / 22.6 / 22.7 |
-| full: lit, 1 element | 14.0 / 13.9 | 14.4 / 13.9 / 13.7 | 14.4 / 14.4 | 16.1 / 14.4 / 14.2 | 86.8 / 86.4 | 98.2 / 86.4 / 86.4 |
-| full: fast, 1 element | 15.9 / 15.7 | 16.5 / 15.7 / 15.5 | 16.5 / 16.2 | 18.9 / 16.1 / 16.1 | 92.5 / 93.3 | 99.4 / 93.0 / 92.5 |
-| full: stencil, 1 element | 15.4 / 15.4 | 15.9 / 15.3 / 15.1 | 15.8 / 15.8 | 17.9 / 16.0 / 15.7 | 94.1 / 94.0 | 100.4 / 94.6 / 93.3 |
-| full: lwc, 1 element | 18.3 / 18.1 | 18.3 / 18.2 / 18.0 | 18.9 / 18.6 | 18.9 / 18.7 / 18.5 | 106.3 / 105.0 | 106.4 / 105.8 / 105.4 |
-| full: lit, 50 elements in one page | 24.6 / 24.3 | **22.1 / 22.1 / 21.8** | 25.3 / 25.1 | 23.0 / 22.6 / 22.4 | 98.9 / 98.7 | 97.1 / 96.8 / 95.8 |
+| Scenario                                   | HEAD (run 1 / run 2) | new (run 1 / run 2 / final) | HEAD p95    | new p95 (run 1 / run 2 / final) | HEAD cold     | new cold (run 1 / run 2 / final) |
+| ------------------------------------------ | -------------------- | --------------------------- | ----------- | ------------------------------- | ------------- | -------------------------------- |
+| minimal: 1 element                         | 0.30 / 0.30          | 0.26 / 0.25 / 0.25          | 0.53 / 0.51 | 0.44 / 0.44 / 0.43              | 21.8 / 21.8   | 24.1 / 21.8 / 21.3               |
+| minimal: 200 elements in one page          | 8.21 / 8.11          | **2.06 / 1.97 / 1.95**      | 9.77 / 8.60 | 2.56 / 2.29 / 2.29              | 37.2 / 37.1   | 31.0 / 25.3 / 25.3               |
+| minimal: nested dependencies (20 × my-app) | 2.11 / 2.09          | **0.79 / 0.76 / 0.78**      | 2.52 / 2.44 | 1.66 / 1.28 / 1.30              | 25.8 / 25.0   | 24.0 / 22.6 / 22.7               |
+| full: lit, 1 element                       | 14.0 / 13.9          | 14.4 / 13.9 / 13.7          | 14.4 / 14.4 | 16.1 / 14.4 / 14.2              | 86.8 / 86.4   | 98.2 / 86.4 / 86.4               |
+| full: fast, 1 element                      | 15.9 / 15.7          | 16.5 / 15.7 / 15.5          | 16.5 / 16.2 | 18.9 / 16.1 / 16.1              | 92.5 / 93.3   | 99.4 / 93.0 / 92.5               |
+| full: stencil, 1 element                   | 15.4 / 15.4          | 15.9 / 15.3 / 15.1          | 15.8 / 15.8 | 17.9 / 16.0 / 15.7              | 94.1 / 94.0   | 100.4 / 94.6 / 93.3              |
+| full: lwc, 1 element                       | 18.3 / 18.1          | 18.3 / 18.2 / 18.0          | 18.9 / 18.6 | 18.9 / 18.7 / 18.5              | 106.3 / 105.0 | 106.4 / 105.8 / 105.4            |
+| full: lit, 50 elements in one page         | 24.6 / 24.3          | **22.1 / 22.1 / 21.8**      | 25.3 / 25.1 | 23.0 / 22.6 / 22.4              | 98.9 / 98.7   | 97.1 / 96.8 / 95.8               |
 
 Notes on these numbers:
 
@@ -79,9 +79,9 @@ Notes on these numbers:
 
 Incremental cost per element, from the medians:
 
-| Tier | HEAD | new | Change |
-| --- | ---: | ---: | ---: |
-| minimal, `(200 − 1) elements` | 0.040 ms | 0.009 ms | about −78% |
+| Tier                            |     HEAD |      new |     Change |
+| ------------------------------- | -------: | -------: | ---------: |
+| minimal, `(200 − 1) elements`   | 0.040 ms | 0.009 ms | about −78% |
 | full (lit), `(50 − 1) elements` | 0.216 ms | 0.165 ms | about −24% |
 
 Full-tier fixed cost per render (lit 1-element median minus the per-element cost) is about 13.8 ms on `HEAD` and
@@ -93,11 +93,11 @@ Full-tier fixed cost per render (lit 1-element median minus the per-element cost
 before the review changes. Those changes do not touch the worker's path: the worker page renders a component, so
 it takes the same engine path as before.
 
-| Build | Median request (ms) per run | p95 (ms) range |
-| --- | --- | --- |
-| HEAD | 3.63, 3.58, 3.76, 3.91, 3.93 | 4.25–5.09 |
-| new | 3.81, 3.70, 4.00, 3.76, 3.75 | 4.41–4.82 |
-| new, final run (`BENCHMARKS.md`) | 3.81 | 4.54 |
+| Build                            | Median request (ms) per run  | p95 (ms) range |
+| -------------------------------- | ---------------------------- | -------------- |
+| HEAD                             | 3.63, 3.58, 3.76, 3.91, 3.93 | 4.25–5.09      |
+| new                              | 3.81, 3.70, 4.00, 3.76, 3.75 | 4.41–4.82      |
+| new, final run (`BENCHMARKS.md`) | 3.81                         | 4.54           |
 
 Run-to-run noise is about ±0.2 ms and the two builds overlap. Each request is dominated by wrangler/workerd
 overhead, so no measurable workerd change is claimed.
@@ -110,30 +110,30 @@ nested work, so they are inclusive.
 
 ### One Lit element (`lit-1`)
 
-| Stage | ms per render | Count |
-| --- | ---: | ---: |
-| wall per render (`renderProfiled`) | 13.80 | |
-| `engine.load_shim` (bytecode read 2.21 + evaluation 9.24 of shim and bundle) | 11.22 | 1 |
-| `engine.load_bundle` | about 0.2 | 1 |
-| `engine.context_create` | about 0.1 | 1 |
-| `render.rewrite_total` (lol_html pass, includes the element) | 0.36 | 1 |
-| `element.start` | 0.11 | 1 |
-| `element.drain_jobs` (Lit's microtasks) | 0.17 | 1 |
-| `host: wasm call` | about 13.5 | |
+| Stage                                                                        | ms per render | Count |
+| ---------------------------------------------------------------------------- | ------------: | ----: |
+| wall per render (`renderProfiled`)                                           |         13.80 |       |
+| `engine.load_shim` (bytecode read 2.21 + evaluation 9.24 of shim and bundle) |         11.22 |     1 |
+| `engine.load_bundle`                                                         |     about 0.2 |     1 |
+| `engine.context_create`                                                      |     about 0.1 |     1 |
+| `render.rewrite_total` (lol_html pass, includes the element)                 |          0.36 |     1 |
+| `element.start`                                                              |          0.11 |     1 |
+| `element.drain_jobs` (Lit's microtasks)                                      |          0.17 |     1 |
+| `host: wasm call`                                                            |    about 13.5 |       |
 
 About 11 of 13.8 ms is loading the shim into a new runtime. Element work is about 0.3 ms.
 
 ### 200 minimal elements (`minimal-200`)
 
-| Stage | ms per render (before, `eval`-based) | ms per render (after) |
-| --- | ---: | ---: |
-| `element.render_total` | 8.08 | 1.66 |
-| `element.eval_start` (before) / `element.start` (after) | 4.09 | 1.06 |
-| `element.eval_finish` (before) / `element.finish` (after) | 2.68 | 0.22 |
-| `element.read_start_reply` + `element.read_finish_reply` (before only) | 0.74 | 0 |
-| `element.build_start_script` (before) / `element.encode_args` (after) | 0.17 | 0.10 |
-| `element.drain_jobs` | 0.04 | 0.04 |
-| wall per render | 8.95 | 2.37 |
+| Stage                                                                  | ms per render (before, `eval`-based) | ms per render (after) |
+| ---------------------------------------------------------------------- | -----------------------------------: | --------------------: |
+| `element.render_total`                                                 |                                 8.08 |                  1.66 |
+| `element.eval_start` (before) / `element.start` (after)                |                                 4.09 |                  1.06 |
+| `element.eval_finish` (before) / `element.finish` (after)              |                                 2.68 |                  0.22 |
+| `element.read_start_reply` + `element.read_finish_reply` (before only) |                                 0.74 |                     0 |
+| `element.build_start_script` (before) / `element.encode_args` (after)  |                                 0.17 |                  0.10 |
+| `element.drain_jobs`                                                   |                                 0.04 |                  0.04 |
+| wall per render                                                        |                                 8.95 |                  2.37 |
 
 The "before" column came from the instrumented `eval`-based build, before the change. Each element then ran two
 `eval`s, compiling a script each time, and parsed a JSON reply. Most of the per-element cost was that
@@ -207,11 +207,11 @@ The only other differences are the additive API above and the monotonic clock va
 bundles the wasm embeds, and the JS heap follows the same rules as a QuickJS context. It checks whether one
 initialised context can serve several renders:
 
-| Check | Result (reused context) | Fresh context |
-| --- | --- | --- |
-| Module state after two renders (component counts renders) | `<p>1</p>`, then `<p>2</p>` | `<p>1</p>`, then `<p>1</p>` |
-| After a failed render (component sets a module flag, then throws) | next render returns `poisoned` | next render fails the same way |
-| 200 starts that never reach `finish` (full tier) | `document.body` gains 200 children | not applicable |
+| Check                                                             | Result (reused context)            | Fresh context                  |
+| ----------------------------------------------------------------- | ---------------------------------- | ------------------------------ |
+| Module state after two renders (component counts renders)         | `<p>1</p>`, then `<p>2</p>`        | `<p>1</p>`, then `<p>1</p>`    |
+| After a failed render (component sets a module flag, then throws) | next render returns `poisoned`     | next render fails the same way |
+| 200 starts that never reach `finish` (full tier)                  | `document.body` gains 200 children | not applicable                 |
 
 So a reused context leaks state between requests, leaks state across failures, and grows with failed renders.
 Each of those would need a reset that the engine does not have. Module state is created once when the bundle

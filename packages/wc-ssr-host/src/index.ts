@@ -73,11 +73,17 @@ interface RenderResponse {
 
 export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
   if (options.wasm === undefined) {
-    throw new SsrError("`wasm` is required on this runtime. In Node, import createSsr from '@wc-toolkit/wc-ssr' to load it automatically.");
+    throw new SsrError(
+      "`wasm` is required on this runtime. In Node, import createSsr from '@wc-toolkit/wc-ssr' to load it automatically.",
+    );
   }
   const exports = await instantiate(await options.wasm);
   const manifestJson =
-    options.manifest === undefined ? "" : typeof options.manifest === "string" ? options.manifest : JSON.stringify(options.manifest);
+    options.manifest === undefined
+      ? ""
+      : typeof options.manifest === "string"
+        ? options.manifest
+        : JSON.stringify(options.manifest);
   const defaultStateJson = JSON.stringify(options.state ?? {});
 
   const request = (rawHtml: string, renderOptions: RenderOptions | undefined) => ({

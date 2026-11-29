@@ -55,10 +55,7 @@ describe("cem-ssr-metadata", () => {
 
   it("leaves classes that are not custom elements without x-ssr", () => {
     const manifest = analyzeFiles({ "util.js": "export class Helper {}" });
-    const helper = manifest.modules[0].declarations?.find((d) => d.name === "Helper") as Record<
-      string,
-      unknown
-    >;
+    const helper = manifest.modules[0].declarations?.find((d) => d.name === "Helper") as Record<string, unknown>;
     expect(helper["x-ssr"]).toBeUndefined();
   });
 
@@ -103,10 +100,7 @@ describe("cem-ssr-metadata", () => {
           render() { return <p>count: {this.start}</p>; }
         }`,
     });
-    const declaration = declarationsByTag(manifest).get("stencil-counter") as Record<
-      string,
-      unknown
-    >;
+    const declaration = declarationsByTag(manifest).get("stencil-counter") as Record<string, unknown>;
     expect(declaration["x-ssr"]).toMatchObject({ framework: "stencil", domComplexity: "full" });
   });
 

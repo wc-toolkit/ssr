@@ -133,7 +133,10 @@ try {
       manifest: {
         modules: [
           {
-            declarations: [...generated.get(testCase.library)].map(([tagName, metadata]) => ({ tagName, "x-ssr": metadata })),
+            declarations: [...generated.get(testCase.library)].map(([tagName, metadata]) => ({
+              tagName,
+              "x-ssr": metadata,
+            })),
           },
         ],
       },
@@ -157,9 +160,15 @@ try {
           elements: [...el.shadowRoot.querySelectorAll("*:not(style)")].map((node) => ({
             tag: node.localName,
             // Class names are a token set: spacing differences are not a rendering difference.
-            attrs: [...node.attributes].map((a) => (a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`)).sort(),
+            attrs: [...node.attributes]
+              .map((a) =>
+                a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`,
+              )
+              .sort(),
           })),
-          cssRules: [...el.shadowRoot.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)),
+          cssRules: [...el.shadowRoot.adoptedStyleSheets].flatMap((sheet) =>
+            [...sheet.cssRules].map((rule) => rule.cssText),
+          ),
         }));
         return { defined: !!customElements.get(tag), hosts: hostsSnapshot };
       },
@@ -177,7 +186,11 @@ try {
         tag: el.localName,
         elements: [...el.shadowRoot.querySelectorAll("*:not(style)")].map((node) => ({
           tag: node.localName,
-          attrs: [...node.attributes].map((a) => (a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`)).sort(),
+          attrs: [...node.attributes]
+            .map((a) =>
+              a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`,
+            )
+            .sort(),
         })),
         cssRules: [...el.shadowRoot.querySelectorAll("style")].flatMap((style) => {
           const sheet = new CSSStyleSheet();
@@ -189,8 +202,11 @@ try {
     await serverPage.close();
     assert.ok(server.length > 0, `${testCase.tag} did not parse as declarative shadow DOM`);
 
-    const structureMatches = JSON.stringify(client.hosts.map((h) => [h.tag, h.elements])) === JSON.stringify(server.map((h) => [h.tag, h.elements]));
-    const stylesheetRulesMatch = JSON.stringify(client.hosts.map((h) => h.cssRules)) === JSON.stringify(server.map((h) => h.cssRules));
+    const structureMatches =
+      JSON.stringify(client.hosts.map((h) => [h.tag, h.elements])) ===
+      JSON.stringify(server.map((h) => [h.tag, h.elements]));
+    const stylesheetRulesMatch =
+      JSON.stringify(client.hosts.map((h) => h.cssRules)) === JSON.stringify(server.map((h) => h.cssRules));
     const ok = client.defined && structureMatches && stylesheetRulesMatch && pageErrors.length === 0;
     if (!ok) failures += 1;
     console.log(

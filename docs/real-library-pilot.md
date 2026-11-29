@@ -9,16 +9,16 @@ script's imports. The probe exits nonzero on any mismatch.
 
 ## Results
 
-| Case | Hosts compared | Browser CSS rules | wc-ssr CSS rules | Result |
-| --- | --- | ---: | ---: | --- |
-| Charm `ch-card`, defaults | card | 18 | 18 | match |
-| Charm `ch-card`, heading and subheading attributes | card | 18 | 18 | match |
-| Charm `ch-card` > `ch-button` | card, button | 50 | 50 | match |
-| Charm `ch-card` > `ch-button` > `ch-icon` | card, button, icon | 65 | 65 | match |
-| Web Awesome `wa-card`, defaults | card | 26 | 26 | match |
-| Web Awesome `wa-card`, appearance, header and footer slots | card | 26 | 26 | match |
-| Web Awesome `wa-card` > `wa-button` | card, button | 63 | 63 | match |
-| Web Awesome `wa-card` > `wa-button` > `wa-icon` | card, button, icon | 114 | 114 | match |
+| Case                                                       | Hosts compared     | Browser CSS rules | wc-ssr CSS rules | Result |
+| ---------------------------------------------------------- | ------------------ | ----------------: | ---------------: | ------ |
+| Charm `ch-card`, defaults                                  | card               |                18 |               18 | match  |
+| Charm `ch-card`, heading and subheading attributes         | card               |                18 |               18 | match  |
+| Charm `ch-card` > `ch-button`                              | card, button       |                50 |               50 | match  |
+| Charm `ch-card` > `ch-button` > `ch-icon`                  | card, button, icon |                65 |               65 | match  |
+| Web Awesome `wa-card`, defaults                            | card               |                26 |               26 | match  |
+| Web Awesome `wa-card`, appearance, header and footer slots | card               |                26 |               26 | match  |
+| Web Awesome `wa-card` > `wa-button`                        | card, button       |                63 |               63 | match  |
+| Web Awesome `wa-card` > `wa-button` > `wa-icon`            | card, button, icon |               114 |              114 | match  |
 
 Comparison rules: for every shadow root on the page (in document order), element tags and attributes
 (class values compared as token sets) and serialized CSS rules, in order. This is **not** full HTML, interaction, or visual parity.

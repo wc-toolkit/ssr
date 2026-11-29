@@ -21,7 +21,7 @@ import { createSsr } from "@wc-toolkit/wc-ssr";
 
 const ssr = await createSsr({
   components: componentBundleJs, // IIFE that calls customElements.define
-  manifest: manifestJson,        // optional: object or JSON string
+  manifest: manifestJson, // optional: object or JSON string
   state: { "my-card": { items: ["a"] } }, // optional props, keyed by tag name
 });
 
@@ -34,12 +34,12 @@ const html = ssr.render(pageHtml);
 
 ### Options
 
-| Option | Type | Notes |
-| --- | --- | --- |
-| `components` | `string` | The bundled component JavaScript. Required. |
-| `manifest` | `object` or `string` | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered. |
-| `state` | `Record<string, unknown>` | Props keyed by tag name. Applied to every instance of that element. |
-| `wasm` | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
+| Option       | Type                                                          | Notes                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components` | `string`                                                      | The bundled component JavaScript. Required.                                                                                                                                                                         |
+| `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered.                                                                                   |
+| `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                                                                                                                 |
+| `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
 
 Errors from the renderer are thrown as `SsrError`.
 
@@ -59,7 +59,10 @@ const isServerFlag = {
   name: "server-flag",
   setup(build) {
     build.onResolve({ filter: /lit-html\/is-server\.js$/ }, () => ({ path: "server-flag", namespace: "server-flag" }));
-    build.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({ contents: "export const isServer = true;", loader: "js" }));
+    build.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({
+      contents: "export const isServer = true;",
+      loader: "js",
+    }));
   },
 };
 ```
@@ -98,7 +101,7 @@ Workers do not compile WebAssembly from bytes. Pass the module the bundler provi
 ```js
 import { createSsr } from "@wc-toolkit/wc-ssr";
 import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
-import components from "./components.txt";   // wrangler: [[rules]] type = "Text"
+import components from "./components.txt"; // wrangler: [[rules]] type = "Text"
 
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // await once, then reuse
 ```
@@ -116,13 +119,13 @@ Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either f
 
 ## Framework status
 
-| Framework | Status | Notes |
-| --- | --- | --- |
-| Vanilla | Works, minimal and full tier | |
-| Lit | Works, full tier | Client bundle duplicates the server render unless you use replace mode. |
-| FAST | Works, full tier | Hydrates in keep mode once the component sets `start` in its constructor. |
-| Stencil | Works, full tier | Build with Stencil's `dist-custom-elements` target. |
-| LWC | Works, full tier | Build with `@lwc/rollup-plugin` with synthetic shadow disabled. |
+| Framework | Status                       | Notes                                                                     |
+| --------- | ---------------------------- | ------------------------------------------------------------------------- |
+| Vanilla   | Works, minimal and full tier |                                                                           |
+| Lit       | Works, full tier             | Client bundle duplicates the server render unless you use replace mode.   |
+| FAST      | Works, full tier             | Hydrates in keep mode once the component sets `start` in its constructor. |
+| Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
+| LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
 
 ## Rendering tiers and metadata
 

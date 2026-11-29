@@ -40,9 +40,7 @@ class ShimShadowRoot {
   }
 
   serialize(): string {
-    const styles = this.adoptedStyleSheets
-      .map((sheet) => `<style>${sheet.cssText}</style>`)
-      .join("");
+    const styles = this.adoptedStyleSheets.map((sheet) => `<style>${sheet.cssText}</style>`).join("");
     return styles + this.innerHTML;
   }
 }

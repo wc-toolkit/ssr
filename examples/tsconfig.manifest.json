@@ -10,10 +10,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": [
-    "./components.js",
-    "./lit/counter.js",
-    "./fast/counter.js",
-    "./stencil/src/components/**/*.tsx"
-  ]
+  "include": ["./components.js", "./lit/counter.js", "./fast/counter.js", "./stencil/src/components/**/*.tsx"]
 }

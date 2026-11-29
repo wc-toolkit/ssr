@@ -4,17 +4,17 @@ wc-ssr is a pnpm monorepo with a Rust crate. It renders Web Components to Declar
 
 ## Packages
 
-| Path | Package | Purpose |
-| --- | --- | --- |
-| `crates/wc-ssr-wasm` | Rust crate (not on npm) | The renderer: QuickJS engine, manifest reader, rewriting, and the wasm exports. |
-| `packages/wc-ssr-host` | `@wc-toolkit/wc-ssr` | Public host API, middleware, wasm path. [Guide](packages/wc-ssr-host/CONTRIBUTING.md) |
-| `packages/ssr-shim` | `@wc-toolkit/wc-ssr-shim` | Browser-API shim embedded in the wasm module. [Guide](packages/ssr-shim/CONTRIBUTING.md) |
-| `packages/cem-ssr-metadata` | `@wc-toolkit/cem-ssr-metadata` | CEM analyzer plugin that sets `x-ssr`. [Guide](packages/cem-ssr-metadata/CONTRIBUTING.md) |
-| `packages/ssr-comparison` | `@wc-toolkit/wc-ssr-comparison` | Benchmark against Lit SSR and FAST SSR. Not published. [Guide](packages/ssr-comparison/CONTRIBUTING.md) |
-| `examples/astro-app`, `examples/worker`, `examples/stencil` | `@wc-toolkit/wc-ssr-*-example` | Integration examples, tested end to end. |
-| `examples/lit`, `examples/fast`, `examples/lwc`, `examples/components.js` | (no package) | Component fixtures used by the tests. |
-| `scripts/` | (no package) | Build, bench, smoke, and experiment scripts. |
-| `tests/` | (no package) | End-to-end tests that run the shipped wasm through the host. |
+| Path                                                                      | Package                         | Purpose                                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `crates/wc-ssr-wasm`                                                      | Rust crate (not on npm)         | The renderer: QuickJS engine, manifest reader, rewriting, and the wasm exports.                         |
+| `packages/wc-ssr-host`                                                    | `@wc-toolkit/wc-ssr`            | Public host API, middleware, wasm path. [Guide](packages/wc-ssr-host/CONTRIBUTING.md)                   |
+| `packages/ssr-shim`                                                       | `@wc-toolkit/wc-ssr-shim`       | Browser-API shim embedded in the wasm module. [Guide](packages/ssr-shim/CONTRIBUTING.md)                |
+| `packages/cem-ssr-metadata`                                               | `@wc-toolkit/cem-ssr-metadata`  | CEM analyzer plugin that sets `x-ssr`. [Guide](packages/cem-ssr-metadata/CONTRIBUTING.md)               |
+| `packages/ssr-comparison`                                                 | `@wc-toolkit/wc-ssr-comparison` | Benchmark against Lit SSR and FAST SSR. Not published. [Guide](packages/ssr-comparison/CONTRIBUTING.md) |
+| `examples/astro-app`, `examples/worker`, `examples/stencil`               | `@wc-toolkit/wc-ssr-*-example`  | Integration examples, tested end to end.                                                                |
+| `examples/lit`, `examples/fast`, `examples/lwc`, `examples/components.js` | (no package)                    | Component fixtures used by the tests.                                                                   |
+| `scripts/`                                                                | (no package)                    | Build, bench, smoke, and experiment scripts.                                                            |
+| `tests/`                                                                  | (no package)                    | End-to-end tests that run the shipped wasm through the host.                                            |
 
 Naming: npm packages live under the `@wc-toolkit` scope. The renderer host is `@wc-toolkit/wc-ssr`. Other packages use a `wc-ssr-` prefix, except the analyzer plugin, which is named for what it does. Do not add unscoped npm names.
 

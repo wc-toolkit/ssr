@@ -30,30 +30,45 @@ const isServerFlag = {
   name: "server-flag",
   setup(b) {
     b.onResolve({ filter: /lit-html\/is-server\.js$/ }, () => ({ path: "server-flag", namespace: "server-flag" }));
-    b.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({ contents: "export const isServer = true;", loader: "js" }));
+    b.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({
+      contents: "export const isServer = true;",
+      loader: "js",
+    }));
   },
 };
-const serverBundle = (await build({
-  stdin: { contents: componentModules.map((m) => `import ${JSON.stringify(m)};`).join("\n"), resolveDir: process.cwd(), loader: "js" },
-  plugins: [isServerFlag],
-  tsconfig,
-  bundle: true,
-  write: false,
-  format: "iife",
-  platform: "browser",
-  target: "es2020",
-  logLevel: "silent",
-})).outputFiles[0].text;
-const browserBundle = (await build({
-  stdin: { contents: componentModules.map((m) => `import ${JSON.stringify(m)};`).join("\n"), resolveDir: process.cwd(), loader: "js" },
-  tsconfig,
-  bundle: true,
-  write: false,
-  format: "iife",
-  platform: "browser",
-  target: "es2020",
-  logLevel: "silent",
-})).outputFiles[0].text;
+const serverBundle = (
+  await build({
+    stdin: {
+      contents: componentModules.map((m) => `import ${JSON.stringify(m)};`).join("\n"),
+      resolveDir: process.cwd(),
+      loader: "js",
+    },
+    plugins: [isServerFlag],
+    tsconfig,
+    bundle: true,
+    write: false,
+    format: "iife",
+    platform: "browser",
+    target: "es2020",
+    logLevel: "silent",
+  })
+).outputFiles[0].text;
+const browserBundle = (
+  await build({
+    stdin: {
+      contents: componentModules.map((m) => `import ${JSON.stringify(m)};`).join("\n"),
+      resolveDir: process.cwd(),
+      loader: "js",
+    },
+    tsconfig,
+    bundle: true,
+    write: false,
+    format: "iife",
+    platform: "browser",
+    target: "es2020",
+    logLevel: "silent",
+  })
+).outputFiles[0].text;
 
 const ssr = await createSsr({
   wasm,
@@ -68,7 +83,11 @@ const snapshot = (tag) => {
   if (!host?.shadowRoot) return null;
   const normalize = (el) => ({
     tag: el.localName,
-    attrs: [...el.attributes].map((a) => (a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`)).sort(),
+    attrs: [...el.attributes]
+      .map((a) =>
+        a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`,
+      )
+      .sort(),
   });
   return {
     elements: [...host.shadowRoot.querySelectorAll("*:not(style)")].map(normalize),
@@ -110,23 +129,33 @@ try {
     const page = await browser.newPage();
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
-    const client = await page.evaluate(async (source, tag) => {
-      (0, eval)(source);
-      document.body.innerHTML = `<${tag}></${tag}>`;
-      const el = document.querySelector(tag);
-      if (el?.updateComplete) await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      const host = document.querySelector(tag);
-      if (!host?.shadowRoot) return null;
-      const normalize = (node) => ({
-        tag: node.localName,
-        attrs: [...node.attributes].map((a) => (a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`)).sort(),
-      });
-      return {
-        elements: [...host.shadowRoot.querySelectorAll("*:not(style)")].map(normalize),
-        cssRules: [...host.shadowRoot.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)),
-      };
-    }, browserBundle, tag);
+    const client = await page.evaluate(
+      async (source, tag) => {
+        (0, eval)(source);
+        document.body.innerHTML = `<${tag}></${tag}>`;
+        const el = document.querySelector(tag);
+        if (el?.updateComplete) await el.updateComplete;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const host = document.querySelector(tag);
+        if (!host?.shadowRoot) return null;
+        const normalize = (node) => ({
+          tag: node.localName,
+          attrs: [...node.attributes]
+            .map((a) =>
+              a.name === "class" ? `class=${a.value.trim().split(/\s+/).sort().join(" ")}` : `${a.name}=${a.value}`,
+            )
+            .sort(),
+        });
+        return {
+          elements: [...host.shadowRoot.querySelectorAll("*:not(style)")].map(normalize),
+          cssRules: [...host.shadowRoot.adoptedStyleSheets].flatMap((sheet) =>
+            [...sheet.cssRules].map((rule) => rule.cssText),
+          ),
+        };
+      },
+      browserBundle,
+      tag,
+    );
     await page.close();
 
     const serverPage = await browser.newPage();

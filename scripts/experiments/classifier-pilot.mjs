@@ -20,7 +20,9 @@ assert.ok(existsSync(tsconfig) && componentModules.length > 20, "webawesome chec
 
 const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/wc_ssr_wasm.wasm", import.meta.url));
 const manifest = generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin()] });
-const declarations = manifest.modules.flatMap((module) => module.declarations ?? []).filter((d) => d.tagName && d["x-ssr"]);
+const declarations = manifest.modules
+  .flatMap((module) => module.declarations ?? [])
+  .filter((d) => d.tagName && d["x-ssr"]);
 assert.ok(declarations.length > 20, `expected many elements, got ${declarations.length}`);
 
 // Server build: Lit's isServer flag is true, as in Lit's own SSR build. Components that guard
@@ -30,12 +32,19 @@ const isServerFlag = {
   name: "server-flag",
   setup(b) {
     b.onResolve({ filter: /lit-html\/is-server\.js$/ }, () => ({ path: "server-flag", namespace: "server-flag" }));
-    b.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({ contents: "export const isServer = true;", loader: "js" }));
+    b.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({
+      contents: "export const isServer = true;",
+      loader: "js",
+    }));
   },
 };
 const built = await build({
   plugins: [isServerFlag],
-  stdin: { contents: componentModules.map((m) => `import ${JSON.stringify(m)};`).join("\n"), resolveDir: process.cwd(), loader: "js" },
+  stdin: {
+    contents: componentModules.map((m) => `import ${JSON.stringify(m)};`).join("\n"),
+    resolveDir: process.cwd(),
+    loader: "js",
+  },
   tsconfig,
   bundle: true,
   write: false,
@@ -46,7 +55,9 @@ const built = await build({
 });
 const components = built.outputFiles[0].text;
 
-const ssrManifest = { modules: [{ declarations: declarations.map((d) => ({ tagName: d.tagName, "x-ssr": d["x-ssr"] })) }] };
+const ssrManifest = {
+  modules: [{ declarations: declarations.map((d) => ({ tagName: d.tagName, "x-ssr": d["x-ssr"] })) }],
+};
 const ssr = await createSsr({ wasm, manifest: ssrManifest, components });
 
 // Test-only fixtures inside the library source are not published components.
@@ -92,5 +103,19 @@ const clientOnly = rows.filter((r) => r.complexity === "client-only");
 const others = rows.filter((r) => r.complexity !== "client-only");
 const falseClientOnly = clientOnly.filter((r) => r.outcome === "renders");
 const missedClientOnly = others.filter((r) => r.outcome.startsWith("error"));
-console.log(JSON.stringify({ total: rows.length, clientOnly: clientOnly.length, falseClientOnly: falseClientOnly.map((r) => r.tag), missedClientOnly: missedClientOnly.map((r) => ({ tag: r.tag, outcome: r.outcome })) }, null, 2));
-for (const row of rows) console.log(`${row.tag.padEnd(24)} ${row.complexity.padEnd(12)} ${row.outcome}${row.forcedFull ? "  | forced full: " + row.forcedFull : ""}`);
+console.log(
+  JSON.stringify(
+    {
+      total: rows.length,
+      clientOnly: clientOnly.length,
+      falseClientOnly: falseClientOnly.map((r) => r.tag),
+      missedClientOnly: missedClientOnly.map((r) => ({ tag: r.tag, outcome: r.outcome })),
+    },
+    null,
+    2,
+  ),
+);
+for (const row of rows)
+  console.log(
+    `${row.tag.padEnd(24)} ${row.complexity.padEnd(12)} ${row.outcome}${row.forcedFull ? "  | forced full: " + row.forcedFull : ""}`,
+  );

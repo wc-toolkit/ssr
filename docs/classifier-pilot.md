@@ -12,11 +12,11 @@ build (Lit's `isServer` flag true), as Lit's own SSR build does.
 
 ## Results
 
-| Probe | Result |
-| --- | --- |
-| Components classified `client-only` | 0 (5 before the guard fixes; see below) |
-| Components that fail to render on the server | 0 |
-| Components whose shadow structure and CSS match Chrome | 35 of 70 |
+| Probe                                                  | Result                                  |
+| ------------------------------------------------------ | --------------------------------------- |
+| Components classified `client-only`                    | 0 (5 before the guard fixes; see below) |
+| Components that fail to render on the server           | 0                                       |
+| Components whose shadow structure and CSS match Chrome | 35 of 70                                |
 
 The 35 mismatches fall into these groups:
 

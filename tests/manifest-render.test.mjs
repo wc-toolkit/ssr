@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createTestSsr, readExample } from "./helpers.mjs";
 
-const manifest = JSON.parse(readFileSync(new URL("../examples/manifest/custom-elements.generator.json", import.meta.url), "utf8"));
-const analyzed = JSON.parse(readFileSync(new URL("../examples/manifest/custom-elements.json", import.meta.url), "utf8"));
+const manifest = JSON.parse(
+  readFileSync(new URL("../examples/manifest/custom-elements.generator.json", import.meta.url), "utf8"),
+);
+const analyzed = JSON.parse(
+  readFileSync(new URL("../examples/manifest/custom-elements.json", import.meta.url), "utf8"),
+);
 
 test("the examples manifest drives the Lit render, with its styles emitted once", async () => {
   const ssr = await createTestSsr({ manifest, components: readExample("examples/lit/dist/counter.js") });

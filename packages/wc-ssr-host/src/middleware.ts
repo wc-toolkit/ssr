@@ -20,9 +20,7 @@ export function createRequestHandler(
 }
 
 /** Astro middleware: `export const onRequest = astroMiddleware(ssr)`. */
-export function astroMiddleware(
-  ssr: Ssr,
-): (context: unknown, next: () => Promise<Response>) => Promise<Response> {
+export function astroMiddleware(ssr: Ssr): (context: unknown, next: () => Promise<Response>) => Promise<Response> {
   return async (_context, next) => renderResponse(ssr, await next());
 }
 

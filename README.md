@@ -58,7 +58,7 @@ import { createSsr } from "@wc-toolkit/wc-ssr";
 
 const ssr = await createSsr({
   components: componentBundleJs, // dist/components.js, as a string
-  manifest: manifestJson,        // optional: custom-elements.json, as an object or string
+  manifest: manifestJson, // optional: custom-elements.json, as an object or string
   state: { "my-card": { items: ["a"] } }, // optional props, keyed by tag name
 });
 
@@ -67,12 +67,12 @@ const html = ssr.render(pageHtml);
 
 `render` returns the page with each declared element filled in. Pass `{ state }` to `render` to override the default state for one request.
 
-| Option | Type | Notes |
-| --- | --- | --- |
-| `components` | `string` | The bundled component JavaScript. Required. |
-| `manifest` | `object` or `string` | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered. |
-| `state` | `Record<string, unknown>` | Props keyed by tag name. Applied to every instance of that element. |
-| `wasm` | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you. Required on edge runtimes such as Cloudflare Workers. |
+| Option       | Type                                                          | Notes                                                                                                                             |
+| ------------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `components` | `string`                                                      | The bundled component JavaScript. Required.                                                                                       |
+| `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered. |
+| `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                               |
+| `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you. Required on edge runtimes such as Cloudflare Workers.               |
 
 Errors from the renderer are thrown as `SsrError`.
 
@@ -105,7 +105,7 @@ export const onRequest = astroMiddleware(ssr);
 ```js
 import { createSsr } from "@wc-toolkit/wc-ssr";
 import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
-import components from "./components.txt";   // wrangler: [[rules]] type = "Text"
+import components from "./components.txt"; // wrangler: [[rules]] type = "Text"
 
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components });
 ```
@@ -128,13 +128,13 @@ Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either f
 
 ## Framework status
 
-| Framework | Status | Notes |
-| --- | --- | --- |
-| Vanilla | Works, minimal and full tier | |
-| Lit | Works, full tier | Bundle the server build with `isServer` set to `true`. See the [host README](packages/wc-ssr-host/README.md#component-bundles). |
-| FAST | Works, full tier | Set `start` in the constructor. Hydrates in keep mode. |
-| Stencil | Works, full tier | Build with Stencil's `dist-custom-elements` target. |
-| LWC | Works, full tier | Build with `@lwc/rollup-plugin`, synthetic shadow disabled. |
+| Framework | Status                       | Notes                                                                                                                           |
+| --------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Vanilla   | Works, minimal and full tier |                                                                                                                                 |
+| Lit       | Works, full tier             | Bundle the server build with `isServer` set to `true`. See the [host README](packages/wc-ssr-host/README.md#component-bundles). |
+| FAST      | Works, full tier             | Set `start` in the constructor. Hydrates in keep mode.                                                                          |
+| Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                                                                             |
+| LWC       | Works, full tier             | Build with `@lwc/rollup-plugin`, synthetic shadow disabled.                                                                     |
 
 FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize yet, so their manifest entries need hand-written `x-ssr`.
 
@@ -148,10 +148,10 @@ FAST components register with `FastCounter.define({ name })`, which the analyzer
 
 ## Packages
 
-| Package | Purpose |
-| --- | --- |
-| [`@wc-toolkit/wc-ssr`](packages/wc-ssr-host/README.md) | Render pages. Public API, middleware, and the wasm path. |
-| [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) | Adds `x-ssr` metadata to a Custom Elements Manifest. |
+| Package                                                               | Purpose                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------- |
+| [`@wc-toolkit/wc-ssr`](packages/wc-ssr-host/README.md)                | Render pages. Public API, middleware, and the wasm path. |
+| [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) | Adds `x-ssr` metadata to a Custom Elements Manifest.     |
 
 For the engine internals (tier rules, full-tier DOM workarounds, browser checks, performance), see [docs/engine.md](docs/engine.md). Benchmarks are in [BENCHMARKS.md](BENCHMARKS.md).
 

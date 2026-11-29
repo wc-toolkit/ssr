@@ -79,7 +79,8 @@ const results = {};
   const body = () => vm.runInContext("document.body.childNodes.length", context);
   const start = vm.runInContext("__wcSsr.start", context);
   const before = body();
-  for (let i = 0; i < 200; i++) start("leaky-el", "{}", "{}", JSON.stringify({ ancestors: [], elements: [], scope: [] }), "");
+  for (let i = 0; i < 200; i++)
+    start("leaky-el", "{}", "{}", JSON.stringify({ ancestors: [], elements: [], scope: [] }), "");
   results.unfinishedStartGrowth = {
     bodyChildrenBefore: before,
     bodyChildrenAfter200Starts: body(),

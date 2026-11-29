@@ -4,7 +4,9 @@ import { cem, createTestSsr, readExample } from "./helpers.mjs";
 
 const bundle = readExample("examples/fast/dist/counter.js");
 
-const manifest = cem([{ kind: "class", name: "FastCounter", tagName: "fast-counter", "x-ssr": { domComplexity: "full" } }]);
+const manifest = cem([
+  { kind: "class", name: "FastCounter", tagName: "fast-counter", "x-ssr": { domComplexity: "full" } },
+]);
 
 const ssr = await createTestSsr({ manifest, components: bundle });
 

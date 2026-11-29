@@ -47,7 +47,9 @@ const out = {
 };
 const f = (n) => (n < 10 ? n.toFixed(3) : n.toFixed(2));
 console.log(`scenario ${id}: ${processes} processes, warm renders pooled`);
-console.log(`wasm compile ${f(out.compileMs)} ms, instantiate ${f(out.instantiateMs)} ms, cold profiled render ${f(out.coldWallMs)} ms`);
+console.log(
+  `wasm compile ${f(out.compileMs)} ms, instantiate ${f(out.instantiateMs)} ms, cold profiled render ${f(out.coldWallMs)} ms`,
+);
 console.log("| stage | median ms per render | count per render |");
 console.log("| --- | ---: | ---: |");
 for (const [stage, ms, count] of rows) console.log(`| ${stage} | ${typeof ms === "number" ? f(ms) : ms} | ${count} |`);

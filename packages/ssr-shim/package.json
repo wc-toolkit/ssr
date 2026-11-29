@@ -2,19 +2,19 @@
   "name": "@wc-toolkit/wc-ssr-shim",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
   "description": "Tiered DOM shim bundled into the QuickJS context for Web Component SSR",
   "files": [
     "dist"
   ],
+  "type": "module",
   "scripts": {
     "build": "vp pack",
     "typecheck": "tsc --noEmit"
   },
-  "devDependencies": {
-    "typescript": "^5.6.0"
-  },
   "dependencies": {
     "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
   }
 }
