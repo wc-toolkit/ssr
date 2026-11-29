@@ -8,11 +8,10 @@
     "dist"
   ],
   "scripts": {
-    "build": "node build.mjs",
+    "build": "vp pack",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
     "typescript": "^5.6.0"
   },
   "dependencies": {
