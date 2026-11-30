@@ -2,12 +2,22 @@ packages:
   - "packages/*"
   - "examples/astro-app"
   - "examples/worker"
+  - "examples/ui-components"
+  - "examples/eleventy"
+  - "examples/nuxt"
+  - "examples/remix"
+  - "examples/tanstack-start"
+  - "examples/solid-start"
+  - "examples/analog"
 
 allowBuilds:
   esbuild: true
   rs-module-lexer: true
   workerd: true
   sharp: false
+  '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
 catalog:

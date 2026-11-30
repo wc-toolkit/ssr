@@ -9,6 +9,6 @@ let bundledWasm: Promise<Buffer> | undefined;
 
 /** Same as the main entry, but loads the bundled wasm module when `wasm` is omitted. */
 export function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
-  bundledWasm ??= readFile(wasmPath);
-  return createSsrWithWasm({ ...options, wasm: options.wasm ?? bundledWasm });
+  const wasm = options.wasm ?? (bundledWasm ??= readFile(wasmPath));
+  return createSsrWithWasm({ ...options, wasm });
 }

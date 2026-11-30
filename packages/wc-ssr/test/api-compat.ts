@@ -1,6 +1,14 @@
 // Compile-time regression checks for the public API. Run by `pnpm typecheck`.
 import { createSsr, type ProfiledSsr, type Ssr, type SsrOptions } from "../src/index.js";
-import { astroMiddleware, createRequestHandler, renderResponse } from "../src/middleware.js";
+import {
+  astroMiddleware,
+  createRequestHandler,
+  eleventyTransform,
+  nitroRenderHook,
+  renderResponse,
+  solidStartMiddleware,
+  tanstackStartMiddleware,
+} from "../src/middleware.js";
 
 // A hand-written Ssr from before renderProfiled existed must still be accepted everywhere Ssr is.
 const handwritten: Ssr = { render: (html: string) => html };
@@ -20,4 +28,5 @@ export async function compat(options: SsrOptions): Promise<void> {
   const { html, profile }: { html: string; profile: { host: { wasmMs: number }; stages: object } } =
     profiled.renderProfiled("<p></p>");
   void [ssr.render("<p></p>"), html, profile.host.wasmMs, notProfiled, wrapped, handler, rendered];
+void [tanstackStartMiddleware(handwritten), solidStartMiddleware(handwritten), nitroRenderHook(handwritten), eleventyTransform(handwritten)];
 }

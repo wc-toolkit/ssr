@@ -1,0 +1,20 @@
+{
+  "name": "@wc-toolkit/wc-ssr-nuxt-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:components": "esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=public/components.js",
+    "build": "pnpm build:components && nuxt build",
+    "start": "node .output/server/index.mjs"
+  },
+  "dependencies": {
+    "@wc-toolkit/wc-ssr": "workspace:*",
+    "@wc-toolkit/wc-ssr-example-ui": "workspace:*",
+    "nuxt": "^4",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}

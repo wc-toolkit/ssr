@@ -76,7 +76,11 @@ Import from `@wc-toolkit/wc-ssr/middleware`:
 - `astroMiddleware(ssr)`: `export const onRequest = astroMiddleware(ssr)`.
 - `sveltekitHandle(ssr)`: `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
 - `createRequestHandler(ssr, handler)`: wraps any `(Request) => Response` handler, including Next.js route handlers.
-- `renderResponse(ssr, response)`: the building block for the above.
+- `tanstackStartMiddleware(ssr)`: the `.server` function of a TanStack Start request middleware (`createMiddleware().server(tanstackStartMiddleware(ssr))`).
+- `solidStartMiddleware(ssr)`: an entry in SolidStart's `createMiddleware([...])`.
+- `nitroRenderHook(ssr)`: `nitroApp.hooks.hook("render:response", nitroRenderHook(ssr))` for Nuxt and other Nitro apps.
+- `eleventyTransform(ssr)`: `eleventyConfig.addTransform("wc-ssr", eleventyTransform(ssr))`. Renders `.html` outputs only.
+- `renderResponse(ssr, response)`: the building block for the above. Analog and Remix use it, or `createRequestHandler`, directly.
 
 Next.js middleware cannot rewrite the body of a page that Next renders itself. Use `createRequestHandler` in route handlers, or render the page in your own handler.
 

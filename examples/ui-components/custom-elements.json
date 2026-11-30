@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AcmeCounter",
+          "tagName": "acme-counter",
+          "customElement": true,
+          "attributes": [{ "name": "start" }],
+          "x-ssr": {
+            "framework": "vanilla",
+            "domComplexity": "minimal",
+            "dependencies": [],
+            "needsLightDomChildren": false,
+            "needsAncestorStack": false
+          }
+        },
+        {
+          "kind": "class",
+          "name": "AcmeCard",
+          "tagName": "acme-card",
+          "customElement": true,
+          "members": [{ "kind": "field", "name": "items", "default": "[]" }],
+          "x-ssr": {
+            "framework": "vanilla",
+            "domComplexity": "minimal",
+            "dependencies": [],
+            "needsLightDomChildren": false,
+            "needsAncestorStack": false
+          }
+        }
+      ]
+    }
+  ]
+}

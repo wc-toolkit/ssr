@@ -6,7 +6,7 @@
   "scripts": {
     "build:shim": "pnpm --filter @wc-toolkit/wc-ssr-shim build",
     "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
-    "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker",
+    "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker && pnpm build:eleventy && pnpm build:nuxt && pnpm build:remix && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog",
     "test": "pnpm build && pnpm -C packages/wc-ssr typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-ssr-metadata test",
     "lint": "vp lint",
     "format": "vp fmt",
@@ -19,7 +19,13 @@
     "build:worker": "pnpm -C examples/worker build:components",
     "bench": "node scripts/bench.mjs",
     "release": "pnpm build && changeset publish",
-    "version": "changeset version"
+    "version": "changeset version",
+    "build:eleventy": "pnpm -C examples/eleventy build",
+    "build:nuxt": "pnpm -C examples/nuxt build",
+    "build:remix": "pnpm -C examples/remix build",
+    "build:tanstack-start": "pnpm -C examples/tanstack-start build",
+    "build:solid-start": "pnpm -C examples/solid-start build",
+    "build:analog": "pnpm -C examples/analog build"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.7",

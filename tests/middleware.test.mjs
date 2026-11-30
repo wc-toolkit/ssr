@@ -6,6 +6,10 @@ import {
   createRequestHandler,
   astroMiddleware,
   sveltekitHandle,
+  tanstackStartMiddleware,
+  solidStartMiddleware,
+  nitroRenderHook,
+  eleventyTransform,
 } from "../packages/wc-ssr/dist/middleware.js";
 
 const ssr = await createTestSsr({
@@ -51,4 +55,48 @@ test("sveltekitHandle renders the response from resolve()", async () => {
   const handle = sveltekitHandle(ssr);
   const response = await handle({ event: {}, resolve: async () => page() });
   assert.match(await response.text(), /count: 4/);
+});
+
+test("tanstackStartMiddleware rewrites the response returned by next()", async () => {
+  const middleware = tanstackStartMiddleware(ssr);
+  const result = await middleware({ next: async () => ({ response: page() }) });
+  assert.equal(result.response.status, 200);
+  assert.match(await result.response.text(), /count: 4/);
+});
+
+test("solidStartMiddleware renders the body from next() using the headers on event.res", async () => {
+  const middleware = solidStartMiddleware(ssr);
+  const event = { res: { headers: new Headers({ "content-type": "text/html", "content-length": "99" }), status: 201 } };
+  const response = await middleware(event, async () => ({
+    body: new Response('<my-counter start="4"></my-counter>').body,
+  }));
+  assert.ok(response instanceof Response);
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("content-length"), null);
+  assert.match(await response.text(), /count: 4/);
+});
+
+test("solidStartMiddleware passes non-HTML bodies through unchanged", async () => {
+  const middleware = solidStartMiddleware(ssr);
+  const event = { res: { headers: new Headers({ "content-type": "application/json" }) } };
+  const result = { body: '{"a":"<my-counter></my-counter>"}' };
+  assert.equal(await middleware(event, async () => result), result);
+});
+
+test("nitroRenderHook rewrites a string body in place and skips other bodies", async () => {
+  const hook = nitroRenderHook(ssr);
+  const html = { body: '<my-counter start="4"></my-counter>' };
+  hook(html);
+  assert.match(html.body, /count: 4/);
+
+  const stream = { body: new ReadableStream() };
+  hook(stream);
+  assert.ok(stream.body instanceof ReadableStream);
+});
+
+test("eleventyTransform renders .html outputs and passes other outputs through", () => {
+  const transform = eleventyTransform(ssr);
+  assert.match(transform('<my-counter start="4"></my-counter>', "_site/index.html"), /count: 4/);
+  assert.equal(transform('<my-counter start="4"></my-counter>', "_site/feed.xml"), '<my-counter start="4"></my-counter>');
+  assert.equal(transform("<my-counter></my-counter>", false), "<my-counter></my-counter>");
 });
