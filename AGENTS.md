@@ -19,7 +19,7 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 | Analyzer plugin host (`.`)                          | `packages/cem-ssr-metadata/src/analyzer.ts`     | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Generator plugin host (`./generator`)               | `packages/cem-ssr-metadata/src/generator.ts`    | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Benchmarks                                          | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench`                                       |
-| Examples (astro, worker, stencil, eleventy, nuxt, remix, tanstack-start, solid-start, analog) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
+| Examples (astro, worker, stencil, eleventy, nuxt, react-router, tanstack-start, solid-start, analog, sveltekit, nextjs) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
 
 Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package check, then run `pnpm test` once before handing off.
 

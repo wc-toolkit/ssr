@@ -87,15 +87,15 @@ Errors from the renderer are thrown as `SsrError`.
 
 ## Use it in a framework
 
-The components in these examples come from an npm package. Install the package, plus its framework runtime if it has one, then bundle an entry file that imports it. esbuild resolves the package from `node_modules`, so the bundle contains the package's code. The same bundle serves the renderer and the browser.
+The components in these sections come from an npm package. Install the package, plus its framework runtime if it has one, then bundle an entry file that imports it. esbuild resolves the package from `node_modules`, so the bundle contains the package's code. The same bundle serves the renderer and the browser.
 
-The examples use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags.
+The framework sections use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags. The runnable examples in `examples/` import the in-repo `@wc-toolkit/wc-ssr-example-ui` package, which defines the same two tags.
 
 If the package ships a Custom Elements Manifest, import it directly. The package must export it in its `exports` map (`"./custom-elements.json": "./custom-elements.json"`). Without a manifest, every element renders as `minimal`.
 
 The framework helpers live under `@wc-toolkit/wc-ssr/middleware`. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
 
-In Node, `createSsr` loads the wasm for you. Servers that bundle their code (Astro, Nitro-based apps such as Nuxt and SolidStart, and TanStack Start with Nitro) can't find it next to the bundle, so the examples pass `wasm` explicitly. Edge runtimes always need it passed in. See [Nitro and bundled servers](#nitro-and-bundled-servers).
+In Node, `createSsr` loads the wasm for you. Servers that bundle their code (Astro, SvelteKit, Next.js, and Nitro-based apps such as Nuxt, SolidStart, and TanStack Start) can't find it next to the bundle, so the examples pass `wasm` explicitly. Edge runtimes always need it passed in. See [Nitro and bundled servers](#nitro-and-bundled-servers).
 
 ### Astro
 
@@ -164,9 +164,11 @@ const title = "Hello from Astro";
 
 ### SvelteKit
 
+The runnable app is [`examples/sveltekit`](examples/sveltekit/README.md). It uses `@sveltejs/adapter-node` and the Vite build.
+
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui
-npm install -D esbuild
+npm install @wc-toolkit/wc-ssr @acme/ui @sveltejs/kit @sveltejs/adapter-node svelte
+npm install -D esbuild vite
 ```
 
 ```js
@@ -178,41 +180,53 @@ import "@acme/ui";
 {
   "scripts": {
     "build:components": "esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=static/components.js",
-    "dev": "npm run build:components && vite dev",
-    "build": "npm run build:components && vite build"
+    "build": "pnpm build:components && vite build",
+    "start": "node build"
   }
 }
 ```
 
-SvelteKit serves `static/` at the site root, so the same file is available to the browser as `/components.js`. The hook reads it as text:
+SvelteKit serves `static/` at the site root, so the bundle is available to the browser at `/components.js`. The hook renders each HTML response:
 
 ```ts
 // src/hooks.server.ts
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Handle } from "@sveltejs/kit";
 import { createSsr } from "@wc-toolkit/wc-ssr";
 import { sveltekitHandle } from "@wc-toolkit/wc-ssr/middleware";
-import components from "../static/components.js?raw";
 import manifest from "@acme/ui/custom-elements.json";
 
-const ssr = await createSsr({ components, manifest });
+const wcHandle = (async () => {
+  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm"));
+  const components = await readFile(join(process.cwd(), "static/components.js"), "utf8");
+  return sveltekitHandle(await createSsr({ wasm, components, manifest }));
+})();
 
-export const handle = sveltekitHandle(ssr);
+export const handle: Handle = async (input) => (await wcHandle)(input);
 ```
 
-Use the tags in a route, and add the script tag to the layout so the browser loads the bundle:
+Load the bundle after the markup in `src/app.html`, and use the tags in a route:
+
+```html
+<!-- src/app.html, inside <body>, after %sveltekit.body% -->
+<script src="/components.js"></script>
+```
 
 ```svelte
 <!-- src/routes/+page.svelte -->
-<h1>Dashboard</h1>
+<h1>Home from SvelteKit</h1>
 <acme-counter start="3"></acme-counter>
-<acme-card></acme-card>
 ```
 
 `sveltekitHandle` rewrites only `text/html` responses, and it renders with the default `state` passed to `createSsr`. For per-request props, render the page in a route with `ssr.render(html, { state })` instead.
 
 ### Next.js
 
+The runnable app is [`examples/nextjs`](examples/nextjs/README.md). The page is a root route handler, `app/route.ts`, because `createRequestHandler` can only rewrite HTML that a handler returns.
+
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui
+npm install @wc-toolkit/wc-ssr @acme/ui next react react-dom
 npm install -D esbuild
 ```
 
@@ -225,13 +239,13 @@ import "@acme/ui";
 {
   "scripts": {
     "build:components": "esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=public/components.js",
-    "dev": "npm run build:components && next dev",
-    "build": "npm run build:components && next build"
+    "build": "pnpm build:components && next build",
+    "start": "next start"
   }
 }
 ```
 
-Next.js bundles its server code, so the bundle is read from disk, resolved against `process.cwd()`:
+The renderer is created in `lib/ssr.ts`. Next.js bundles its server code, so the wasm and the bundle are read from the project directory:
 
 ```ts
 // lib/ssr.ts
@@ -241,24 +255,26 @@ import { createSsr } from "@wc-toolkit/wc-ssr";
 import manifest from "@acme/ui/custom-elements.json";
 
 export const ssrPromise = (async () => {
+  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm"));
   const components = await readFile(join(process.cwd(), "public/components.js"), "utf8");
-  return createSsr({ components, manifest });
+  return createSsr({ wasm, components, manifest });
 })();
 ```
 
-Next.js middleware can't rewrite a page that Next renders itself, so serve the page from a route handler. `createRequestHandler` accepts any `(Request) => Response` function, including one that proxies an upstream page:
+The route handler returns the page, and `createRequestHandler` rewrites it:
 
 ```ts
-// app/demo/route.ts
+// app/route.ts
 import { createRequestHandler } from "@wc-toolkit/wc-ssr/middleware";
 import { ssrPromise } from "@/lib/ssr";
 
 const page = () =>
   new Response(
     `<!doctype html>
-<html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Next.js with wc-ssr</title></head>
   <body>
-    <h1>Demo</h1>
+    <h1>Home from Next.js</h1>
     <acme-counter start="3"></acme-counter>
     <script src="/components.js"></script>
   </body>
@@ -267,10 +283,11 @@ const page = () =>
   );
 
 export async function GET(request: Request) {
-  const ssr = await ssrPromise;
-  return createRequestHandler(ssr, page)(request);
+  return createRequestHandler(await ssrPromise, page)(request);
 }
 ```
+
+Next.js middleware can't rewrite a page that Next renders itself, so serve the page from a route handler. The handler can be any `(Request) => Response` function, including one that proxies an upstream page.
 
 ### Cloudflare Workers
 
@@ -683,11 +700,15 @@ export const startInstance = createStart(() => {
 });
 ```
 
-Load the bundle in the browser from the root route's `head`, and use the tags in a route:
+Load the bundle at the end of `<body>`, after the markup (see [Hydration](#hydration)), and use the tags in a route:
 
 ```tsx
-// src/routes/__root.tsx (inside createRootRoute({ head: () => ({ ... }) }))
-scripts: [{ src: "/components.js" }],
+// src/routes/__root.tsx, inside RootDocument
+<body>
+  {children}
+  <script src="/components.js"></script>
+  <Scripts />
+</body>
 ```
 
 ```tsx
@@ -708,7 +729,7 @@ Declare the custom element names for TSX (`src/custom-elements.d.ts`), and build
 
 ### Analog (Angular)
 
-The runnable app is [`examples/analog`](examples/analog/README.md). Analog's default server runs on Nitro, which doesn't expose a body-rewrite hook, so this example uses a custom server entry. The entry is a Fetchable module (`default export { fetch }`).
+The runnable app is [`examples/analog`](examples/analog/README.md). Analog's default server runs on Nitro, and the Nitro hooks I checked don't document a way to rewrite the response body, so this example uses a custom server entry. The entry is a Fetchable module (`default export { fetch }`).
 
 ```sh
 npm install @wc-toolkit/wc-ssr @acme/ui @analogjs/router @analogjs/platform @analogjs/vite-plugin-angular h3 srvx
@@ -746,14 +767,35 @@ export default {
 };
 ```
 
-`lib/ssr.ts` exports `components` (the bundle, read as text) and `ssrPromise` (the renderer), using the same pattern as the TanStack Start example. The Analog example runs the built entry with `srvx`:
+`lib/ssr.ts` exports `components` (the bundle, read as text) and `ssrPromise` (the renderer), using the same pattern as the TanStack Start example. The Analog example runs the built entry with `srvx`. The entry doesn't serve `dist/client`, so `serve.mjs` does, before it hands the request to Analog:
 
 ```js
 // serve.mjs
+import { readFile } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { serve } from "srvx";
 
+const clientDir = fileURLToPath(new URL("./dist/client", import.meta.url));
+const types = { ".js": "text/javascript", ".css": "text/css", ".ico": "image/x-icon", ".svg": "image/svg+xml" };
 const { default: app } = await import("./dist/server/main.js");
-serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 3000) });
+
+serve({
+  port: Number(process.env.PORT ?? 3000),
+  async fetch(request) {
+    const { pathname } = new URL(request.url);
+    if (pathname !== "/") {
+      const file = join(clientDir, pathname);
+      try {
+        const body = await readFile(file);
+        return new Response(body, { headers: { "content-type": types[extname(file)] ?? "application/octet-stream" } });
+      } catch {
+        // Not a client file: let Analog render the route.
+      }
+    }
+    return app.fetch(request);
+  },
+});
 ```
 
 The Angular page sets `CUSTOM_ELEMENTS_SCHEMA`, so Angular accepts the tags:
@@ -819,9 +861,9 @@ Load the bundle in the browser from `src/entry-server.tsx`, inside the document 
 
 SolidStart's `next()` resolves to `{ body }`, not a `Response`, with the status and headers on `event.res`. That's why `solidStartMiddleware` reads the body itself rather than calling `renderResponse`.
 
-### Remix (React Router v8 framework mode)
+### React Router (v8 framework mode)
 
-The runnable app is [`examples/remix`](examples/remix/README.md). It's a React Router v8 framework-mode app.
+The runnable app is [`examples/react-router`](examples/react-router/README.md). It's a React Router v8 framework-mode app.
 
 ```ts
 // app/lib/ssr.server.ts
@@ -884,7 +926,7 @@ npm install -D esbuild
 export default defineNuxtConfig({
   app: {
     head: {
-      script: [{ src: "/components.js" }],
+      script: [{ src: "/components.js", tagPosition: "bodyClose" }],
     },
   },
   vue: {
@@ -978,6 +1020,8 @@ The server markup is correct. What the client bundle does with it is a page deci
 
 Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for Vanilla.
 
+Whichever mode you pick, load the component bundle after the markup, at the end of `<body>`. If the bundle runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`. The browser then discards the server's copy and logs "A second declarative shadow root cannot be created on a host." Components that create their shadow root in `connectedCallback` should also reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
+
 ## Framework status
 
 | Framework | Status                       | Notes                                                                                                                           |
@@ -989,6 +1033,25 @@ Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either f
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin`, synthetic shadow disabled.                                                                     |
 
 FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize yet, so their manifest entries need hand-written `x-ssr`.
+
+### Server frameworks
+
+Each framework has a runnable example in `examples/`. `pnpm validate:examples` loads the nine apps in headless Chrome, and `pnpm test` starts the built servers and checks the HTML.
+
+| Framework        | Example                                    | Hook or entry point                              | Checks                                |
+| ---------------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------- |
+| Astro            | [`astro-app`](examples/astro-app)          | `astroMiddleware`                                | Node test, browser                    |
+| SvelteKit        | [`sveltekit`](examples/sveltekit)          | `sveltekitHandle` in `hooks.server.ts`           | Node test, browser                    |
+| Next.js          | [`nextjs`](examples/nextjs)                | `createRequestHandler` in a route handler        | Node test, browser                    |
+| Nuxt             | [`nuxt`](examples/nuxt)                    | `nitroRenderHook` on `render:response`           | Node test, browser                    |
+| React Router v8  | [`react-router`](examples/react-router)    | `renderResponse` in `entry.server.tsx`           | Node test, browser                    |
+| TanStack Start   | [`tanstack-start`](examples/tanstack-start) | `tanstackStartMiddleware` in `src/start.ts`     | Node test, browser                    |
+| SolidStart v2    | [`solid-start`](examples/solid-start)      | `solidStartMiddleware` in the middleware file    | Node test, browser                    |
+| Analog           | [`analog`](examples/analog)                | Custom server entry with `renderResponse`        | Node test, browser                    |
+| 11ty (Eleventy)  | [`eleventy`](examples/eleventy)            | `eleventyTransform` (build time)                 | Node test on built output, browser    |
+| Cloudflare Workers | [`worker`](examples/worker)              | `createSsr` with the wasm module                 | wrangler test (no client bundle)      |
+
+The examples import the in-repo `@wc-toolkit/wc-ssr-example-ui` package, which defines the same tags as the `@acme/ui` placeholder used in the framework sections above.
 
 ## Limits
 
@@ -1013,6 +1076,7 @@ For the engine internals (tier rules, full-tier DOM workarounds, browser checks,
 brew install wasi-libc   # QuickJS's C code needs a WASI sysroot
 pnpm install
 pnpm test                # builds the shims, examples, wasm and host, then runs tests
+pnpm validate:examples       # loads each runnable example in headless Chrome (needs Chrome)
 ```
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. Each package has its own `CONTRIBUTING.md`.

@@ -1,0 +1,35 @@
+{
+  "name": "@wc-toolkit/wc-ssr-sveltekit-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib": "./src/lib/index.ts",
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "build:components": "esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=static/components.js",
+    "build": "pnpm build:components && vp build",
+    "start": "node build",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@wc-toolkit/wc-ssr": "workspace:*",
+    "@wc-toolkit/wc-ssr-example-ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6",
+    "@sveltejs/kit": "^3.2.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "esbuild": "^0.25.12",
+    "svelte": "^5.57.3",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

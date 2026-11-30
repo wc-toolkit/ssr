@@ -22,11 +22,6 @@ export const Route = createRootRoute({
         href: appCss,
       },
     ],
-    scripts: [
-      {
-        src: '/components.js',
-      },
-    ],
   }),
   shellComponent: RootDocument,
 })
@@ -39,6 +34,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <script src="/components.js"></script>
 
         <Scripts />
       </body>

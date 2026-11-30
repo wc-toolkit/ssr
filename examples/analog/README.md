@@ -17,4 +17,4 @@ pnpm -C examples/analog start
 
 Then open `http://localhost:3000/`. `tests/analog.test.mjs` starts the server and checks the page.
 
-`serve.mjs` runs the built entry with `srvx`. Analog's custom server doesn't listen on a port itself. Prerendering is not available with a custom server.
+`serve.mjs` runs the built entry with `srvx` and serves `dist/client` itself, because Analog's custom server doesn't serve client files or listen on a port. Prerendering is not available with a custom server.

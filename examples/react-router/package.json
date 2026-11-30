@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-remix-example",
+  "name": "@wc-toolkit/wc-ssr-react-router-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",

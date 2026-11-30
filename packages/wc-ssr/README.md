@@ -80,7 +80,7 @@ Import from `@wc-toolkit/wc-ssr/middleware`:
 - `solidStartMiddleware(ssr)`: an entry in SolidStart's `createMiddleware([...])`.
 - `nitroRenderHook(ssr)`: `nitroApp.hooks.hook("render:response", nitroRenderHook(ssr))` for Nuxt and other Nitro apps.
 - `eleventyTransform(ssr)`: `eleventyConfig.addTransform("wc-ssr", eleventyTransform(ssr))`. Renders `.html` outputs only.
-- `renderResponse(ssr, response)`: the building block for the above. Analog and Remix use it, or `createRequestHandler`, directly.
+- `renderResponse(ssr, response)`: the building block for the above. Analog and React Router use it, or `createRequestHandler`, directly.
 
 Next.js middleware cannot rewrite the body of a page that Next renders itself. Use `createRequestHandler` in route handlers, or render the page in your own handler.
 
@@ -120,6 +120,8 @@ The server markup is correct, but what the client bundle does with it is a page 
 - **Replace**. Include `clearServerShadowRootsScript`, exported from this package, before the client bundles. It empties each declarative shadow root so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
 
 Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for vanilla components, depending on whether they re-render on connect. Lit and Stencil also have their own hydration builds, which this engine does not emit markers for.
+
+Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
 
 ## Framework status
 

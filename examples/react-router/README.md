@@ -1,4 +1,4 @@
-# @wc-toolkit/wc-ssr-remix-example
+# @wc-toolkit/wc-ssr-react-router-example
 
 A React Router v8 framework-mode app that server-renders Web Components. `app/entry.server.tsx` wraps the default document renderer with `renderResponse` from `@wc-toolkit/wc-ssr/middleware`.
 
@@ -9,8 +9,8 @@ A React Router v8 framework-mode app that server-renders Web Components. `app/en
 From the repository root:
 
 ```sh
-pnpm build:remix       # writes public/components.js and build/
-pnpm -C examples/remix start
+pnpm build:react-router   # writes public/components.js and build/
+pnpm -C examples/react-router start
 ```
 
-Then open `http://localhost:3000/`. `tests/remix.test.mjs` starts the server and checks the page.
+Then open `http://localhost:3000/`. `tests/react-router.test.mjs` starts the server and checks the page.

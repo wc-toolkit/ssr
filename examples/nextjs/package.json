@@ -1,0 +1,24 @@
+{
+  "name": "@wc-toolkit/wc-ssr-nextjs-example",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build:components": "esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=public/components.js",
+    "build": "pnpm build:components && next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@wc-toolkit/wc-ssr": "workspace:*",
+    "@wc-toolkit/wc-ssr-example-ui": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.25.12",
+    "typescript": "^5"
+  }
+}

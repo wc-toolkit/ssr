@@ -23,9 +23,9 @@ examples/eleventy/public/components.js
 examples/nuxt/.output/
 examples/nuxt/.nuxt/
 examples/nuxt/public/components.js
-examples/remix/build/
-examples/remix/.react-router/
-examples/remix/public/components.js
+examples/react-router/build/
+examples/react-router/.react-router/
+examples/react-router/public/components.js
 examples/tanstack-start/.output/
 examples/tanstack-start/dist/
 examples/tanstack-start/public/components.js
@@ -34,3 +34,8 @@ examples/solid-start/.output/
 examples/solid-start/public/components.js
 examples/analog/dist/
 examples/analog/public/components.js
+examples/sveltekit/build/
+examples/sveltekit/.svelte-kit/
+examples/sveltekit/static/components.js
+examples/nextjs/.next/
+examples/nextjs/public/components.js
