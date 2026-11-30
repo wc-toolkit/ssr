@@ -82,7 +82,12 @@ export function installCustomElementLifecycle(registry: Registry, document: any)
 
   const originalCreateElement = document.createElement.bind(document);
   document.createElement = (tagName: string, options?: unknown): any => {
-    const element = originalCreateElement(tagName, options);
+    const constructor = options === undefined ? registry.get(String(tagName).toLowerCase()) : undefined;
+    // A browser constructs a custom element with no arguments. linkedom passes (ownerDocument, localName),
+    // which a constructor parameter such as Angular's `injector` would receive as the document.
+    const element = constructor
+      ? new (constructor as new () => any)()
+      : originalCreateElement(tagName, options);
     bind(element, registry.get(String(tagName).toLowerCase()));
     return element;
   };

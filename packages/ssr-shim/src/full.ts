@@ -31,6 +31,27 @@ class ShimStyleSheet {
 
 const { window, document } = parseHTML("<!doctype html><html><head></head><body></body></html>");
 
+// linkedom's base Node class returns null for these getters, and only its parent and child mixins
+// implement them. Svelte reads Node.prototype's getters directly, so the base versions must work
+// for every node, including document fragments.
+const nodePrototype = window.Node.prototype;
+Object.defineProperty(nodePrototype, "firstChild", {
+  configurable: true,
+  get(this: { childNodes: ArrayLike<unknown> }) {
+    return this.childNodes[0] ?? null;
+  },
+});
+Object.defineProperty(nodePrototype, "nextSibling", {
+  configurable: true,
+  get(this: { parentNode: { childNodes: ArrayLike<unknown> } | null }) {
+    const parent = this.parentNode;
+    if (!parent) return null;
+    const siblings = Array.from(parent.childNodes);
+    const index = siblings.indexOf(this);
+    return index < 0 ? null : (siblings[index + 1] ?? null);
+  },
+});
+
 const scope = globalThis as unknown as Record<string, unknown>;
 const windowGlobals = [
   "EventTarget",
@@ -47,6 +68,7 @@ const windowGlobals = [
   "Document",
   "ShadowRoot",
   "HTMLTemplateElement",
+  "SVGElement",
 ] as const;
 
 const linkedomWindow = window as unknown as Record<string, unknown>;

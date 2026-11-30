@@ -6,7 +6,7 @@
   "scripts": {
     "build:shim": "pnpm --filter @wc-toolkit/wc-ssr-shim build",
     "build:wasm": "cargo build -p wc-ssr-wasm --target wasm32-wasip1 --release",
-    "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs",
+    "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs && pnpm build:elements",
     "test": "pnpm build && pnpm -C packages/wc-ssr typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-ssr-metadata test",
     "lint": "vp lint",
     "format": "vp fmt",
@@ -28,7 +28,8 @@
     "build:analog": "pnpm -C examples/analog build",
     "validate:examples": "node scripts/validate-examples.mjs",
     "build:sveltekit": "pnpm -C examples/sveltekit build",
-    "build:nextjs": "pnpm -C examples/nextjs build"
+    "build:nextjs": "pnpm -C examples/nextjs build",
+    "build:elements": "pnpm -C examples/elements build"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.7",

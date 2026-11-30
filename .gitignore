@@ -39,3 +39,4 @@ examples/sveltekit/.svelte-kit/
 examples/sveltekit/static/components.js
 examples/nextjs/.next/
 examples/nextjs/public/components.js
+examples/elements/dist/

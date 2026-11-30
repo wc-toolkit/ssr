@@ -420,236 +420,6 @@ createServer((req, res) => {
 
 The browser runs the same script, so the components keep their server markup in keep mode, the default.
 
-### Lit
-
-Lit components re-render on connect and append a second copy of the markup, so this example uses replace mode and two builds of the same entry. Install the package and `lit`, which it lists as a peer dependency:
-
-```sh
-npm install @wc-toolkit/wc-ssr @acme/lit-ui lit
-npm install -D esbuild
-```
-
-```js
-// wc/components.js
-import "@acme/lit-ui";
-```
-
-The server build sets Lit's `isServer` flag to `true`. Without it, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render. The client build is a normal build:
-
-```js
-// wc/build.mjs
-import { build } from "esbuild";
-
-const isServerFlag = {
-  name: "server-flag",
-  setup(build) {
-    build.onResolve({ filter: /lit-html\/is-server\.js$/ }, () => ({ path: "server-flag", namespace: "server-flag" }));
-    build.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({
-      contents: "export const isServer = true;",
-      loader: "js",
-    }));
-  },
-};
-
-await build({
-  entryPoints: ["wc/components.js"],
-  bundle: true,
-  format: "iife",
-  target: "es2020",
-  outfile: "public/client.js",
-});
-
-await build({
-  entryPoints: ["wc/components.js"],
-  bundle: true,
-  format: "iife",
-  target: "es2020",
-  outfile: "dist/server.js",
-  plugins: [isServerFlag],
-});
-```
-
-The server renders with the server bundle and the package's manifest. The clearing script runs before the client bundle, so Lit renders into empty shadow roots instead of appending after the server markup:
-
-```js
-// server.mjs
-import { readFile } from "node:fs/promises";
-import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/wc-ssr";
-import manifest from "@acme/lit-ui/custom-elements.json" with { type: "json" };
-
-const components = await readFile("dist/server.js", "utf8");
-const ssr = await createSsr({ components, manifest });
-
-export function renderPage() {
-  return ssr.render(`<!doctype html>
-<html>
-  <body>
-    <acme-counter start="3"></acme-counter>
-    ${clearServerShadowRootsScript}
-    <script src="/client.js"></script>
-  </body>
-</html>`);
-}
-```
-
-The `start="3"` attribute in the server page must match what the client renders.
-
-### FAST
-
-FAST components register with `define({ name })`, which the analyzer doesn't recognize. If the package doesn't ship `x-ssr` metadata for its FAST elements, write those entries yourself and combine them with the package's manifest.
-
-```sh
-npm install @wc-toolkit/wc-ssr @acme/fast-ui @microsoft/fast-element
-npm install -D esbuild
-```
-
-```js
-// wc/components.js
-import "@acme/fast-ui";
-```
-
-FAST hydrates in keep mode, so the page doesn't need the clearing script. One bundle serves both the server and the browser:
-
-```sh
-npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=dist/components.js
-```
-
-```js
-// server.mjs
-import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import packaged from "@acme/fast-ui/custom-elements.json" with { type: "json" };
-
-const components = await readFile("dist/components.js", "utf8");
-
-const manifest = {
-  modules: [
-    ...packaged.modules,
-    {
-      declarations: [
-        {
-          kind: "class",
-          name: "AcmeFastCounter",
-          tagName: "acme-fast-counter",
-          customElement: true,
-          "x-ssr": {
-            framework: "fast",
-            domComplexity: "full",
-            dependencies: [],
-            needsLightDomChildren: false,
-            needsAncestorStack: false,
-          },
-        },
-      ],
-    },
-  ],
-};
-
-const ssr = await createSsr({ components, manifest });
-
-export const html = ssr.render(`<!doctype html>
-<html>
-  <body>
-    <acme-fast-counter start="3"></acme-fast-counter>
-    <script src="/components.js"></script>
-  </body>
-</html>`);
-```
-
-Set `start` in the constructor so the first render has a value. If the package already includes `x-ssr` for its FAST elements, drop the extra entry and use `packaged` directly.
-
-### Stencil
-
-Stencil libraries are published as built custom elements, so the consumer imports the package and calls the define function that the library exports. Check the library's docs for the name, which is `defineCustomElements` in many Stencil libraries:
-
-```sh
-npm install @wc-toolkit/wc-ssr @acme/stencil-ui
-npm install -D esbuild
-```
-
-```js
-// wc/components.js
-import { defineCustomElements } from "@acme/stencil-ui";
-
-defineCustomElements();
-```
-
-```sh
-npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=dist/components.js
-```
-
-The package's manifest carries `x-ssr` metadata for Stencil elements, because the analyzer recognizes the `@Component` decorator when the package is built. Stencil appends a second copy of the markup on connect, so the page uses replace mode:
-
-```js
-// server.mjs
-import { readFile } from "node:fs/promises";
-import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/wc-ssr";
-import manifest from "@acme/stencil-ui/custom-elements.json" with { type: "json" };
-
-const components = await readFile("dist/components.js", "utf8");
-const ssr = await createSsr({ components, manifest });
-
-export const html = ssr.render(`<!doctype html>
-<html>
-  <body>
-    <acme-stencil-counter start="3"></acme-stencil-counter>
-    ${clearServerShadowRootsScript}
-    <script src="/components.js"></script>
-  </body>
-</html>`);
-```
-
-### LWC
-
-LWC libraries export component classes rather than registering the elements, so the entry registers them. Install the package and the `lwc` runtime, then bundle with rollup:
-
-```sh
-npm install @wc-toolkit/wc-ssr @acme/lwc-ui lwc
-npm install -D rollup @rollup/plugin-node-resolve @lwc/rollup-plugin
-```
-
-```js
-// wc/entry.js
-import { Counter } from "@acme/lwc-ui";
-
-customElements.define("acme-counter", Counter.CustomElementConstructor);
-```
-
-```js
-// wc/build.mjs
-import { rollup } from "rollup";
-import { nodeResolve } from "@rollup/plugin-node-resolve";
-import lwc from "@lwc/rollup-plugin";
-
-const bundle = await rollup({
-  input: "wc/entry.js",
-  plugins: [nodeResolve(), lwc({ disableSyntheticShadowSupport: true })],
-});
-
-await bundle.write({ file: "dist/components.js", format: "iife", name: "acmeLwc" });
-await bundle.close();
-```
-
-The package's manifest is used as-is when it has `x-ssr` metadata for its elements. If it doesn't, write the entry by hand, as with FAST. LWC keeps the server markup in keep mode, so the page needs no clearing script:
-
-```js
-// server.mjs
-import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import manifest from "@acme/lwc-ui/custom-elements.json" with { type: "json" };
-
-const components = await readFile("dist/components.js", "utf8");
-const ssr = await createSsr({ components, manifest });
-
-export const html = ssr.render(`<!doctype html>
-<html>
-  <body>
-    <acme-counter start="3"></acme-counter>
-    <script src="/components.js"></script>
-  </body>
-</html>`);
-```
-
 ### TanStack Start
 
 The runnable app is [`examples/tanstack-start`](examples/tanstack-start/README.md). It uses the Nitro deployment preset.
@@ -1011,6 +781,260 @@ Two details matter once a bundler handles your server code:
 - Resolve the wasm through `@wc-toolkit/wc-ssr/wasm`, not a relative path. A relative path points into `dist/` after bundling.
 - Import component sources as text (`?raw` in Vite, or your bundler's text loader). Reading them from disk at runtime has the same problem.
 
+## Component libraries
+
+Lit, FAST, Stencil, and LWC use the same wc-ssr calls as the examples above: bundle the components into one IIFE, pass the bundle and the manifest to `createSsr`, and render. Each library differs only in its build, its manifest, and its hydration mode:
+
+| Library | Build change                                              | Manifest                                | Hydration |
+| ------- | --------------------------------------------------------- | --------------------------------------- | --------- |
+| Lit     | Server bundle with `isServer` set to `true`               | `cem analyze` (recognizes `LitElement`) | Replace   |
+| FAST    | None                                                      | Hand-written `x-ssr` entries            | Keep      |
+| Stencil | `dist-custom-elements` target                             | `cem analyze` (recognizes `@Component`) | Replace   |
+| LWC     | Rollup with `disableSyntheticShadowSupport`               | Hand-written `x-ssr` entries            | Keep      |
+
+### Other component frameworks
+
+Preact, Svelte, Solid, and Vue components also render, as custom elements built from their own tooling. Each one needs `domComplexity: "full"` in its manifest entry, because the minimal tier doesn't provide the DOM APIs their runtimes use. On the minimal tier, Preact and Solid fail with an error, and Vue renders an empty shadow root with no error. Svelte fails on the minimal tier too.
+
+The fixtures are in [`examples/elements`](examples/elements). Each one bundles its component into an IIFE, which the same `createSsr` call renders:
+
+- Preact: `preact-custom-element` wraps a function component with `shadow: true`.
+- Svelte: `<svelte:options customElement="svelte-counter" />`, compiled with `customElement: true`.
+- Solid: `solid-element`'s `customElement`, compiled with `babel-preset-solid`.
+- Vue: `defineCustomElement` with a render function.
+
+Angular Elements connects without errors but renders nothing on the server yet, so it isn't supported. See the [framework status](#framework-status) table for the current list.
+
+### Lit
+
+Lit components re-render on connect and append a second copy of the markup, so this example uses replace mode and two builds of the same entry. Install the package and `lit`, which it lists as a peer dependency:
+
+```sh
+npm install @wc-toolkit/wc-ssr @acme/lit-ui lit
+npm install -D esbuild
+```
+
+```js
+// wc/components.js
+import "@acme/lit-ui";
+```
+
+The server build sets Lit's `isServer` flag to `true`. Without it, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render. The client build is a normal build:
+
+```js
+// wc/build.mjs
+import { build } from "esbuild";
+
+const isServerFlag = {
+  name: "server-flag",
+  setup(build) {
+    build.onResolve({ filter: /lit-html\/is-server\.js$/ }, () => ({ path: "server-flag", namespace: "server-flag" }));
+    build.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({
+      contents: "export const isServer = true;",
+      loader: "js",
+    }));
+  },
+};
+
+await build({
+  entryPoints: ["wc/components.js"],
+  bundle: true,
+  format: "iife",
+  target: "es2020",
+  outfile: "public/client.js",
+});
+
+await build({
+  entryPoints: ["wc/components.js"],
+  bundle: true,
+  format: "iife",
+  target: "es2020",
+  outfile: "dist/server.js",
+  plugins: [isServerFlag],
+});
+```
+
+The server renders with the server bundle and the package's manifest. The clearing script runs before the client bundle, so Lit renders into empty shadow roots instead of appending after the server markup:
+
+```js
+// server.mjs
+import { readFile } from "node:fs/promises";
+import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/wc-ssr";
+import manifest from "@acme/lit-ui/custom-elements.json" with { type: "json" };
+
+const components = await readFile("dist/server.js", "utf8");
+const ssr = await createSsr({ components, manifest });
+
+export function renderPage() {
+  return ssr.render(`<!doctype html>
+<html>
+  <body>
+    <acme-counter start="3"></acme-counter>
+    ${clearServerShadowRootsScript}
+    <script src="/client.js"></script>
+  </body>
+</html>`);
+}
+```
+
+The `start="3"` attribute in the server page must match what the client renders.
+
+### FAST
+
+FAST components register with `define({ name })`, which the analyzer doesn't recognize. If the package doesn't ship `x-ssr` metadata for its FAST elements, write those entries yourself and combine them with the package's manifest.
+
+```sh
+npm install @wc-toolkit/wc-ssr @acme/fast-ui @microsoft/fast-element
+npm install -D esbuild
+```
+
+```js
+// wc/components.js
+import "@acme/fast-ui";
+```
+
+FAST hydrates in keep mode, so the page doesn't need the clearing script. One bundle serves both the server and the browser:
+
+```sh
+npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=dist/components.js
+```
+
+```js
+// server.mjs
+import { readFile } from "node:fs/promises";
+import { createSsr } from "@wc-toolkit/wc-ssr";
+import packaged from "@acme/fast-ui/custom-elements.json" with { type: "json" };
+
+const components = await readFile("dist/components.js", "utf8");
+
+const manifest = {
+  modules: [
+    ...packaged.modules,
+    {
+      declarations: [
+        {
+          kind: "class",
+          name: "AcmeFastCounter",
+          tagName: "acme-fast-counter",
+          customElement: true,
+          "x-ssr": {
+            framework: "fast",
+            domComplexity: "full",
+            dependencies: [],
+            needsLightDomChildren: false,
+            needsAncestorStack: false,
+          },
+        },
+      ],
+    },
+  ],
+};
+
+const ssr = await createSsr({ components, manifest });
+
+export const html = ssr.render(`<!doctype html>
+<html>
+  <body>
+    <acme-fast-counter start="3"></acme-fast-counter>
+    <script src="/components.js"></script>
+  </body>
+</html>`);
+```
+
+Set `start` in the constructor so the first render has a value. If the package already includes `x-ssr` for its FAST elements, drop the extra entry and use `packaged` directly.
+
+### Stencil
+
+Stencil libraries are published as built custom elements, so the consumer imports the package and calls the define function that the library exports. Check the library's docs for the name, which is `defineCustomElements` in many Stencil libraries:
+
+```sh
+npm install @wc-toolkit/wc-ssr @acme/stencil-ui
+npm install -D esbuild
+```
+
+```js
+// wc/components.js
+import { defineCustomElements } from "@acme/stencil-ui";
+
+defineCustomElements();
+```
+
+```sh
+npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=dist/components.js
+```
+
+The package's manifest carries `x-ssr` metadata for Stencil elements, because the analyzer recognizes the `@Component` decorator when the package is built. Stencil appends a second copy of the markup on connect, so the page uses replace mode:
+
+```js
+// server.mjs
+import { readFile } from "node:fs/promises";
+import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/wc-ssr";
+import manifest from "@acme/stencil-ui/custom-elements.json" with { type: "json" };
+
+const components = await readFile("dist/components.js", "utf8");
+const ssr = await createSsr({ components, manifest });
+
+export const html = ssr.render(`<!doctype html>
+<html>
+  <body>
+    <acme-stencil-counter start="3"></acme-stencil-counter>
+    ${clearServerShadowRootsScript}
+    <script src="/components.js"></script>
+  </body>
+</html>`);
+```
+
+### LWC
+
+LWC libraries export component classes rather than registering the elements, so the entry registers them. Install the package and the `lwc` runtime, then bundle with rollup:
+
+```sh
+npm install @wc-toolkit/wc-ssr @acme/lwc-ui lwc
+npm install -D rollup @rollup/plugin-node-resolve @lwc/rollup-plugin
+```
+
+```js
+// wc/entry.js
+import { Counter } from "@acme/lwc-ui";
+
+customElements.define("acme-counter", Counter.CustomElementConstructor);
+```
+
+```js
+// wc/build.mjs
+import { rollup } from "rollup";
+import { nodeResolve } from "@rollup/plugin-node-resolve";
+import lwc from "@lwc/rollup-plugin";
+
+const bundle = await rollup({
+  input: "wc/entry.js",
+  plugins: [nodeResolve(), lwc({ disableSyntheticShadowSupport: true })],
+});
+
+await bundle.write({ file: "dist/components.js", format: "iife", name: "acmeLwc" });
+await bundle.close();
+```
+
+The package's manifest is used as-is when it has `x-ssr` metadata for its elements. If it doesn't, write the entry by hand, as with FAST. LWC keeps the server markup in keep mode, so the page needs no clearing script:
+
+```js
+// server.mjs
+import { readFile } from "node:fs/promises";
+import { createSsr } from "@wc-toolkit/wc-ssr";
+import manifest from "@acme/lwc-ui/custom-elements.json" with { type: "json" };
+
+const components = await readFile("dist/components.js", "utf8");
+const ssr = await createSsr({ components, manifest });
+
+export const html = ssr.render(`<!doctype html>
+<html>
+  <body>
+    <acme-counter start="3"></acme-counter>
+    <script src="/components.js"></script>
+  </body>
+</html>`);
+```
+
 ## Hydration
 
 The server markup is correct. What the client bundle does with it is a page decision:
@@ -1031,6 +1055,11 @@ Whichever mode you pick, load the component bundle after the markup, at the end 
 | FAST      | Works, full tier             | Set `start` in the constructor. Hydrates in keep mode.                                                                          |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                                                                             |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin`, synthetic shadow disabled.                                                                     |
+| Preact    | Works, full tier (fixture)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`. See `examples/elements`.                                 |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and set `domComplexity: "full"`. See `examples/elements`.                               |
+| Solid     | Works, full tier (fixture)   | Built with `solid-element` and `babel-preset-solid`. Set `domComplexity: "full"`. See `examples/elements`.                  |
+| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement` and a render function. Set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. See `examples/elements`. |
+| Angular Elements | Not yet              | Connects without errors but renders nothing on the server. Tracked by a todo test in `tests/elements.test.mjs`.               |
 
 FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize yet, so their manifest entries need hand-written `x-ssr`.
 

@@ -8,6 +8,7 @@ packages:
   - "examples/react-router"
   - "examples/sveltekit"
   - "examples/nextjs"
+  - "examples/elements"
   - "examples/tanstack-start"
   - "examples/solid-start"
   - "examples/analog"

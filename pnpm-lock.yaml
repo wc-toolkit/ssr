@@ -352,6 +352,58 @@ importers:
         specifier: ^5
         version: 5.18.2(@types/node@26.6.6)(db0@0.3.4)(jiti@2.7.0)(rollup@4.68.8)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@10.2.2)(terser@5.51.4)(typescript@5.9.3)
 
+  examples/elements:
+    dependencies:
+      '@angular/common':
+        specifier: ^22.0.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/compiler':
+        specifier: ^22.0.0
+        version: 22.3.0
+      '@angular/core':
+        specifier: ^22.0.0
+        version: 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      '@angular/elements':
+        specifier: ^22.0.0
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/platform-browser':
+        specifier: ^22.0.0
+        version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
+      preact:
+        specifier: ^11.2.0
+        version: 11.2.0
+      preact-custom-element:
+        specifier: ^4.6.0
+        version: 4.6.0(preact@11.2.0)
+      rxjs:
+        specifier: ~7.8.0
+        version: 7.8.2
+      solid-element:
+        specifier: ^1.9.2
+        version: 1.9.2(solid-js@1.9.20)
+      solid-js:
+        specifier: ^1.9.14
+        version: 1.9.20
+      svelte:
+        specifier: ^5.59.0
+        version: 5.59.2
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.46(typescript@6.0.3)
+    devDependencies:
+      '@babel/core':
+        specifier: ^7.26.0
+        version: 7.29.7(supports-color@10.2.2)
+      babel-preset-solid:
+        specifier: ^1.9.10
+        version: 1.9.19(@babel/core@7.29.7(supports-color@10.2.2))(solid-js@1.9.20)
+      esbuild:
+        specifier: ^0.25.12
+        version: 0.25.12
+
   examples/eleventy:
     dependencies:
       '@wc-toolkit/wc-ssr':
@@ -870,6 +922,13 @@ packages:
         optional: true
       zone.js:
         optional: true
+
+  '@angular/elements@22.3.0':
+    resolution: {integrity: sha512-Nu5ykUYK6XNFi9pP/vRZJoeuH3vOLL0S+Pqiorglu4zE6Ddq4DEIA/4i9RfCGbtBr3yPRBC1oiGoRplA5FobdQ==}
+    engines: {node: ^22.22.3 || ^24.15.0 || >=26.0.0}
+    peerDependencies:
+      '@angular/core': 22.3.0
+      rxjs: ^6.5.3 || ^7.4.0
 
   '@angular/platform-browser@22.3.0':
     resolution: {integrity: sha512-cbDtSz7gme4EmAnl+GcWLnAloPQRFHUTm/vUW9EDRR/ahO1xWY8Y4vtB9xtxppPIEcbsrAGQzyApXoKLr/cHDg==}
@@ -5784,6 +5843,9 @@ packages:
   compatx@0.2.0:
     resolution: {integrity: sha512-6gLRNt4ygsi5NyMVhceOCFv14CIdDFN7fQjX1U4+47qVE/+kjPoXMK65KWK+dWxmFzMTuKazoQ9sch6pM0p5oA==}
 
+  component-register@0.8.8:
+    resolution: {integrity: sha512-djhwcxjY+X9dacaYUEOkOm7tda8uOEDiMDigWysu3xv54M8o6XDlsjR1qt5Y8QLGiKg51fqXFIR2HUTmt9ys0Q==}
+
   compress-commons@7.0.1:
     resolution: {integrity: sha512-g0S8KAD8qf4+V//pr3BfB1aBnARLXNz2Gx+jmHU0LEriUuoQUOPOulVquHKTJ8+EAIIO7fhseNDr9wK5Q9FKBQ==}
     engines: {node: '>=18'}
@@ -7907,6 +7969,19 @@ packages:
     resolution: {integrity: sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A==}
     engines: {node: '>=20'}
 
+  preact-custom-element@4.6.0:
+    resolution: {integrity: sha512-RhPMuFpEIsbpEwnF+MoRbddzX0y8AdLn1dSpJSbpc6Nx3aSAPXSW9t2xAqQyGfEH1sl/bcsi8Vf0XbvStUy/Ug==}
+    peerDependencies:
+      preact: '>= 10.25.0 || >=11.0.0-0'
+
+  preact@11.2.0:
+    resolution: {integrity: sha512-/HfHI/7N84e6GrWBJ3J280z3mLaRJiDcSvj/A+y/4AbLnND/1UlGHe1sR6oYuTGwId0nP7dqDU9OnLxMPZ7xBg==}
+    peerDependencies:
+      preact-render-to-string: '>=6.7.0'
+    peerDependenciesMeta:
+      preact-render-to-string:
+        optional: true
+
   prettier@2.8.8:
     resolution: {integrity: sha512-tdN8qQGvNjw4CHbY+XXk0JgCXn9QiF21a55rBe5LJAU+kDyC4WQn4+awm2Xfk2lQMk5fKup9XgzTZtGkjBdP9Q==}
     engines: {node: '>=10.13.0'}
@@ -8518,6 +8593,11 @@ packages:
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
+
+  solid-element@1.9.2:
+    resolution: {integrity: sha512-+6bK9YGAf47lrwWyTFXUVKCkKTkof3bn6yxknHJPAE5MGSCvx4DJH1KE3ltUjIXeDWhS2gU5yjpynkH709+Xag==}
+    peerDependencies:
+      solid-js: ^1.9.14
 
   solid-js@1.9.20:
     resolution: {integrity: sha512-7zEbPxRU5/hHX8O/rYtQ34p/wq44w09gv0u4+myOW5Ode8unKhoG5FbcGlqRXKqqDuDW9yOJ1OXoHgUUl/1f3Q==}
@@ -9840,6 +9920,12 @@ snapshots:
       tslib: 2.9.1
     optionalDependencies:
       '@angular/compiler': 22.3.0
+
+  '@angular/elements@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
+      rxjs: 7.8.2
+      tslib: 2.9.1
 
   '@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))':
     dependencies:
@@ -14684,6 +14770,8 @@ snapshots:
 
   compatx@0.2.0: {}
 
+  component-register@0.8.8: {}
+
   compress-commons@7.0.1:
     dependencies:
       crc-32: 1.2.2
@@ -17506,6 +17594,12 @@ snapshots:
 
   powershell-utils@0.2.1: {}
 
+  preact-custom-element@4.6.0(preact@11.2.0):
+    dependencies:
+      preact: 11.2.0
+
+  preact@11.2.0: {}
+
   prettier@2.8.8: {}
 
   prettier@3.10.1: {}
@@ -18325,6 +18419,11 @@ snapshots:
   smob@1.6.2: {}
 
   smol-toml@1.9.1: {}
+
+  solid-element@1.9.2(solid-js@1.9.20):
+    dependencies:
+      component-register: 0.8.8
+      solid-js: 1.9.20
 
   solid-js@1.9.20:
     dependencies:
@@ -19395,6 +19494,16 @@ snapshots:
       '@vue/shared': 3.5.46
     optionalDependencies:
       typescript: 5.9.3
+
+  vue@3.5.46(typescript@6.0.3):
+    dependencies:
+      '@vue/compiler-dom': 3.5.46
+      '@vue/compiler-sfc': 3.5.46
+      '@vue/runtime-dom': 3.5.46
+      '@vue/server-renderer': 3.5.46
+      '@vue/shared': 3.5.46
+    optionalDependencies:
+      typescript: 6.0.3
 
   weak-lru-cache@1.2.3:
     optional: true
