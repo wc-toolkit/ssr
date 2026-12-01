@@ -1,4 +1,3 @@
-import type * as tsAst from "typescript/ast";
 import {
   detectCustomElementRegistrations,
   type ClassFragment,
@@ -49,14 +48,14 @@ function decoratorsOf(api: TypeScriptApi, node: Node): readonly Node[] | undefin
 }
 
 /** `declare class` declarations describe types from elsewhere and are not components. */
-function isAmbient(api: TypeScriptApi, node: tsAst.ClassDeclaration): boolean {
+function isAmbient(api: TypeScriptApi, node: Node): boolean {
   return (node.modifiers ?? []).some((modifier: Node) => modifier.kind === api.SyntaxKind.DeclareKeyword);
 }
 
 /** Tags from `ClassName.define({ name: "tag" })` (FAST), keyed by class name. */
-function fastDefinitions(api: TypeScriptApi, sourceFile: tsAst.SourceFile): Map<string, string> {
+function fastDefinitions(api: TypeScriptApi, sourceFile: FileContext["sourceFile"]): Map<string, string> {
   const tags = new Map<string, string>();
-  sourceFile.forEachChild(function visit(node: tsAst.Node) {
+  sourceFile.forEachChild(function visit(node: Node) {
     if (api.isExpressionStatement(node) && api.isCallExpression(node.expression)) {
       const call = node.expression;
       const callee = call.expression;
