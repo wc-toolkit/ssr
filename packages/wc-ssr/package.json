@@ -19,6 +19,10 @@
       "types": "./dist/middleware.d.ts",
       "default": "./dist/middleware.js"
     },
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "default": "./dist/build.js"
+    },
     "./wasm": "./dist/wc_ssr_wasm.wasm"
   },
   "scripts": {

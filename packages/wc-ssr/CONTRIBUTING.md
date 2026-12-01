@@ -7,6 +7,7 @@ This package is the host side of the renderer: the loader that instantiates the 
 - `src/index.ts`: `createSsr`, the `Ssr` and `ProfiledSsr` types, `SsrError`.
 - `crates/wc-ssr-wasm/src/limits.rs` (Rust side of the `limits` option): the time and memory limits, enforced by QuickJS. The defaults are set in `src/index.ts`.
 - `src/wasi.ts`: the WASI imports the module needs. The host provides its own, so it has no dependencies.
+- `src/build.ts`: `buildArtifact`, the Node build helper for artifacts. Exported as `./build`, and it's Node only because it reads and writes files.
 - `compileComponents` and the `artifact` option are in `src/index.ts`. The artifact format (a header with the wasm build fingerprint, then bytecode) is in `crates/wc-ssr-wasm/src/engine.rs`.
 - `src/middleware.ts`: `renderResponse`, `createRequestHandler`, `astroMiddleware`, `sveltekitHandle`. Exported as `./middleware`.
 - `src/hydration.ts`: `clearServerShadowRootsScript`.

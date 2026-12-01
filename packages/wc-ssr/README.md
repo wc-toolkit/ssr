@@ -65,17 +65,23 @@ Limits don't cover the wasm module's own memory growth, or a loop inside the hos
 
 ## Precompiled components
 
-The first render in a process compiles the component bundle. To skip that, compile it once, at build time, and pass the result as `artifact`:
+The first render in a process compiles the component bundle. To skip that, compile it once, at build time, and load the artifact at startup instead of the source.
+
+On Node, `buildArtifact` from `@wc-toolkit/wc-ssr/build` does the build step. Run it after your bundler writes the components file:
 
 ```js
-import { compileComponents, createSsr } from "@wc-toolkit/wc-ssr";
+// build script
+import { buildArtifact } from "@wc-toolkit/wc-ssr/build";
+await buildArtifact({ input: "dist/components.js", output: "dist/components.wcssr" });
 
-// At build time: write the artifact to disk.
-const artifact = await compileComponents({ components: componentBundleJs });
-
-// At startup: load it instead of the source.
+// server startup
+import { readFile } from "node:fs/promises";
+import { createSsr } from "@wc-toolkit/wc-ssr";
+const artifact = await readFile("dist/components.wcssr");
 const ssr = await createSsr({ artifact, manifest: manifestJson });
 ```
+
+On other runtimes, call `compileComponents({ wasm, components })` at build time and store the bytes yourself. It returns a `Uint8Array`.
 
 - Pass `components` or `artifact`, not both.
 - An artifact holds bytecode for one `@wc-toolkit/wc-ssr` build. Loading one from another build throws `SsrError`. After an upgrade, rebuild the artifact.
