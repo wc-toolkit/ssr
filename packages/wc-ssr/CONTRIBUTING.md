@@ -5,6 +5,7 @@ This package is the host side of the renderer: the loader that instantiates the 
 ## Layout
 
 - `src/index.ts`: `createSsr`, the `Ssr` and `ProfiledSsr` types, `SsrError`.
+- `crates/wc-ssr-wasm/src/limits.rs` (Rust side of the `limits` option): the time and memory limits, enforced by QuickJS. The defaults are set in `src/index.ts`.
 - `src/wasi.ts`: the WASI imports the module needs. The host provides its own, so it has no dependencies.
 - `src/middleware.ts`: `renderResponse`, `createRequestHandler`, `astroMiddleware`, `sveltekitHandle`. Exported as `./middleware`.
 - `src/hydration.ts`: `clearServerShadowRootsScript`.

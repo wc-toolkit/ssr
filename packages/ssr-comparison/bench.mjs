@@ -40,6 +40,11 @@ const results = [];
 // FAST's own SSR runs in its own process: its DOM shim conflicts with Lit's.
 results.push(...JSON.parse(execFileSync(process.execPath, [here("fast-native.mjs")], { encoding: "utf8" })));
 
+// Stencil's hydrate app and FAST Build each run in their own process. Stencil needs
+// `pnpm build:examples` first (it writes examples/stencil/hydrate).
+results.push(...JSON.parse(execFileSync(process.execPath, [here("stencil-native.mjs")], { encoding: "utf8" })));
+results.push(...JSON.parse(execFileSync(process.execPath, [here("fast-build.mjs")], { encoding: "utf8" })));
+
 // wc-ssr renders the same components.
 const wasm = readFileSync(new URL("packages/wc-ssr/dist/wc_ssr_wasm.wasm", root));
 const LIT_ONE = '<lit-counter start="3"></lit-counter>';
@@ -89,11 +94,15 @@ const lines = [
   "",
   `- wc-ssr: \`${fidelity["wc-ssr"]}\``,
   `- FAST SSR: \`${fidelity["FAST SSR"]}\``,
+  "- FAST Build: not applicable. It renders declarative templates, which have no component class, so there is no `connectedCallback` to run.",
+  "- Stencil: not measured. Its fixture has no imperative DOM work.",
   "",
   "## Notes",
   "",
-  "- **Lit SSR** and **FAST SSR** render with framework-specific code. Lit's output carries `lit-part` markers that its client hydration uses. FAST's output comes from the template alone.",
-  "- **FAST SSR is deprecated** upstream and points to `@microsoft/fast-build` and `@microsoft/webui`. It needs `@microsoft/fast-element` 2.x, so this comparison uses FAST 2 on both sides.",
+  "- **Lit SSR**, **FAST SSR**, **Stencil**, and **FAST Build** render with framework-specific code. Lit's output carries `lit-part` markers that its client hydration uses. FAST's output comes from the template alone. Stencil's output carries `s-id`, `c-id`, and `<!--t…-->` markers for its own hydration.",
+  "- **FAST SSR is deprecated** upstream and points to `@microsoft/fast-build` and `@microsoft/webui`. It needs `@microsoft/fast-element` 2.x, so this comparison uses FAST 2 on both sides. The FAST Build row is the successor's own renderer.",
+  "- **Stencil** renders through its hydrate app (`dist-hydrate-script`). Each render creates a DOM window, so the call is async.",
+  "- **FAST Build** renders compiled declarative templates through a Rust native addon. It has no component class, so its row is a floor for template-only rendering, not a like-for-like component benchmark.",
   "- **wc-ssr** runs each component's own client code in a DOM, so imperative changes reach the output. It adds no framework-specific markers, so hydration uses the replace or keep modes in the main README.",
   "- Renders are serial, in one process per renderer. The native renderers run in plain JavaScript. wc-ssr runs inside a wasm QuickJS runtime and creates a fresh one per render.",
   "",

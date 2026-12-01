@@ -1,3 +1,4 @@
+use crate::limits::Limits;
 use serde::{Deserialize, Serialize};
 use std::mem::ManuallyDrop;
 
@@ -10,6 +11,8 @@ struct RenderRequest {
     state_json: String,
     #[serde(default)]
     profile: bool,
+    #[serde(default)]
+    limits: Limits,
 }
 
 #[derive(Serialize)]
@@ -53,6 +56,7 @@ pub unsafe extern "C" fn wc_render(ptr: *const u8, len: usize) -> u64 {
             &request.manifest_json,
             &request.component_bundle_js,
             &request.state_json,
+            request.limits,
         ) {
             Ok((html, profile)) => RenderResponse { ok: true, html: Some(html), error: None, profile: Some(profile) },
             Err(error) => RenderResponse { ok: false, html: None, error: Some(error), profile: None },
@@ -62,6 +66,7 @@ pub unsafe extern "C" fn wc_render(ptr: *const u8, len: usize) -> u64 {
             &request.manifest_json,
             &request.component_bundle_js,
             &request.state_json,
+            request.limits,
         ) {
             Ok(html) => RenderResponse { ok: true, html: Some(html), error: None, profile: None },
             Err(error) => RenderResponse { ok: false, html: None, error: Some(error), profile: None },

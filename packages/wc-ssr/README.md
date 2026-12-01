@@ -43,6 +43,25 @@ const html = ssr.render(pageHtml);
 
 Errors from the renderer are thrown as `SsrError`.
 
+### Resource limits
+
+Each render has a time limit and a memory limit, so a component that loops forever or allocates without bound fails the render instead of blocking the server:
+
+```js
+const ssr = await createSsr({
+  components: componentBundleJs,
+  limits: { timeoutMs: 5000, memoryBytes: 64 * 1024 * 1024 }, // these are the defaults
+});
+```
+
+- `timeoutMs`: the longest one render may run, in milliseconds. Default `5000`. The limit also covers loading the component bundle.
+- `memoryBytes`: the most memory one render may allocate, in bytes. Default 64 MiB. The benchmark pages use about 4 to 8 MiB.
+- Set either to `false` to turn that limit off.
+
+A render that hits a limit throws `SsrError` with a message such as `render exceeded the time limit of 5000 ms`. The next render starts with a fresh runtime, so it isn't affected.
+
+Limits don't cover the wasm module's own memory growth, or a loop inside the host. Stack overflow is caught separately and reported as `Maximum call stack size exceeded`.
+
 ## Wasm path
 
 Node loads `wc_ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
@@ -156,5 +175,6 @@ Nesting depth is limited to 15.
 - `@consume` context is not supported.
 - Some framework behavior differs from browsers. The repository [README](../../README.md) lists the full-tier differences.
 - `Intl` is limited to `NumberFormat`. Date and time formatting is not available yet.
+- A render stops at the [time and memory limits](#resource-limits), which are on by default.
 
 See the repository [README](../../README.md) for the full engine description and the [benchmarks](../../BENCHMARKS.md).

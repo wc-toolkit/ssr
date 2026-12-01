@@ -24,6 +24,6 @@ It renders each fixture in a fresh process, one renderer at a time, and prints c
 
 ## Reading the results
 
-- Lit and FAST SSR run with their own framework code, so they are faster. Their output also carries framework markers for their own hydration.
+- Lit SSR, FAST SSR, Stencil, and FAST Build run with their own framework code, so they are faster. Their output also carries framework markers for their own hydration.
 - wc-ssr runs each component's client code in a DOM, so it supports imperative DOM changes that the framework renderers can fail on. It emits no framework markers.
 - The numbers depend on the machine and on the wasm build. Compare relative results within one run, and regenerate `COMPARISON.md` on the same machine.

@@ -19,7 +19,19 @@ export interface SsrOptions {
   components: string;
   /** Props keyed by tag name, applied to every instance of that element. */
   state?: Record<string, unknown>;
+  /** Limits for each render. Defaults apply when omitted. */
+  limits?: RenderLimits;
 }
+
+export interface RenderLimits {
+  /** Longest one render may run, in milliseconds. `false` disables the limit. Default 5000. */
+  timeoutMs?: number | false;
+  /** Most memory one render may allocate, in bytes. `false` disables the limit. Default 64 MiB. */
+  memoryBytes?: number | false;
+}
+
+const DEFAULT_TIMEOUT_MS = 5000;
+const DEFAULT_MEMORY_BYTES = 64 * 1024 * 1024;
 
 export interface RenderOptions {
   /** Overrides the default state for this render. */
@@ -85,12 +97,17 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
         ? options.manifest
         : JSON.stringify(options.manifest);
   const defaultStateJson = JSON.stringify(options.state ?? {});
+  const limits = {
+    timeoutMs: limitValue(options.limits?.timeoutMs, DEFAULT_TIMEOUT_MS),
+    memoryBytes: limitValue(options.limits?.memoryBytes, DEFAULT_MEMORY_BYTES),
+  };
 
   const request = (rawHtml: string, renderOptions: RenderOptions | undefined) => ({
     rawHtml,
     manifestJson,
     componentBundleJs: options.components,
     stateJson: renderOptions?.state ? JSON.stringify(renderOptions.state) : defaultStateJson,
+    limits,
   });
 
   return {
@@ -105,6 +122,11 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
       };
     },
   };
+}
+
+function limitValue(value: number | false | undefined, fallback: number): number | null {
+  if (value === false) return null;
+  return value ?? fallback;
 }
 
 const compiled = new WeakMap<object, Promise<WebAssembly.Module>>();

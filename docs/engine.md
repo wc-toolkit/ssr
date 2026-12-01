@@ -16,6 +16,7 @@ Details for contributors and anyone debugging render output. For usage, see the 
 - `needsLightDomChildren`: the light DOM children of each host are captured before rendering and passed to the component as `this.innerHTML`. `lol_html` cannot return raw inner HTML, so `light_dom.rs` rebuilds it from the token stream. The output is the same as the DOM serialization for well-formed markup. The page output still contains the light DOM as written.
 - `state` is keyed by tag name: `{ "my-card": { "items": ["a"] } }` sets `items` on every `<my-card>`.
 - Nesting depth is limited to 15.
+- Each render has a time limit (5 s by default) and a memory limit (64 MiB). QuickJS's interrupt handler and memory limit enforce them. A render that hits one fails with an `SsrError`. The benchmark pages use about 4 to 8 MiB. See the README's resource limits.
 - Tiers are chosen per document. A document with any full-tier component (or any component with `needsAncestorStack`) runs every component on the full tier. A self-rendering component on the full tier overflows the JS stack before the depth limit applies.
 
 ## Full tier: linkedom gaps and workarounds

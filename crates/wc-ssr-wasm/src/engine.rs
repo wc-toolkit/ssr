@@ -1,3 +1,4 @@
+use crate::limits::Budget;
 use crate::profile::Profiler;
 use crate::rewrite::Ancestor;
 use rquickjs::module::{Declared, WriteOptions};
@@ -49,8 +50,14 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(component_bundle_js: &str, full_tier: bool, profiler: Profiler) -> Result<Self, String> {
+    pub fn new(component_bundle_js: &str, full_tier: bool, profiler: Profiler, budget: &Budget) -> Result<Self, String> {
         let runtime = profiler.time("engine.runtime_create", || Runtime::new().map_err(|err| err.to_string()))?;
+        if let Some(bytes) = budget.memory_bytes() {
+            runtime.set_memory_limit(bytes);
+        }
+        if let Some(check) = budget.interrupt_check() {
+            runtime.set_interrupt_handler(Some(Box::new(check)));
+        }
         let context = profiler.time("engine.context_create", || Context::full(&runtime).map_err(|err| err.to_string()))?;
         let shim = if full_tier { FULL_SHIM } else { MINIMAL_SHIM };
         let key = (full_tier, hash(component_bundle_js));

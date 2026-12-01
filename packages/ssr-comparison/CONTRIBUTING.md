@@ -1,12 +1,14 @@
 # Contributing to @wc-toolkit/wc-ssr-comparison
 
-This package measures wc-ssr against Lit SSR and FAST SSR. Read the [package README](README.md) for what it measures and how to read the output.
+This package measures wc-ssr against Lit SSR, FAST SSR, Stencil's hydrate app, and FAST Build. Read the [package README](README.md) for what it measures and how to read the output.
 
 ## Layout
 
 - `bench.mjs`: the entry point. Bundles each fixture, renders it with each renderer, and writes the results.
 - `measure.mjs`: timing helpers (cold start, warm median, p95, throughput).
 - `fast-native.mjs`, `fast-imperative.mjs`: the FAST SSR renderers and their fixtures.
+- `stencil-native.mjs`: Stencil's hydrate app, from `examples/stencil/hydrate` (run `pnpm build:examples` first).
+- `fast-build.mjs`: FAST Build, which compiles declarative templates and renders them with its native addon.
 - `fixtures/`: `lit-counter.js`, `fast-counter.js`, `imperative.js`. These are the components every renderer renders.
 - `COMPARISON.md`: the latest results and notes. Generated from a bench run. Edit the notes by hand, and update the numbers from a new run.
 

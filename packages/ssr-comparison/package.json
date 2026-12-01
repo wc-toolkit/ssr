@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@lit-labs/ssr": "^4.1.0",
+    "@microsoft/fast-build": "0.23.1",
     "@microsoft/fast-element": "^2.10.3",
     "@microsoft/fast-ssr": "1.0.0-beta.40",
     "@wc-toolkit/wc-ssr": "workspace:*",

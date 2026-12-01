@@ -8,6 +8,7 @@ examples/lwc/dist/
 examples/stencil/dist/
 examples/stencil/dist-tsc/
 examples/stencil/dist-bundle/
+examples/stencil/hydrate/
 examples/stencil/.stencil/
 tmp/
 examples/astro-app/dist/

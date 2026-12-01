@@ -26,3 +26,11 @@ overrides:
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
+minimumReleaseAgeExclude:
+  - "@microsoft/fast-build-darwin-arm64@0.23.1"
+  - "@microsoft/fast-build-darwin-x64@0.23.1"
+  - "@microsoft/fast-build-linux-arm64@0.23.1"
+  - "@microsoft/fast-build-linux-x64@0.23.1"
+  - "@microsoft/fast-build-win32-arm64@0.23.1"
+  - "@microsoft/fast-build-win32-x64@0.23.1"
+  - "@microsoft/fast-build@0.23.1"

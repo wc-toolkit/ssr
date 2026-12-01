@@ -668,6 +668,9 @@ importers:
       '@lit-labs/ssr':
         specifier: ^4.1.0
         version: 4.1.0(@types/node@22.20.7)
+      '@microsoft/fast-build':
+        specifier: 0.23.1
+        version: 0.23.1
       '@microsoft/fast-element':
         specifier: ^2.10.3
         version: 2.10.5
@@ -2401,6 +2404,49 @@ packages:
   '@mapbox/node-pre-gyp@2.0.3':
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
     engines: {node: '>=18'}
+    hasBin: true
+
+  '@microsoft/fast-build-darwin-arm64@0.23.1':
+    resolution: {integrity: sha512-J/gONqgJjcBop251cOerxl9T0VqaRBb1AVg0rNelg+bMjBefLyo5rMztJwbES4WvIN0dDKx05efv27oNH0fqBQ==}
+    engines: {node: '>=22.18.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@microsoft/fast-build-darwin-x64@0.23.1':
+    resolution: {integrity: sha512-fAEBRtCzKhmb/emJyoVApfvKb3EOHXJ9QkZGPcNalD6j+ylg5QliE6lqKjBZ5uB0BMK/cG9ZLD6irxX+kRWj9Q==}
+    engines: {node: '>=22.18.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@microsoft/fast-build-linux-arm64@0.23.1':
+    resolution: {integrity: sha512-s3mvjS5seuY8TLi1bsM4e8VvRirTV/BuS0nqtd0M4QqIc9nl85tLrJHQjYO9k9fANVECUBaJ8hI5rQeVRPyCYQ==}
+    engines: {node: '>=22.18.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@microsoft/fast-build-linux-x64@0.23.1':
+    resolution: {integrity: sha512-QdA7ejVezv7ldDNqhoAeLQ0TN+8nrLQ3u7JCvojHhV7JI8qZUoqwxZkCbWnfSUjrgYsYXbJ+rr8HBM8E/7a1vw==}
+    engines: {node: '>=22.18.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@microsoft/fast-build-win32-arm64@0.23.1':
+    resolution: {integrity: sha512-J6tJpk+tJVKYfiaHCIOMWBrv/c718Z3+ZxxdIahqoW1E4EZvwPnwp7Ju0c9/0+mAIJPh5yNZdJ77Qf3BxtGr7w==}
+    engines: {node: '>=22.18.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@microsoft/fast-build-win32-x64@0.23.1':
+    resolution: {integrity: sha512-jVOvsgDoF+bY3g4ouY+0b/kl8vQ4ce5KyTqqNnuvPP7uLU6zGlqR1JYCcM/VQeBtauSszGu0LlJNR60YBynTDw==}
+    engines: {node: '>=22.18.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@microsoft/fast-build@0.23.1':
+    resolution: {integrity: sha512-ghIB2dBnolAO9O0XshtKin2D/F07y1/BfC49cXG3YPQQRFa5Q4BnIJXjpwZo0PmhOQ0QZlsFvMvyUmV/rTC69Q==}
+    engines: {node: '>=22.18.0'}
     hasBin: true
 
   '@microsoft/fast-element@2.10.5':
@@ -11412,6 +11458,33 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - supports-color
+
+  '@microsoft/fast-build-darwin-arm64@0.23.1':
+    optional: true
+
+  '@microsoft/fast-build-darwin-x64@0.23.1':
+    optional: true
+
+  '@microsoft/fast-build-linux-arm64@0.23.1':
+    optional: true
+
+  '@microsoft/fast-build-linux-x64@0.23.1':
+    optional: true
+
+  '@microsoft/fast-build-win32-arm64@0.23.1':
+    optional: true
+
+  '@microsoft/fast-build-win32-x64@0.23.1':
+    optional: true
+
+  '@microsoft/fast-build@0.23.1':
+    optionalDependencies:
+      '@microsoft/fast-build-darwin-arm64': 0.23.1
+      '@microsoft/fast-build-darwin-x64': 0.23.1
+      '@microsoft/fast-build-linux-arm64': 0.23.1
+      '@microsoft/fast-build-linux-x64': 0.23.1
+      '@microsoft/fast-build-win32-arm64': 0.23.1
+      '@microsoft/fast-build-win32-x64': 0.23.1
 
   '@microsoft/fast-element@2.10.5': {}
 

@@ -8,6 +8,10 @@ export const config: Config = {
       dir: "dist",
       customElementsExportBehavior: "single-export-module",
     },
+    {
+      type: "dist-hydrate-script",
+      dir: "hydrate",
+    },
   ],
   testing: {},
 };
