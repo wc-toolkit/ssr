@@ -10,6 +10,7 @@ The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is
 - `src/custom-elements.ts`: lifecycle capture at `customElements.define`, `importNode` attribute reporting, and the renderer-teardown guard.
 - `src/template-markup.ts`: rewrites Lit's `<?lit$…$>` markers into comments, and provides `adoptNode`.
 - `src/tree-walker.ts`: a `TreeWalker` that honors `currentNode` assignments (Lit reuses one walker).
+- `src/timers.ts`: `setTimeout`, `clearTimeout`, `setInterval`, `clearInterval`. They accept calls and never fire. Imported by both tiers.
 - `src/console.ts`: `console` that collects messages in memory.
 
 Build with `pnpm -C packages/wc-ssr build:shim` (`vp pack`, configured in `vite.config.ts`). It writes `dist/shim.js` and `dist/full.js` as IIFE bundles. Then run `pnpm build:wasm`, because the built shim is embedded in the module.

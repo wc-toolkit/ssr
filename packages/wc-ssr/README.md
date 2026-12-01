@@ -172,7 +172,7 @@ Nesting depth is limited to 15.
 ## Limits
 
 - Listeners never fire. Microtasks run, but timers, `fetch`, and network work can't complete during a render. Fetch the data first and pass it in `state`. See [docs/engine.md](../../docs/engine.md#server-lifecycle-and-async-work) for the full table.
-- `setTimeout` is not defined on the minimal tier, so a component that calls it fails the render. The full tier defines it, but the callback never runs.
+- `setTimeout` and `setInterval` accept calls but never fire, on both tiers.
 - `@consume` context is not supported.
 - Some framework behavior differs from browsers. The repository [README](../../README.md) lists the full-tier differences.
 - `Intl` is limited to `NumberFormat`. Date and time formatting is not available yet.

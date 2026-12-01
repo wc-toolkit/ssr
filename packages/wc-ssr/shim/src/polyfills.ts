@@ -1,3 +1,4 @@
+import "./timers";
 const globals = globalThis as unknown as Record<string, unknown>;
 
 if (globals.Intl === undefined) {
@@ -25,21 +26,6 @@ if (globals.crypto === undefined) {
       return array;
     },
   };
-}
-
-// The server render takes its snapshot once synchronous work and microtasks have drained.
-// Timer callbacks never run inside that snapshot, so the timer functions accept calls and
-// return ids without firing. Components that schedule work this way still render; the work
-// is simply not part of the server output.
-if (globals.setTimeout === undefined) {
-  let nextTimerId = 1;
-  globals.setTimeout = (_callback: unknown, _delay?: number): number => nextTimerId++;
-  globals.clearTimeout = (_id?: number): void => {};
-}
-if (globals.setInterval === undefined) {
-  let nextIntervalId = 1;
-  globals.setInterval = (_callback: unknown, _delay?: number): number => nextIntervalId++;
-  globals.clearInterval = (_id?: number): void => {};
 }
 
 // Used to cancel listeners and in-flight requests in the browser. A server render starts

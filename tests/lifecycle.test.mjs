@@ -80,9 +80,9 @@ test("full tier: a setTimeout callback never runs, so the output keeps the conte
   assert.equal(renderBody(ssr, "<life-timeout></life-timeout>"), "<life-timeout><p>before</p></life-timeout>");
 });
 
-test("minimal tier: setTimeout is not defined, so a component that calls it fails the render (known gap)", async () => {
+test("minimal tier: setTimeout is defined and never fires, as on the full tier", async () => {
   const ssr = await createSsr({ wasm, manifest: manifestFor(["life-timeout"], "minimal"), components });
-  assert.throws(() => ssr.render("<life-timeout></life-timeout>"), /setTimeout is not defined/);
+  assert.equal(renderBody(ssr, "<life-timeout></life-timeout>"), "<life-timeout><p>before</p></life-timeout>");
 });
 
 test("requestAnimationFrame and MutationObserver exist on the full tier only (known gap on minimal)", async () => {

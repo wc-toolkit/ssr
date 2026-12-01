@@ -29,12 +29,12 @@ What a component can rely on during a render. Each row is pinned by `tests/lifec
 | `attributeChangedCallback` (observed attributes) | Before `connectedCallback` | Before `connectedCallback` (FAST components: after, see above) |
 | `disconnectedCallback` | Never runs | Never runs |
 | Microtasks (`Promise.then`, `queueMicrotask`) | Run before the render returns | Run before the render returns |
-| `setTimeout` | Not defined. Calling it fails the render. Known gap. | Defined, but the callback never runs |
+| `setTimeout` | Defined, but the callback never runs | Defined, but the callback never runs |
 | `fetch` | Not defined | Not defined |
 | `requestAnimationFrame`, `MutationObserver` | Not defined | Defined (microtask-based rAF) |
 | `addEventListener` | Accepted, listeners never fire | Accepted, listeners never fire |
 
-So a component can do synchronous work and microtask work during a render. It can't wait on the network or on a timer. Fetch data before the render and pass it in `state`. The `setTimeout` gap on the minimal tier is open: making it match the full tier needs a decision on whether the minimal shim should stub it.
+So a component can do synchronous work and microtask work during a render. It can't wait on the network or on a timer. Fetch data before the render and pass it in `state`.
 
 ## Full tier: linkedom gaps and workarounds
 
