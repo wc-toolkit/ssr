@@ -19,6 +19,23 @@ Details for contributors and anyone debugging render output. For usage, see the 
 - Each render has a time limit (5 s by default) and a memory limit (64 MiB). QuickJS's interrupt handler and memory limit enforce them. A render that hits one fails with an `SsrError`. The benchmark pages use about 4 to 8 MiB. See the README's resource limits.
 - Tiers are chosen per document. A document with any full-tier component (or any component with `needsAncestorStack`) runs every component on the full tier. A self-rendering component on the full tier overflows the JS stack before the depth limit applies.
 
+## Server lifecycle and async work
+
+What a component can rely on during a render. Each row is pinned by `tests/lifecycle.test.mjs`.
+
+| Feature | Minimal tier | Full tier |
+| --- | --- | --- |
+| Constructor, `connectedCallback` | Runs | Runs |
+| `attributeChangedCallback` (observed attributes) | Before `connectedCallback` | Before `connectedCallback` (FAST components: after, see above) |
+| `disconnectedCallback` | Never runs | Never runs |
+| Microtasks (`Promise.then`, `queueMicrotask`) | Run before the render returns | Run before the render returns |
+| `setTimeout` | Not defined. Calling it fails the render. Known gap. | Defined, but the callback never runs |
+| `fetch` | Not defined | Not defined |
+| `requestAnimationFrame`, `MutationObserver` | Not defined | Defined (microtask-based rAF) |
+| `addEventListener` | Accepted, listeners never fire | Accepted, listeners never fire |
+
+So a component can do synchronous work and microtask work during a render. It can't wait on the network or on a timer. Fetch data before the render and pass it in `state`. The `setTimeout` gap on the minimal tier is open: making it match the full tier needs a decision on whether the minimal shim should stub it.
+
 ## Full tier: linkedom gaps and workarounds
 
 `linkedom` is a good base, but Lit needed four fixes in `packages/wc-ssr/shim/src/`:
@@ -34,7 +51,7 @@ FAST needed three more, all generic DOM gaps rather than FAST-specific code:
 6. `document.adoptNode` is missing. `template-markup.ts` provides an identity version.
 7. The engine drains pending jobs after loading the component bundle, not only after each render. FAST registers elements in a microtask, so without this the element isn't defined when rendering starts.
 
-One known difference: FAST ignores attribute changes made before an element is connected, so on the full tier `attributeChangedCallback` runs after `connectedCallback`. Browsers run it first. Attributes are still present before `connectedCallback`, so vanilla components that read them there work as expected.
+One known difference: FAST ignores attribute changes made before an element is connected, so for FAST components on the full tier `attributeChangedCallback` runs after `connectedCallback`. Browsers run it first. For vanilla components, both tiers run it before `connectedCallback` for observed attributes, as browsers do (`tests/lifecycle.test.mjs`).
 
 Stencil needed these, also generic:
 
@@ -45,7 +62,7 @@ Stencil needed these, also generic:
 12. Lifecycle callbacks are captured when `customElements.define` runs and bound to each element as own properties (`custom-elements.ts`), as browsers do. linkedom looked them up on the element at call time, and LWC swaps the element's prototype during construction, so the callbacks were lost. This is the one fix that is about the custom element protocol rather than a single DOM API.
 13. QuickJS has no `process`. The full shim provides `process.env.NODE_ENV = "production"`, which LWC's dev build reads at load.
 
-Known difference, expanded: on the full tier `attributeChangedCallback` runs after `connectedCallback` for every attribute, not only observed ones. linkedom reports no `observedAttributes` for Stencil components, so filtering by it would drop their attributes.
+Known difference, expanded: for FAST components on the full tier, `attributeChangedCallback` runs after `connectedCallback` for every attribute, not only observed ones. linkedom reports no `observedAttributes` for Stencil components, so filtering by it would drop their attributes.
 
 Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate on the client, so the tests match them by pattern instead of exact text.
 
