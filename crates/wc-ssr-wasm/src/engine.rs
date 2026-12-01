@@ -44,6 +44,8 @@ thread_local! {
     // Compiled bytecode for each component bundle, keyed by tier and bundle hash. Each render
     // still gets a fresh runtime, so no state carries over between renders.
     static BYTECODE: RefCell<HashMap<(bool, u64), Vec<u8>>> = RefCell::new(HashMap::new());
+    // The bundle bytecode from `load_artifact`, for `Bundle::Artifact` renders.
+    static ARTIFACT: RefCell<Option<Vec<u8>>> = RefCell::new(None);
     // Shim bytecode compiled from source, used only when none was embedded.
     static SHIM_FALLBACK: RefCell<[Option<Vec<u8>>; 2]> = RefCell::new([None, None]);
 }
@@ -51,6 +53,16 @@ thread_local! {
 const MAX_CACHED_BUNDLES: usize = 16;
 
 const SHIM_MODULE: &str = "wc-ssr-shim.js";
+const ARTIFACT_MAGIC: &[u8; 8] = b"WCSSRART";
+const ARTIFACT_VERSION: u32 = 1;
+const ARTIFACT_HEADER_LEN: usize = 8 + 4 + 8;
+
+/// A component bundle for one render: its source, or the artifact loaded into this instance.
+#[derive(Clone, Copy)]
+pub enum Bundle<'a> {
+    Source(&'a str),
+    Artifact,
+}
 const BUNDLE_MODULE: &str = "wc-ssr-components.js";
 
 pub struct Engine {
@@ -60,7 +72,7 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(component_bundle_js: &str, full_tier: bool, profiler: Profiler, budget: &Budget) -> Result<Self, String> {
+    pub fn new(bundle: Bundle, full_tier: bool, profiler: Profiler, budget: &Budget) -> Result<Self, String> {
         let runtime = profiler.time("engine.runtime_create", || Runtime::new().map_err(|err| err.to_string()))?;
         if let Some(bytes) = budget.memory_bytes() {
             runtime.set_memory_limit(bytes);
@@ -69,10 +81,14 @@ impl Engine {
             runtime.set_interrupt_handler(Some(Box::new(check)));
         }
         let context = profiler.time("engine.context_create", || Context::full(&runtime).map_err(|err| err.to_string()))?;
-        let key = (full_tier, hash(component_bundle_js));
         context.with(|ctx| {
             let shim_bytes = shim_bytecode(&ctx, full_tier, &profiler)?;
-            let bundle_bytes = bundle_bytecode(&ctx, key, component_bundle_js, &profiler)?;
+            let bundle_bytes = match bundle {
+                Bundle::Source(source) => bundle_bytecode(&ctx, (full_tier, hash(source)), source, &profiler)?,
+                Bundle::Artifact => ARTIFACT
+                    .with(|artifact| artifact.borrow().clone())
+                    .ok_or("no artifact is loaded")?,
+            };
             profiler.time("engine.load_shim", || load(&ctx, &shim_bytes, &profiler))
                 .map_err(|err| format!("shim failed to load: {err}"))?;
             profiler.time("engine.load_bundle", || load(&ctx, &bundle_bytes, &profiler))
@@ -184,6 +200,48 @@ fn bundle_bytecode(ctx: &Ctx, key: (bool, u64), source: &str, profiler: &Profile
         cache.insert(key, bytes.clone());
     });
     Ok(bytes)
+}
+
+/// Compiles a component bundle to an artifact: a header, then the bytecode. The header names the
+/// build that compiled it, so `load_artifact` can reject bytecode from a different wasm build.
+pub fn compile_artifact(source: &str) -> Result<Vec<u8>, String> {
+    let runtime = Runtime::new().map_err(|err| err.to_string())?;
+    let context = Context::full(&runtime).map_err(|err| err.to_string())?;
+    let bytecode = context.with(|ctx| compile(&ctx, BUNDLE_MODULE, source, WriteOptions::default()))?;
+    let mut artifact = Vec::with_capacity(ARTIFACT_HEADER_LEN + bytecode.len());
+    artifact.extend_from_slice(ARTIFACT_MAGIC);
+    artifact.extend_from_slice(&ARTIFACT_VERSION.to_le_bytes());
+    artifact.extend_from_slice(&build_fingerprint().to_le_bytes());
+    artifact.extend_from_slice(&bytecode);
+    Ok(artifact)
+}
+
+/// Checks an artifact's header, then keeps its bytecode for the renders that follow.
+pub fn load_artifact(artifact: &[u8]) -> Result<(), String> {
+    if artifact.len() < ARTIFACT_HEADER_LEN || &artifact[..8] != ARTIFACT_MAGIC {
+        return Err("not a wc-ssr artifact; build one with compileComponents".to_string());
+    }
+    let version = u32::from_le_bytes(artifact[8..12].try_into().expect("four bytes"));
+    if version != ARTIFACT_VERSION {
+        return Err(format!("artifact format version {version} is not supported; rebuild it with compileComponents"));
+    }
+    let fingerprint = u64::from_le_bytes(artifact[12..20].try_into().expect("eight bytes"));
+    if fingerprint != build_fingerprint() {
+        return Err("artifact was built by a different wc-ssr build; rebuild it with compileComponents".to_string());
+    }
+    ARTIFACT.with(|slot| *slot.borrow_mut() = Some(artifact[ARTIFACT_HEADER_LEN..].to_vec()));
+    Ok(())
+}
+
+/// Identifies this wasm build by its embedded shim bytecode, which changes whenever the engine or
+/// the shim changes. FNV-1a, so the value doesn't depend on the Rust version.
+fn build_fingerprint() -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in SHIM_BYTECODE.iter().flat_map(|bytes| bytes.iter()).chain(ARTIFACT_VERSION.to_le_bytes().iter()) {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
 }
 
 /// Compiles one tier's shim to bytecode, for embedding at build time.

@@ -6,7 +6,7 @@ mod manifest;
 mod profile;
 mod rewrite;
 
-use engine::Engine;
+use engine::{Bundle, Engine};
 use limits::{Budget, Limits};
 use profile::Profiler;
 use rewrite::{rewrite_pass, Renderer};
@@ -16,11 +16,11 @@ use std::collections::HashMap;
 pub fn render_html(
     raw_html: &str,
     manifest_json: &str,
-    component_bundle_js: &str,
+    bundle: Bundle,
     state_json: &str,
     limits: Limits,
 ) -> Result<String, String> {
-    render_with_profiler(raw_html, manifest_json, component_bundle_js, state_json, limits, Profiler::new(false))
+    render_with_profiler(raw_html, manifest_json, bundle, state_json, limits, Profiler::new(false))
         .map(|(html, _)| html)
 }
 
@@ -28,18 +28,18 @@ pub fn render_html(
 pub fn render_html_profiled(
     raw_html: &str,
     manifest_json: &str,
-    component_bundle_js: &str,
+    bundle: Bundle,
     state_json: &str,
     limits: Limits,
 ) -> Result<(String, Value), String> {
-    render_with_profiler(raw_html, manifest_json, component_bundle_js, state_json, limits, Profiler::new(true))
+    render_with_profiler(raw_html, manifest_json, bundle, state_json, limits, Profiler::new(true))
         .map(|(html, profiler)| (html, profiler.into_json()))
 }
 
 fn render_with_profiler(
     raw_html: &str,
     manifest_json: &str,
-    component_bundle_js: &str,
+    bundle: Bundle,
     state_json: &str,
     limits: Limits,
     profiler: Profiler,
@@ -63,7 +63,7 @@ fn render_with_profiler(
     let full_tier = rendered().any(|m| {
         m.dom_complexity == manifest::DomComplexity::Full || m.needs_ancestor_stack
     });
-    let engine = Engine::new(component_bundle_js, full_tier, profiler, &budget).map_err(|err| budget.explain(err))?;
+    let engine = Engine::new(bundle, full_tier, profiler, &budget).map_err(|err| budget.explain(err))?;
     if !has_manifest {
         for tag in engine.defined_tags().map_err(|err| budget.explain(err))? {
             metadata.insert(tag, manifest::SsrMetadata::default());

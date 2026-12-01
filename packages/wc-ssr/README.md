@@ -36,7 +36,8 @@ const html = ssr.render(pageHtml);
 
 | Option       | Type                                                          | Notes                                                                                                                                                                                                               |
 | ------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components` | `string`                                                      | The bundled component JavaScript. Required.                                                                                                                                                                         |
+| `components` | `string`                                                      | The bundled component JavaScript. Required unless `artifact` is given.                                                                                                                                             |
+| `artifact`   | `Uint8Array`                                                  | A bundle from `compileComponents`. Skips compiling the source on the first render. See [Precompiled components](#precompiled-components).                                                                          |
 | `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered.                                                                                   |
 | `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                                                                                                                 |
 | `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
@@ -61,6 +62,25 @@ const ssr = await createSsr({
 A render that hits a limit throws `SsrError` with a message such as `render exceeded the time limit of 5000 ms`. The next render starts with a fresh runtime, so it isn't affected.
 
 Limits don't cover the wasm module's own memory growth, or a loop inside the host. Stack overflow is caught separately and reported as `Maximum call stack size exceeded`.
+
+## Precompiled components
+
+The first render in a process compiles the component bundle. To skip that, compile it once, at build time, and pass the result as `artifact`:
+
+```js
+import { compileComponents, createSsr } from "@wc-toolkit/wc-ssr";
+
+// At build time: write the artifact to disk.
+const artifact = await compileComponents({ components: componentBundleJs });
+
+// At startup: load it instead of the source.
+const ssr = await createSsr({ artifact, manifest: manifestJson });
+```
+
+- Pass `components` or `artifact`, not both.
+- An artifact holds bytecode for one `@wc-toolkit/wc-ssr` build. Loading one from another build throws `SsrError`. After an upgrade, rebuild the artifact.
+- Treat an artifact as build output, like the wasm itself. QuickJS trusts bytecode it loads, so never accept an artifact from a request or a user.
+- A render still runs the bundle's code in a fresh runtime. The artifact only removes the compile step.
 
 ## Wasm path
 

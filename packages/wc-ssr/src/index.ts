@@ -15,8 +15,17 @@ export interface SsrOptions {
    * the elements it lists are rendered.
    */
   manifest?: object | string;
-  /** Bundled component JavaScript, which calls `customElements.define`. */
-  components: string;
+  /**
+   * Bundled component JavaScript, which calls `customElements.define`. Required unless
+   * `artifact` is given. Pass one or the other, not both.
+   */
+  components?: string;
+  /**
+   * A bundle from `compileComponents`. The renderer loads its bytecode and skips compiling the
+   * source. Use it when the components are built once, ahead of time. The artifact must come
+   * from the same `@wc-toolkit/wc-ssr` build as the wasm it is loaded into.
+   */
+  artifact?: Uint8Array;
   /** Props keyed by tag name, applied to every instance of that element. */
   state?: Record<string, unknown>;
   /** Limits for each render. Defaults apply when omitted. */
@@ -74,6 +83,8 @@ interface WasmExports {
   wc_alloc(len: number): number;
   wc_free(ptr: number, len: number): void;
   wc_render(ptr: number, len: number): bigint;
+  wc_compile_artifact(ptr: number, len: number): bigint;
+  wc_load_artifact(ptr: number, len: number): bigint;
 }
 
 interface RenderResponse {
@@ -89,7 +100,17 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
       "`wasm` is required on this runtime. In Node, import createSsr from '@wc-toolkit/wc-ssr' to load it automatically.",
     );
   }
+  if (options.components !== undefined && options.artifact !== undefined) {
+    throw new SsrError("Pass `components` or `artifact`, not both.");
+  }
+  if (options.components === undefined && options.artifact === undefined) {
+    throw new SsrError("`components` (the bundled component source) or `artifact` is required.");
+  }
   const exports = await instantiate(await options.wasm);
+  if (options.artifact !== undefined) {
+    const loaded = callEnvelope(exports, "wc_load_artifact", options.artifact);
+    if (!loaded.ok) throw new SsrError(loaded.message);
+  }
   const manifestJson =
     options.manifest === undefined
       ? ""
@@ -105,9 +126,10 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
   const request = (rawHtml: string, renderOptions: RenderOptions | undefined) => ({
     rawHtml,
     manifestJson,
-    componentBundleJs: options.components,
+    componentBundleJs: options.components ?? "",
     stateJson: renderOptions?.state ? JSON.stringify(renderOptions.state) : defaultStateJson,
     limits,
+    artifact: options.artifact !== undefined,
   });
 
   return {
@@ -122,6 +144,45 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
       };
     },
   };
+}
+
+/**
+ * Compiles component source to an artifact for `createSsr({ artifact })`. Runs in the wasm
+ * module, so it needs the same `wasm` option as `createSsr`. Compile errors throw `SsrError`.
+ */
+export async function compileComponents(options: { wasm: SsrOptions["wasm"]; components: string }): Promise<Uint8Array> {
+  if (options.wasm === undefined) {
+    throw new SsrError("`wasm` is required to compile components on this runtime.");
+  }
+  const exports = await instantiate(await options.wasm);
+  const compiled = callEnvelope(exports, "wc_compile_artifact", options.components);
+  if (!compiled.ok) throw new SsrError(compiled.message);
+  return compiled.bytes;
+}
+
+type EnvelopeExport = "wc_compile_artifact" | "wc_load_artifact";
+
+/** Calls a wasm function that returns a status byte then a payload, and frees the reply. */
+function callEnvelope(
+  exports: WasmExports,
+  name: EnvelopeExport,
+  input: Uint8Array | string,
+): { ok: true; bytes: Uint8Array; message: "" } | { ok: false; message: string } {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  const inputPtr = exports.wc_alloc(bytes.length);
+  new Uint8Array(exports.memory.buffer, inputPtr, bytes.length).set(bytes);
+  const packed = exports[name](inputPtr, bytes.length);
+  exports.wc_free(inputPtr, bytes.length);
+
+  const outputPtr = Number(packed >> 32n);
+  const outputLen = Number(packed & 0xffffffffn);
+  const reply = new Uint8Array(exports.memory.buffer, outputPtr, outputLen).slice();
+  exports.wc_free(outputPtr, outputLen);
+
+  const status = reply[0];
+  const payload = reply.subarray(1);
+  if (status === 0) return { ok: true, bytes: payload.slice(), message: "" };
+  return { ok: false, message: new TextDecoder().decode(payload) };
 }
 
 function limitValue(value: number | false | undefined, fallback: number): number | null {
