@@ -1,6 +1,6 @@
 target/
 node_modules/
-packages/wc-ssr/shim/dist/
+packages/ssr-shim/dist/
 packages/wc-ssr/dist/
 examples/lit/dist/
 examples/fast/dist/

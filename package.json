@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:shim": "pnpm -C packages/wc-ssr build:shim",
+    "build:shim": "pnpm -C packages/ssr-shim build",
     "build:wasm": "node scripts/build-wasm.mjs",
     "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs && pnpm build:elements",
     "test": "pnpm build && pnpm -C packages/wc-ssr typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-ssr-metadata test",

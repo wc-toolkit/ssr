@@ -18,7 +18,7 @@ wc-ssr runs the real component code in a sandbox that provides a browser-like en
 | Compilation target | WebAssembly, `wasm32-wasip1` | Makes the renderer portable: Node, Bun, Deno, Workers |
 | WASI shim | `packages/wc-ssr/src/wasi.ts` | The few OS calls the wasm needs: random bytes, a clock, stderr |
 | HTML rewriter | `lol_html` 3 (Rust, from Cloudflare) | Streams HTML, finds custom element tags, splices in output |
-| DOM shim | TypeScript (`packages/wc-ssr/shim`), linkedom for the full tier | Browser globals and DOM APIs for the components |
+| DOM shim | TypeScript (`packages/ssr-shim`), linkedom for the full tier | Browser globals and DOM APIs for the components |
 | Component bundles | esbuild (IIFE) | Your components, bundled so they can run in QuickJS |
 | Metadata | Custom Elements Manifest and `cem-ssr-metadata` | Per-component rendering hints (`x-ssr`) |
 | Packaging | pnpm monorepo, Vite+ (`vp pack`) | Builds the shim, host, and examples |
@@ -67,7 +67,7 @@ flowchart TB
 - `light_dom.rs` rebuilds light DOM children from the token stream when a component needs them.
 - `profile.rs` collects per-stage timings, used by `renderProfiled`.
 
-**The DOM shim** (`packages/wc-ssr/shim/src/`) is the browser that the components see. It's written in TypeScript, built with `vp pack`, and embedded into the wasm at compile time with `include_str!`. There are two versions:
+**The DOM shim** (`packages/ssr-shim/src/`) is the browser that the components see. It's written in TypeScript, built with `vp pack`, and embedded into the wasm at compile time with `include_str!`. There are two versions:
 
 - **Minimal** (`index.ts`): a small hand-written DOM with elements, attributes, shadow roots, and custom element lifecycle. It loads quickly: about 0.25 ms per render for one element.
 - **Full** (`full.ts`): built on linkedom, which provides a real DOM tree, plus fixes for Lit, FAST, Stencil, and LWC. The fixes are listed in [docs/engine.md](docs/engine.md). Examples include a `TreeWalker` that honors `currentNode` and a microtask-based `requestAnimationFrame`. The full shim costs about 13 ms per render, mostly loading the shim.
@@ -152,7 +152,7 @@ The wasm is built by `pnpm build:wasm` into `packages/wc-ssr/dist/`. That direct
 | How a render is orchestrated | `crates/wc-ssr-wasm/src/lib.rs` |
 | Per-element rendering rules | `crates/wc-ssr-wasm/src/rewrite.rs` and [docs/engine.md](docs/engine.md) |
 | QuickJS setup and the render call | `crates/wc-ssr-wasm/src/engine.rs` |
-| What the components see | `packages/wc-ssr/shim/src/index.ts` (minimal), `full.ts` (full) |
+| What the components see | `packages/ssr-shim/src/index.ts` (minimal), `full.ts` (full) |
 | How components are classified | `packages/cem-ssr-metadata/src/rules.ts` |
 | Measured performance | [BENCHMARKS.md](BENCHMARKS.md) and [docs/performance-results.md](docs/performance-results.md) |
 

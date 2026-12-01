@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const shim = (name) => readFileSync(new URL(`../../packages/wc-ssr/shim/dist/${name}`, import.meta.url), "utf8");
+const shim = (name) => readFileSync(new URL(`../../packages/ssr-shim/dist/${name}`, import.meta.url), "utf8");
 const bundles = {
   // Module-level state survives across renders (counts renders in the same heap).
   leaky: `let renders = 0;

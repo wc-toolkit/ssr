@@ -163,7 +163,7 @@ Shipped in `wc-ssr`:
 4. **Host API (`packages/wc-ssr/src/index.ts`).** `createSsr` returns `ProfiledSsr`, which extends `Ssr`
    and adds `renderProfiled`. See the next section.
 
-Shim change: `start` takes JSON text for attributes, props and context (`packages/wc-ssr/shim/src/index.ts` and
+Shim change: `start` takes JSON text for attributes, props and context (`packages/ssr-shim/src/index.ts` and
 `full.ts`). The shim is embedded in the wasm, so the change ships with it. `start` is internal and not public
 API.
 
