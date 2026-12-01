@@ -1,4 +1,4 @@
-# Contributing to @wc-toolkit/wc-ssr-shim
+# Contributing to @wc-toolkit/wc-ssr (shim)
 
 The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is bundled into IIFEs, embedded in the wasm module, and used during every server render. Read the [package README](README.md) for what it is for.
 
@@ -12,7 +12,7 @@ The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is
 - `src/tree-walker.ts`: a `TreeWalker` that honors `currentNode` assignments (Lit reuses one walker).
 - `src/console.ts`: `console` that collects messages in memory.
 
-Build with `pnpm -C packages/ssr-shim build` (`vp pack`, configured in `vite.config.ts`). It writes `dist/shim.js` and `dist/full.js` as IIFE bundles. Then run `pnpm build:wasm`, because the built shim is embedded in the module.
+Build with `pnpm -C packages/wc-ssr build:shim` (`vp pack`, configured in `vite.config.ts`). It writes `dist/shim.js` and `dist/full.js` as IIFE bundles. Then run `pnpm build:wasm`, because the built shim is embedded in the module.
 
 ## Rules
 
@@ -34,4 +34,4 @@ Run `pnpm test` before you open a change.
 
 ## Documentation
 
-Shim behavior that affects users (a new global, a changed difference from browsers) belongs in the repository [README](../../README.md) under the full-tier workarounds, and in `docs/` for pilot results.
+Shim behavior that affects users (a new global, a changed difference from browsers) belongs in the repository [README](../../../README.md) under the full-tier workarounds, and in `docs/` for pilot results.

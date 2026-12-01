@@ -8,8 +8,8 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
-const MINIMAL_SHIM: &str = include_str!("../../../packages/ssr-shim/dist/shim.js");
-const FULL_SHIM: &str = include_str!("../../../packages/ssr-shim/dist/full.js");
+const MINIMAL_SHIM: &str = include_str!("../../../packages/wc-ssr/shim/dist/shim.js");
+const FULL_SHIM: &str = include_str!("../../../packages/wc-ssr/shim/dist/full.js");
 
 /// The component's context: the full chain above it (`ancestors` tag names and
 /// `elements` with attributes), and `scope`, the part inside its own shadow root,

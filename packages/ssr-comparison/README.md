@@ -9,7 +9,7 @@ Use it to see the cost of the renderer on your own components, or to check how w
 From the repository root, after `pnpm build`:
 
 ```sh
-pnpm -C packages/wc-ssr-comparison bench
+pnpm -C packages/ssr-comparison bench
 ```
 
 It renders each fixture in a fresh process, one renderer at a time, and prints cold and warm timings.

@@ -20,7 +20,7 @@ Details for contributors and anyone debugging render output. For usage, see the 
 
 ## Full tier: linkedom gaps and workarounds
 
-`linkedom` is a good base, but Lit needed four fixes in `packages/ssr-shim/src/`:
+`linkedom` is a good base, but Lit needed four fixes in `packages/wc-ssr/shim/src/`:
 
 1. `TreeWalker.currentNode` assignments are ignored, and Lit reuses one walker. `tree-walker.ts` provides a walker that honors them.
 2. Lit marks child bindings with `<?lit$…$>`. The HTML spec turns that into a comment, but linkedom keeps it as text. `template-markup.ts` rewrites it to `<!--?lit$…$-->` when templates are parsed.

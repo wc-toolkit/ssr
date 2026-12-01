@@ -23,10 +23,13 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-wasm.mjs",
+    "build:shim": "cd shim && vp pack",
+    "prepack": "pnpm -w run build:shim && pnpm -w run build:wasm && pnpm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "linkedom": "^0.18.15",
     "typescript": "^5.6.0"
   }
 }

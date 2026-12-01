@@ -684,21 +684,14 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
 
-  packages/ssr-shim:
-    dependencies:
-      linkedom:
-        specifier: ^0.18.15
-        version: 0.18.15
-    devDependencies:
-      typescript:
-        specifier: ^5.6.0
-        version: 5.9.3
-
   packages/wc-ssr:
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+      linkedom:
+        specifier: ^0.18.15
+        version: 0.18.15
       typescript:
         specifier: ^5.6.0
         version: 5.9.3

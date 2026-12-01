@@ -25,7 +25,7 @@ Run `pnpm build` at the repository root first. The bench uses the built host (`@
 ## Checks
 
 ```sh
-pnpm -C packages/wc-ssr-comparison bench
+pnpm -C packages/ssr-comparison bench
 ```
 
 The bench has no pass/fail threshold. Review the diff of `COMPARISON.md` and check that a change is explained by the code change, not by machine noise. Run it several times if the numbers move.
