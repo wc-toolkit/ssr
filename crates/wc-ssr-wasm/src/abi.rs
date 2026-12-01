@@ -27,6 +27,16 @@ struct RenderResponse {
     profile: Option<serde_json::Value>,
 }
 
+/// Compiles one tier's shim to QuickJS bytecode and returns it as a packed `(ptr << 32) | len`.
+/// The caller must free it with `wc_free`. Build-time only: `scripts/build-wasm.mjs` embeds the result.
+#[no_mangle]
+pub extern "C" fn wc_compile_shim(full_tier: u32) -> u64 {
+    let bytes = crate::engine::compile_shim(full_tier != 0).expect("shim compiles");
+    let len = bytes.len() as u64;
+    let ptr = Box::into_raw(bytes.into_boxed_slice()) as *mut u8 as u64;
+    (ptr << 32) | len
+}
+
 #[no_mangle]
 pub extern "C" fn wc_alloc(len: usize) -> *mut u8 {
     let mut buffer = ManuallyDrop::new(Vec::<u8>::with_capacity(len));

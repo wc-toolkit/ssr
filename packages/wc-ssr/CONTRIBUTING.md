@@ -23,7 +23,7 @@ This package is the host side of the renderer: the loader that instantiates the 
 Run from the repository root:
 
 ```sh
-pnpm build:wasm                  # target/wasm32-wasip1/release/wc_ssr_wasm.wasm
+pnpm build:wasm                  # two cargo passes, with the shim bytecode in between (see below)
 pnpm -C packages/wc-ssr build      # tsc, then copies the wasm to dist/
 pnpm -C packages/wc-ssr typecheck  # source and test/api-compat.ts
 pnpm smoke:runtimes              # the host on Node, Bun, and Deno
@@ -31,6 +31,13 @@ pnpm test                        # full suite; runs the typecheck and the tests 
 ```
 
 Build the wasm before the host. `copy-wasm.mjs` reads it from `target/` and fails if it is missing.
+
+`pnpm build:wasm` (`scripts/build-wasm.mjs`) builds the module in two passes:
+
+1. Build the module. Its `wc_compile_shim` export compiles the shim to QuickJS bytecode.
+2. `scripts/shim-bytecode.mjs` runs that export and writes `crates/wc-ssr-wasm/precompiled/shim-{minimal,full}.qjsc`. Then the module is built again with those bytes embedded.
+
+The `.qjsc` files are generated and git-ignored. `build.rs` creates empty placeholders when they are missing, and an empty file makes the engine compile the shim from source. Rebuild the wasm after any shim change, since the embedded bytecode must match the shim source. `tests/precompiled.test.mjs` checks that it does.
 
 ## Rules
 

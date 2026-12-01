@@ -4,6 +4,7 @@ use crate::rewrite::Ancestor;
 use rquickjs::module::{Declared, WriteOptions};
 use rquickjs::{CatchResultExt, CaughtError, Context, Ctx, Function, Module, Object, Runtime};
 use serde::Serialize;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -32,10 +33,19 @@ impl<'a> JsContext<'a> {
     }
 }
 
+// The shim's bytecode, compiled at build time by `scripts/build-wasm.mjs`. An empty file means
+// the shim was not precompiled, and the engine compiles it from source instead.
+const SHIM_BYTECODE: [&[u8]; 2] = [
+    include_bytes!("../precompiled/shim-minimal.qjsc"),
+    include_bytes!("../precompiled/shim-full.qjsc"),
+];
+
 thread_local! {
-    // Compiled bytecode for the shim and component bundle, keyed by tier and bundle hash.
-    // Each render still gets a fresh runtime, so no state carries over between renders.
-    static BYTECODE: RefCell<HashMap<(bool, u64), (Vec<u8>, Vec<u8>)>> = RefCell::new(HashMap::new());
+    // Compiled bytecode for each component bundle, keyed by tier and bundle hash. Each render
+    // still gets a fresh runtime, so no state carries over between renders.
+    static BYTECODE: RefCell<HashMap<(bool, u64), Vec<u8>>> = RefCell::new(HashMap::new());
+    // Shim bytecode compiled from source, used only when none was embedded.
+    static SHIM_FALLBACK: RefCell<[Option<Vec<u8>>; 2]> = RefCell::new([None, None]);
 }
 
 const MAX_CACHED_BUNDLES: usize = 16;
@@ -59,28 +69,10 @@ impl Engine {
             runtime.set_interrupt_handler(Some(Box::new(check)));
         }
         let context = profiler.time("engine.context_create", || Context::full(&runtime).map_err(|err| err.to_string()))?;
-        let shim = if full_tier { FULL_SHIM } else { MINIMAL_SHIM };
         let key = (full_tier, hash(component_bundle_js));
         context.with(|ctx| {
-            let cached = BYTECODE.with(|cache| cache.borrow().get(&key).cloned());
-            let (shim_bytes, bundle_bytes) = match cached {
-                Some(bytes) => bytes,
-                None => {
-                    profiler.count("engine.bytecode_cache_miss");
-                    let bytes = (
-                        profiler.time("engine.bytecode_compile_shim", || compile(&ctx, SHIM_MODULE, shim))?,
-                        profiler.time("engine.bytecode_compile_bundle", || compile(&ctx, BUNDLE_MODULE, component_bundle_js))?,
-                    );
-                    BYTECODE.with(|cache| {
-                        let mut cache = cache.borrow_mut();
-                        if cache.len() >= MAX_CACHED_BUNDLES {
-                            cache.clear();
-                        }
-                        cache.insert(key, bytes.clone());
-                    });
-                    bytes
-                }
-            };
+            let shim_bytes = shim_bytecode(&ctx, full_tier, &profiler)?;
+            let bundle_bytes = bundle_bytecode(&ctx, key, component_bundle_js, &profiler)?;
             profiler.time("engine.load_shim", || load(&ctx, &shim_bytes, &profiler))
                 .map_err(|err| format!("shim failed to load: {err}"))?;
             profiler.time("engine.load_bundle", || load(&ctx, &bundle_bytes, &profiler))
@@ -164,18 +156,57 @@ fn caught_message(err: CaughtError) -> String {
     }
 }
 
+/// The shim's bytecode: the copy embedded at build time, or compiled from source if none was embedded.
+fn shim_bytecode(ctx: &Ctx, full_tier: bool, profiler: &Profiler) -> Result<Cow<'static, [u8]>, String> {
+    let embedded = SHIM_BYTECODE[full_tier as usize];
+    if !embedded.is_empty() {
+        return Ok(Cow::Borrowed(embedded));
+    }
+    if let Some(bytes) = SHIM_FALLBACK.with(|cache| cache.borrow()[full_tier as usize].clone()) {
+        return Ok(Cow::Owned(bytes));
+    }
+    let source = if full_tier { FULL_SHIM } else { MINIMAL_SHIM };
+    let bytes = profiler.time("engine.bytecode_compile_shim", || compile(ctx, SHIM_MODULE, source, WriteOptions::default()))?;
+    SHIM_FALLBACK.with(|cache| cache.borrow_mut()[full_tier as usize] = Some(bytes.clone()));
+    Ok(Cow::Owned(bytes))
+}
+
+fn bundle_bytecode(ctx: &Ctx, key: (bool, u64), source: &str, profiler: &Profiler) -> Result<Vec<u8>, String> {
+    if let Some(bytes) = BYTECODE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return Ok(bytes);
+    }
+    let bytes = profiler.time("engine.bytecode_compile_bundle", || compile(ctx, BUNDLE_MODULE, source, WriteOptions::default()))?;
+    BYTECODE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if cache.len() >= MAX_CACHED_BUNDLES {
+            cache.clear();
+        }
+        cache.insert(key, bytes.clone());
+    });
+    Ok(bytes)
+}
+
+/// Compiles one tier's shim to bytecode, for embedding at build time.
+pub fn compile_shim(full_tier: bool) -> Result<Vec<u8>, String> {
+    let runtime = Runtime::new().map_err(|err| err.to_string())?;
+    let context = Context::full(&runtime).map_err(|err| err.to_string())?;
+    let source = if full_tier { FULL_SHIM } else { MINIMAL_SHIM };
+    let options = WriteOptions { strip_debug: true, ..WriteOptions::default() };
+    context.with(|ctx| compile(&ctx, SHIM_MODULE, source, options))
+}
+
 fn hash(source: &str) -> u64 {
     let mut hasher = DefaultHasher::new();
     source.hash(&mut hasher);
     hasher.finish()
 }
 
-fn compile(ctx: &Ctx, name: &str, source: &str) -> Result<Vec<u8>, String> {
+fn compile(ctx: &Ctx, name: &str, source: &str, options: WriteOptions) -> Result<Vec<u8>, String> {
     let module: Module<Declared> = Module::declare(ctx.clone(), name, source.as_bytes())
         .catch(ctx)
         .map_err(|err| format!("{name} failed to compile: {err}"))?;
     module
-        .write(WriteOptions::default())
+        .write(options)
         .map_err(|err| format!("{name} failed to serialize: {err}"))
 }
 

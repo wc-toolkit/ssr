@@ -31,13 +31,6 @@ impl Profiler {
         entry.1 += 1;
     }
 
-    /// Counts an event without timing it, such as a bytecode cache miss.
-    pub fn count(&self, stage: &'static str) {
-        if self.enabled {
-            self.stages.borrow_mut().entry(stage).or_insert((Duration::ZERO, 0)).1 += 1;
-        }
-    }
-
     /// `{ stage: { ms, count } }`, with `ms` summed over the render.
     pub fn into_json(self) -> Value {
         let mut out = Map::new();
