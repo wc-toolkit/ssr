@@ -24,8 +24,8 @@ A change in a rule goes in `rules.ts`, once. A change that needs the host to beh
 
 ## TypeScript versions and linked packages
 
-- **Generator entry: TypeScript 7** (`typescript/ast`, `typescript/ast/is`). The generator tests run against the local cem-generator packages, linked in `devDependencies` with `link:../../../cem-generator/packages/core` and `.../core-utils`. Those packages are on TypeScript 7 beta, so the nodes match. Build them first (`npx tsc -b packages/core-utils packages/core` in the cem-generator repo).
-- **Published cem-generator is not yet compatible.** `@wc-toolkit/cem-generator@0.2.10` and `cem-generator-utils@0.1.8` are on TypeScript 6. Until cem-generator is released on TypeScript 7, switch the two `link:` entries back to published versions only after that release.
+- **Generator entry: no compile-time TypeScript.** It takes the TypeScript 7.1 API from `context.typescript` and the checker from `context.checker`, so the package doesn't pin TypeScript. The generator tests run against the local cem-generator packages, linked in `devDependencies` with `link:../../../cem-generator/packages/core` and `.../core-utils`. Those links must point at the `ts-7.1-sync-api` branch (cem-generator PR #80), which is the cem-generator release this entry is written for. Build them first (`npx tsc -b packages/core-utils packages/core` in the cem-generator repo).
+- **Peer ranges** are `^1.0.0` for `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils`, the major release that ships PR #80. Switch the `link:` entries back to published versions only after that release.
 - **Analyzer entry: no compile-time TypeScript.** At runtime the analyzer passes its own TypeScript, which is 5.4.5 in the CEM analyzer this repo uses.
 - **Tests parse with TypeScript 5.4.5** (`typescript5` alias). `SyntaxKind` numbers change between TypeScript minor versions, so the alias is pinned to the version the analyzer runs, not `^5`.
 

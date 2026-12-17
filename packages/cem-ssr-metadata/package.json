@@ -36,6 +36,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepack": "pnpm run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "pnpm build && vp test run && node --test tests/generator.test.mjs"
   },
@@ -45,13 +46,12 @@
     "@wc-toolkit/cem-generator": "link:../../../cem-generator/packages/core",
     "@wc-toolkit/cem-generator-utils": "link:../../../cem-generator/packages/core-utils",
     "custom-elements-manifest": "^2.1.0",
-    "typescript": "7.1.0-beta",
     "typescript5": "npm:typescript@5.4.5"
   },
   "peerDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
-    "@wc-toolkit/cem-generator": "^0.2.6",
-    "@wc-toolkit/cem-generator-utils": "^0.1.7"
+    "@wc-toolkit/cem-generator": "^1.0.0",
+    "@wc-toolkit/cem-generator-utils": "^1.0.0"
   },
   "peerDependenciesMeta": {
     "@custom-elements-manifest/analyzer": {

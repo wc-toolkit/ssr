@@ -1,8 +1,19 @@
 {
   "name": "@wc-toolkit/wc-ssr",
   "version": "0.0.0",
-  "private": true,
   "description": "Server-side rendering for Web Components, via a WebAssembly renderer",
+  "keywords": [
+    "custom-elements",
+    "declarative-shadow-dom",
+    "server-side-rendering",
+    "web-components"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wc-toolkit/wc-ssr.git",
+    "directory": "packages/wc-ssr"
+  },
   "files": [
     "dist"
   ],
@@ -24,6 +35,10 @@
       "default": "./dist/build.js"
     },
     "./wasm": "./dist/wc_ssr_wasm.wasm"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/copy-wasm.mjs",

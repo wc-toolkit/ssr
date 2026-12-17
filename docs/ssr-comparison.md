@@ -18,7 +18,7 @@ Where a claim comes from the docs rather than from running the code, the text sa
 
 | | wc-ssr | Lit SSR | FAST SSR (`fast-ssr`) | FAST Build (`fast-build`) | WebUI (`webui`) | Stencil hydrate app |
 |---|---|---|---|---|---|---|
-| Status | Private, unpublished | Labs (experimental) | Deprecated beta | Current | Active development | Current |
+| Status | Initial npm release | Labs (experimental) | Deprecated beta | Current | Active development | Current |
 | Input | Component bundle (IIFE) plus optional CEM | Lit templates and components | FAST templates and components | FAST declarative HTML (`<f-template>`) | HTML templates plus data | Stencil components |
 | Runs component code | Yes, in a DOM shim inside QuickJS | Lit's own SSR code, with a minimal DOM | FAST's own SSR code, with a DOM shim | No. Renders compiled templates | No. Compiled templates with no JS on the server | Yes, in a DOM window per render |
 | Output | Declarative Shadow DOM | DSD with `lit-part` markers | DSD from the template | DSD with `fe:` markers | Server-rendered HTML | DSD with `s-id`, `c-id`, `<!--t…-->` markers |

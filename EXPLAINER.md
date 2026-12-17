@@ -135,7 +135,7 @@ The engine doesn't emit framework-specific hydration markers, so full hydration 
 
 ## Shipping the wasm
 
-The wasm is built by `pnpm build:wasm` into `packages/wc-ssr/dist/`. That directory is git-ignored and included in the package tarball (`"files": ["dist"]`). The package's `prepack` script rebuilds the shim, wasm, and host before packing, so the tarball always contains a fresh module. Users get a precompiled module and never need a Rust toolchain. The `./wasm` export exposes the file for runtimes that need to load it explicitly, such as Workers. The package is currently marked `private`, so it is not yet published.
+The wasm is built by `pnpm build:wasm` into `packages/wc-ssr/dist/`. That directory is git-ignored and included in the package tarball (`"files": ["dist"]`). The package's `prepack` script rebuilds the shim, wasm, and host before packing, so the tarball always contains a fresh module. Users get a precompiled module and never need a Rust toolchain. The `./wasm` export exposes the file for runtimes that need to load it explicitly, such as Workers.
 
 ## Why it's built this way
 
