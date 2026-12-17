@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-ssr-metadata",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Adds wc-ssr x-ssr metadata to Custom Elements Manifests, from the CEM analyzer or cem-generator",
   "keywords": [
     "custom-elements",

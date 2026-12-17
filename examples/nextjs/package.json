@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/wc-ssr-nextjs-example",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "scripts": {
     "build:components": "esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=public/components.js",

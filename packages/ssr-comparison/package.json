@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/wc-ssr-comparison",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Compares wc-ssr with each framework's own SSR (Lit, FAST). Not published.",
   "type": "module",
