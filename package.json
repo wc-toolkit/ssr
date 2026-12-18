@@ -29,7 +29,8 @@
     "validate:examples": "node scripts/validate-examples.mjs",
     "build:sveltekit": "pnpm -C examples/sveltekit build",
     "build:nextjs": "pnpm -C examples/nextjs build",
-    "build:elements": "pnpm -C examples/elements build"
+    "build:elements": "pnpm -C examples/elements build",
+    "build:stencil": "pnpm -C examples/stencil build"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.7",
@@ -50,5 +51,8 @@
     "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
   "customElements": "examples/manifest/custom-elements.json"
 }
