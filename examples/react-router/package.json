@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-react-router-example",
+  "name": "@wc-toolkit/ssr-react-router-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
   "dependencies": {
     "@react-router/node": "^8",
     "@react-router/serve": "^8",
-    "@wc-toolkit/wc-ssr": "workspace:*",
-    "@wc-toolkit/wc-ssr-example-ui": "workspace:*",
+    "@wc-toolkit/ssr": "workspace:*",
+    "@wc-toolkit/ssr-example-ui": "workspace:*",
     "isbot": "^5",
     "react": "^19",
     "react-dom": "^19",

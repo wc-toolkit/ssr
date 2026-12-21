@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { createSsr } from "../packages/wc-ssr/dist/index.js";
+import { createSsr } from "../packages/ssr/dist/index.js";
 
-export const wasm = readFileSync(new URL("../packages/wc-ssr/dist/wc_ssr_wasm.wasm", import.meta.url));
+export const wasm = readFileSync(new URL("../packages/ssr/dist/ssr_wasm.wasm", import.meta.url));
 
 export const cem = (declarations) =>
   JSON.stringify({

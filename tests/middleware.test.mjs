@@ -10,7 +10,7 @@ import {
   solidStartMiddleware,
   nitroRenderHook,
   eleventyTransform,
-} from "../packages/wc-ssr/dist/middleware.js";
+} from "../packages/ssr/dist/middleware.js";
 
 const ssr = await createTestSsr({
   manifest: cem([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]),

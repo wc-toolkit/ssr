@@ -1,1 +1,1 @@
-import "@wc-toolkit/wc-ssr-example-ui";
+import "@wc-toolkit/ssr-example-ui";

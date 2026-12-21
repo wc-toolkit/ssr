@@ -147,20 +147,20 @@ overhead here than for the minimal tier.
 
 ## What changed
 
-Shipped in `wc-ssr`:
+Shipped in `ssr`:
 
-1. **Direct calls instead of eval (`crates/wc-ssr-wasm/src/engine.rs`).** `start` and `finish` are called
+1. **Direct calls instead of eval (`crates/ssr-wasm/src/engine.rs`).** `start` and `finish` are called
    through rquickjs `Function::call` with JSON-string arguments. The shim parses them. Previously, each element
    built a script, evaluated it, evaluated a second script to read the reply, and parsed a JSON reply. Errors
    map to the same messages as before, including the `Error` and `TypeError` names for errors with an empty
    message (tested against `HEAD`).
-2. **Opt-in profile (`crates/wc-ssr-wasm/src/profile.rs`, `abi.rs`, `rewrite.rs`).** Stage times are recorded
+2. **Opt-in profile (`crates/ssr-wasm/src/profile.rs`, `abi.rs`, `rewrite.rs`).** Stage times are recorded
    only when profiling is on. The `wc_render` request takes `profile: true`, and the response adds a `profile`
    object. Plain renders take the same path as before and send no profile.
-3. **Monotonic clock (`packages/wc-ssr/src/wasi.ts`).** The WASI monotonic clock uses `performance.now()`
+3. **Monotonic clock (`packages/ssr/src/wasi.ts`).** The WASI monotonic clock uses `performance.now()`
    so sub-millisecond stage timings work. The wall clock is still `Date.now()`. The clock is read only when
    profiling.
-4. **Host API (`packages/wc-ssr/src/index.ts`).** `createSsr` returns `ProfiledSsr`, which extends `Ssr`
+4. **Host API (`packages/ssr/src/index.ts`).** `createSsr` returns `ProfiledSsr`, which extends `Ssr`
    and adds `renderProfiled`. See the next section.
 
 Shim change: `start` takes JSON text for attributes, props and context (`packages/ssr-shim/src/index.ts` and
@@ -184,7 +184,7 @@ as `HEAD` for every page.
 - `createSsr` now returns `Promise<ProfiledSsr>`. Callers that type the result as `Ssr` still compile, and the
   object is a valid `Ssr`. A hand-written `Ssr` with only `render` also works with `renderResponse`,
   `createRequestHandler`, `astroMiddleware` and `sveltekitHandle`.
-- Compatibility is checked at compile time by `packages/wc-ssr/test/api-compat.ts`, which runs in
+- Compatibility is checked at compile time by `packages/ssr/test/api-compat.ts`, which runs in
   `pnpm typecheck` and therefore in `pnpm test`. It includes `@ts-expect-error` lines that fail if a plain `Ssr`
   gains `renderProfiled`. I confirmed this by temporarily adding the method to `Ssr`: the check reported 3
   errors.
@@ -195,7 +195,7 @@ There are none for rendered output, error messages, or validation. Checked again
 
 - Output for every page is byte-identical, except for Lit's random marker, which is normalised.
 - Broken component bundles fail the same pages with the same message, for example
-  `wc-ssr-components.js failed to compile: ...`.
+  `ssr-components.js failed to compile: ...`.
 - Error messages for thrown component errors, including empty-message errors, are the same.
 - Isolation is unchanged: each render still gets a fresh runtime.
 
@@ -231,7 +231,7 @@ built.
 ## Tests
 
 Final tree, `pnpm test`: **51 host tests** (37 existing, 11 in `tests/performance.test.mjs`, 3 in
-`tests/api.test.mjs`), a compile-time API check (`pnpm -C packages/wc-ssr typecheck`), and **32 metadata
+`tests/api.test.mjs`), a compile-time API check (`pnpm -C packages/ssr typecheck`), and **32 metadata
 plugin tests**. All pass.
 
 - `tests/performance.test.mjs`: `renderProfiled` matches `render`; stage counts; plain `render` has no profile;
@@ -240,9 +240,9 @@ plugin tests**. All pass.
   after success and after failure; bounded heap growth.
 - `tests/api.test.mjs`: `createSsr` exposes `render` and `renderProfiled`; a hand-written `Ssr` works with the
   middleware helpers; the real renderer works through `renderResponse`.
-- `packages/wc-ssr/test/api-compat.ts`: compile-time compatibility (`Ssr` unchanged; `ProfiledSsr` extends
+- `packages/ssr/test/api-compat.ts`: compile-time compatibility (`Ssr` unchanged; `ProfiledSsr` extends
   it).
-- `cargo test -p wc-ssr-wasm`: no Rust unit tests remain after removing the precheck. The command still
+- `cargo test -p ssr-wasm`: no Rust unit tests remain after removing the precheck. The command still
   builds the crate natively.
 - `pnpm smoke:runtimes` passes on Node, Bun and Deno.
 - Differential check against a `HEAD` build (final code): 11 cases (the 8 benchmark pages, a mixed component
@@ -274,7 +274,7 @@ plugin tests**. All pass.
 ```sh
 pnpm build                                   # shims, examples, wasm, host
 pnpm test                                    # typecheck, 51 host tests, 32 plugin tests
-cargo test -p wc-ssr-wasm                    # builds natively (no unit tests remain)
+cargo test -p ssr-wasm                    # builds natively (no unit tests remain)
 BENCH_LABEL=final BENCH_PROCESSES=5 node scripts/bench.mjs   # writes BENCHMARKS.md and tmp/bench/final.json
 node scripts/profile.mjs lit-1               # stage breakdown, also: minimal-200, lit-50
 node scripts/experiments/runtime-reuse.mjs   # reuse experiment (JSON on stdout)

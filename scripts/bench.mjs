@@ -81,7 +81,7 @@ writeFileSync(
 );
 
 const lines = [
-  "# wc-ssr benchmarks",
+  "# ssr benchmarks",
   "",
   `Node ${process.version}, ${process.platform} ${process.arch}, ${machine}`,
   `Measured ${new Date().toISOString().slice(0, 10)} with \`node scripts/bench.mjs\` (label \`${label}\`).`,

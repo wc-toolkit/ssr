@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compileComponents, createSsr, SsrError } from "../packages/wc-ssr/dist/index.js";
+import { compileComponents, createSsr, SsrError } from "../packages/ssr/dist/index.js";
 import { readExample, wasm } from "./helpers.mjs";
 
 const components = readExample("examples/components.js");
@@ -56,14 +56,14 @@ test("an artifact from a different wasm build is rejected", async () => {
   tampered[12] ^= 0xff;
   await assert.rejects(
     createSsr({ wasm, artifact: tampered }),
-    (error) => error instanceof SsrError && /built by a different wc-ssr build/.test(error.message),
+    (error) => error instanceof SsrError && /built by a different ssr build/.test(error.message),
   );
 });
 
 test("bytes that are not an artifact are rejected", async () => {
   await assert.rejects(
     createSsr({ wasm, artifact: new Uint8Array([1, 2, 3]) }),
-    (error) => error instanceof SsrError && /not a wc-ssr artifact/.test(error.message),
+    (error) => error instanceof SsrError && /not a ssr artifact/.test(error.message),
   );
 });
 

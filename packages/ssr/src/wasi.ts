@@ -69,7 +69,7 @@ export function createWasiImports(getMemory: () => WebAssembly.Memory): WasiImpo
       return ERRNO_BADF;
     },
     proc_exit(code: number): never {
-      throw new Error(`wc-ssr wasm exited with code ${code}`);
+      throw new Error(`ssr wasm exited with code ${code}`);
     },
   };
 }

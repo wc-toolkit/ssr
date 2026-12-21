@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/wc-ssr-wasm"]
+members = ["crates/ssr-wasm"]
 
 [workspace.package]
 edition = "2021"

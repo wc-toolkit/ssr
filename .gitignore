@@ -1,7 +1,7 @@
 target/
 node_modules/
 packages/ssr-shim/dist/
-packages/wc-ssr/dist/
+packages/ssr/dist/
 examples/lit/dist/
 examples/fast/dist/
 examples/lwc/dist/
@@ -16,7 +16,7 @@ examples/astro-app/.astro/
 packages/cem-ssr-metadata/dist/
 examples/manifest/
 examples/worker/src/components.txt
-examples/worker/src/wc_ssr_wasm.wasm
+examples/worker/src/ssr_wasm.wasm
 examples/worker/.wrangler/
 packages/ssr-comparison/dist/
 examples/eleventy/_site/
@@ -41,4 +41,4 @@ examples/sveltekit/static/components.js
 examples/nextjs/.next/
 examples/nextjs/public/components.js
 examples/elements/dist/
-crates/wc-ssr-wasm/precompiled/*.qjsc
+crates/ssr-wasm/precompiled/*.qjsc

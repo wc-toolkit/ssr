@@ -1,8 +1,8 @@
-# @wc-toolkit/wc-ssr-comparison
+# @wc-toolkit/ssr-comparison
 
-A benchmark that compares wc-ssr with each framework's own server renderer: Lit (`@lit-labs/ssr`) and FAST (`@microsoft/fast-ssr`). It is not published, and you don't need it to use wc-ssr.
+A benchmark that compares ssr with each framework's own server renderer: Lit (`@lit-labs/ssr`) and FAST (`@microsoft/fast-ssr`). It is not published, and you don't need it to use ssr.
 
-Use it to see the cost of the renderer on your own components, or to check how wc-ssr's output differs from a framework's own SSR.
+Use it to see the cost of the renderer on your own components, or to check how ssr's output differs from a framework's own SSR.
 
 ## Run it
 
@@ -25,5 +25,5 @@ It renders each fixture in a fresh process, one renderer at a time, and prints c
 ## Reading the results
 
 - Lit SSR, FAST SSR, Stencil, and FAST Build run with their own framework code, so they are faster. Their output also carries framework markers for their own hydration.
-- wc-ssr runs each component's client code in a DOM, so it supports imperative DOM changes that the framework renderers can fail on. It emits no framework markers.
+- ssr runs each component's client code in a DOM, so it supports imperative DOM changes that the framework renderers can fail on. It emits no framework markers.
 - The numbers depend on the machine and on the wasm build. Compare relative results within one run, and regenerate `COMPARISON.md` on the same machine.

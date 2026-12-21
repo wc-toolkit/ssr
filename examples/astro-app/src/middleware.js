@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import { astroMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { createSsr } from "@wc-toolkit/ssr";
+import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
 
 const require = createRequire(import.meta.url);
-const wasm = await readFile(require.resolve("@wc-toolkit/wc-ssr/wasm"));
+const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
 import components from "./components/counter.js?raw";
 
 const ssr = await createSsr({

@@ -1,4 +1,4 @@
-import { createRequestHandler } from "@wc-toolkit/wc-ssr/middleware";
+import { createRequestHandler } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "@/lib/ssr";
 
 const page = () =>
@@ -7,7 +7,7 @@ const page = () =>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Next.js with wc-ssr</title>
+    <title>Next.js with ssr</title>
   </head>
   <body>
     <h1>Home from Next.js</h1>

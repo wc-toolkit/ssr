@@ -1,6 +1,6 @@
-# @wc-toolkit/wc-ssr-tanstack-start-example
+# @wc-toolkit/ssr-tanstack-start-example
 
-A TanStack Start app (Nitro deployment) that server-renders Web Components. `src/start.ts` adds `tanstackStartMiddleware` from `@wc-toolkit/wc-ssr/middleware` as a global request middleware, so every server-rendered page gets Declarative Shadow DOM.
+A TanStack Start app (Nitro deployment) that server-renders Web Components. `src/start.ts` adds `tanstackStartMiddleware` from `@wc-toolkit/ssr/middleware` as a global request middleware, so every server-rendered page gets Declarative Shadow DOM.
 
 `src/routes/__root.tsx` loads the browser bundle, and `lib/ssr.ts` reads the wasm and the bundle from the project directory.
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createSsr } from "../packages/wc-ssr/dist/index.js";
+import { createSsr } from "../packages/ssr/dist/index.js";
 import { compileShimBytecode, SHIM_BYTECODE_FILES } from "../scripts/shim-bytecode.mjs";
 import { wasm } from "./helpers.mjs";
 
@@ -21,7 +21,7 @@ test("the first render of a new instance does not compile the shim", async () =>
 test("the embedded shim bytecode matches a fresh compile from the same wasm", async () => {
   const fresh = await compileShimBytecode(wasm);
   for (const [tier, file] of SHIM_BYTECODE_FILES.entries()) {
-    const embedded = readFileSync(new URL(`../crates/wc-ssr-wasm/precompiled/${file}`, import.meta.url));
+    const embedded = readFileSync(new URL(`../crates/ssr-wasm/precompiled/${file}`, import.meta.url));
     assert.ok(embedded.length > 0, `${file} is embedded`);
     assert.ok(Buffer.from(fresh[tier]).equals(embedded), `${file} is up to date with the shim source`);
   }

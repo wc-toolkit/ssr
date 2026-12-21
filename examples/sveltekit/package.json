@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-sveltekit-example",
+  "name": "@wc-toolkit/ssr-sveltekit-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -18,8 +18,8 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@wc-toolkit/wc-ssr": "workspace:*",
-    "@wc-toolkit/wc-ssr-example-ui": "workspace:*"
+    "@wc-toolkit/ssr": "workspace:*",
+    "@wc-toolkit/ssr-example-ui": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "^6",

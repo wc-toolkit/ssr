@@ -1,14 +1,14 @@
-# Contributing to @wc-toolkit/wc-ssr
+# Contributing to @wc-toolkit/ssr
 
 This package is the host side of the renderer: the loader that instantiates the wasm module, encodes render requests, and decodes replies. It also ships the framework middleware and the hydration script. Read the [package README](README.md) for the public API.
 
 ## Layout
 
 - `src/index.ts`: `createSsr`, the `Ssr` and `ProfiledSsr` types, `SsrError`.
-- `crates/wc-ssr-wasm/src/limits.rs` (Rust side of the `limits` option): the time and memory limits, enforced by QuickJS. The defaults are set in `src/index.ts`.
+- `crates/ssr-wasm/src/limits.rs` (Rust side of the `limits` option): the time and memory limits, enforced by QuickJS. The defaults are set in `src/index.ts`.
 - `src/wasi.ts`: the WASI imports the module needs. The host provides its own, so it has no dependencies.
 - `src/build.ts`: `buildArtifact`, the Node build helper for artifacts. Exported as `./build`, and it's Node only because it reads and writes files.
-- `compileComponents` and the `artifact` option are in `src/index.ts`. The artifact format (a header with the wasm build fingerprint, then bytecode) is in `crates/wc-ssr-wasm/src/engine.rs`.
+- `compileComponents` and the `artifact` option are in `src/index.ts`. The artifact format (a header with the wasm build fingerprint, then bytecode) is in `crates/ssr-wasm/src/engine.rs`.
 - `src/middleware.ts`: `renderResponse`, `createRequestHandler`, `astroMiddleware`, `sveltekitHandle`. Exported as `./middleware`.
 - `src/hydration.ts`: `clearServerShadowRootsScript`.
 - `scripts/copy-wasm.mjs`: copies the built module into `dist/`. Exported as `./wasm`.
@@ -26,8 +26,8 @@ Run from the repository root:
 
 ```sh
 pnpm build:wasm                  # two cargo passes, with the shim bytecode in between (see below)
-pnpm -C packages/wc-ssr build      # tsc, then copies the wasm to dist/
-pnpm -C packages/wc-ssr typecheck  # source and test/api-compat.ts
+pnpm -C packages/ssr build      # tsc, then copies the wasm to dist/
+pnpm -C packages/ssr typecheck  # source and test/api-compat.ts
 pnpm smoke:runtimes              # the host on Node, Bun, and Deno
 pnpm test                        # full suite; runs the typecheck and the tests in tests/
 ```
@@ -37,7 +37,7 @@ Build the wasm before the host. `copy-wasm.mjs` reads it from `target/` and fail
 `pnpm build:wasm` (`scripts/build-wasm.mjs`) builds the module in two passes:
 
 1. Build the module. Its `wc_compile_shim` export compiles the shim to QuickJS bytecode.
-2. `scripts/shim-bytecode.mjs` runs that export and writes `crates/wc-ssr-wasm/precompiled/shim-{minimal,full}.qjsc`. Then the module is built again with those bytes embedded.
+2. `scripts/shim-bytecode.mjs` runs that export and writes `crates/ssr-wasm/precompiled/shim-{minimal,full}.qjsc`. Then the module is built again with those bytes embedded.
 
 The `.qjsc` files are generated and git-ignored. `build.rs` creates empty placeholders when they are missing, and an empty file makes the engine compile the shim from source. Rebuild the wasm after any shim change, since the embedded bytecode must match the shim source. `tests/precompiled.test.mjs` checks that it does.
 

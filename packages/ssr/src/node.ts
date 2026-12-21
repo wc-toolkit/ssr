@@ -9,7 +9,7 @@ import {
 
 export * from "./index.js";
 
-const wasmPath = fileURLToPath(new URL("./wc_ssr_wasm.wasm", import.meta.url));
+const wasmPath = fileURLToPath(new URL("./ssr_wasm.wasm", import.meta.url));
 let bundledWasm: Promise<Buffer> | undefined;
 
 /** Same as the main entry, but loads the bundled wasm module when `wasm` is omitted. */

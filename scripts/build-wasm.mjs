@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 import { compileShimBytecode, SHIM_BYTECODE_FILES } from "./shim-bytecode.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const wasmPath = fileURLToPath(new URL("../target/wasm32-wasip1/release/wc_ssr_wasm.wasm", import.meta.url));
-const outDir = fileURLToPath(new URL("../crates/wc-ssr-wasm/precompiled/", import.meta.url));
-const cargo = ["build", "-p", "wc-ssr-wasm", "--target", "wasm32-wasip1", "--release"];
+const wasmPath = fileURLToPath(new URL("../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
+const outDir = fileURLToPath(new URL("../crates/ssr-wasm/precompiled/", import.meta.url));
+const cargo = ["build", "-p", "ssr-wasm", "--target", "wasm32-wasip1", "--release"];
 
 execFileSync("cargo", cargo, { cwd: root, stdio: "inherit" });
 const bytecode = await compileShimBytecode(readFileSync(wasmPath));

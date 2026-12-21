@@ -1,4 +1,4 @@
-# @wc-toolkit/wc-ssr
+# @wc-toolkit/ssr
 
 Server-side rendering for Web Components. It renders each declared custom element to Declarative Shadow DOM (`<template shadowrootmode="open">`), so the page shows the component's markup before any JavaScript runs.
 
@@ -7,7 +7,7 @@ The renderer is framework-agnostic. It runs your component bundle in a sandboxed
 ## Install
 
 ```sh
-npm install @wc-toolkit/wc-ssr
+npm install @wc-toolkit/ssr
 ```
 
 You also need your components, bundled as one IIFE script that calls `customElements.define`. Any bundler works (esbuild, Rollup, Vite).
@@ -17,7 +17,7 @@ A Custom Elements Manifest (`custom-elements.json`) is optional. Without one, ev
 ## Render a page
 
 ```js
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 
 const ssr = await createSsr({
   components: componentBundleJs, // IIFE that calls customElements.define
@@ -67,16 +67,16 @@ Limits don't cover the wasm module's own memory growth, or a loop inside the hos
 
 The first render in a process compiles the component bundle. To skip that, compile it once, at build time, and load the artifact at startup instead of the source.
 
-On Node, `buildArtifact` from `@wc-toolkit/wc-ssr/build` does the build step. Run it after your bundler writes the components file:
+On Node, `buildArtifact` from `@wc-toolkit/ssr/build` does the build step. Run it after your bundler writes the components file:
 
 ```js
 // build script
-import { buildArtifact } from "@wc-toolkit/wc-ssr/build";
+import { buildArtifact } from "@wc-toolkit/ssr/build";
 await buildArtifact({ input: "dist/components.js", output: "dist/components.wcssr" });
 
 // server startup
 import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 const artifact = await readFile("dist/components.wcssr");
 const ssr = await createSsr({ artifact, manifest: manifestJson });
 ```
@@ -84,13 +84,13 @@ const ssr = await createSsr({ artifact, manifest: manifestJson });
 On other runtimes, call `compileComponents({ wasm, components })` at build time and store the bytes yourself. It returns a `Uint8Array`.
 
 - Pass `components` or `artifact`, not both.
-- An artifact holds bytecode for one `@wc-toolkit/wc-ssr` build. Loading one from another build throws `SsrError`. After an upgrade, rebuild the artifact.
+- An artifact holds bytecode for one `@wc-toolkit/ssr` build. Loading one from another build throws `SsrError`. After an upgrade, rebuild the artifact.
 - Treat an artifact as build output, like the wasm itself. QuickJS trusts bytecode it loads, so never accept an artifact from a request or a user.
 - A render still runs the bundle's code in a fresh runtime. The artifact only removes the compile step.
 
 ## Wasm path
 
-Node loads `wc_ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
+Node loads `ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
 
 Import component sources as text (`?raw` in Vite, or your bundler's text loader). Reading them from disk at runtime has the same relative-path problem.
 
@@ -116,7 +116,7 @@ This changes only the flag, not Lit's rendering. The static analyzer recognizes 
 
 ## Framework middleware
 
-Import from `@wc-toolkit/wc-ssr/middleware`:
+Import from `@wc-toolkit/ssr/middleware`:
 
 - `astroMiddleware(ssr)`: `export const onRequest = astroMiddleware(ssr)`.
 - `sveltekitHandle(ssr)`: `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
@@ -124,7 +124,7 @@ Import from `@wc-toolkit/wc-ssr/middleware`:
 - `tanstackStartMiddleware(ssr)`: the `.server` function of a TanStack Start request middleware (`createMiddleware().server(tanstackStartMiddleware(ssr))`).
 - `solidStartMiddleware(ssr)`: an entry in SolidStart's `createMiddleware([...])`.
 - `nitroRenderHook(ssr)`: `nitroApp.hooks.hook("render:response", nitroRenderHook(ssr))` for Nuxt and other Nitro apps.
-- `eleventyTransform(ssr)`: `eleventyConfig.addTransform("wc-ssr", eleventyTransform(ssr))`. Renders `.html` outputs only.
+- `eleventyTransform(ssr)`: `eleventyConfig.addTransform("ssr", eleventyTransform(ssr))`. Renders `.html` outputs only.
 - `renderResponse(ssr, response)`: the building block for the above. Analog and React Router use it, or `createRequestHandler`, directly.
 
 Next.js middleware cannot rewrite the body of a page that Next renders itself. Use `createRequestHandler` in route handlers, or render the page in your own handler.
@@ -133,12 +133,12 @@ Next.js middleware cannot rewrite the body of a page that Next renders itself. U
 // src/middleware.js (Astro)
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import { astroMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { createSsr } from "@wc-toolkit/ssr";
+import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
 import components from "./components/counter.js?raw";
 
 const require = createRequire(import.meta.url);
-const wasm = await readFile(require.resolve("@wc-toolkit/wc-ssr/wasm"));
+const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
 const ssr = await createSsr({ wasm, components, manifest });
 export const onRequest = astroMiddleware(ssr);
 ```
@@ -148,8 +148,8 @@ export const onRequest = astroMiddleware(ssr);
 Workers do not compile WebAssembly from bytes. Pass the module the bundler provides:
 
 ```js
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import wasmModule from "./wc_ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
+import { createSsr } from "@wc-toolkit/ssr";
+import wasmModule from "./ssr_wasm.wasm"; // wrangler: [[rules]] type = "CompiledWasm"
 import components from "./components.txt"; // wrangler: [[rules]] type = "Text"
 
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // await once, then reuse

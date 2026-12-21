@@ -3,7 +3,7 @@ import type { EntryContext } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { ServerRouter } from "react-router";
 import { renderToPipeableStream } from "react-dom/server";
-import { renderResponse } from "@wc-toolkit/wc-ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { ssr } from "./lib/ssr.server";
 
 function renderDocument(

@@ -1,5 +1,5 @@
 import { createMiddleware } from "@solidjs/start/middleware";
-import { solidStartMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { solidStartMiddleware } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "../../lib/ssr";
 
 export default createMiddleware([

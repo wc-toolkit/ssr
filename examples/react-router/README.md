@@ -1,6 +1,6 @@
-# @wc-toolkit/wc-ssr-react-router-example
+# @wc-toolkit/ssr-react-router-example
 
-A React Router v8 framework-mode app that server-renders Web Components. `app/entry.server.tsx` wraps the default document renderer with `renderResponse` from `@wc-toolkit/wc-ssr/middleware`.
+A React Router v8 framework-mode app that server-renders Web Components. `app/entry.server.tsx` wraps the default document renderer with `renderResponse` from `@wc-toolkit/ssr/middleware`.
 
 `renderResponse` reads the whole stream before it rewrites the HTML, so this route is buffered rather than streamed.
 

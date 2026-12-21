@@ -1,5 +1,5 @@
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import wasmModule from "./wc_ssr_wasm.wasm";
+import { createSsr } from "@wc-toolkit/ssr";
+import wasmModule from "./ssr_wasm.wasm";
 import components from "./components.txt";
 
 const manifest = {

@@ -2,14 +2,14 @@
 
 Run `node scripts/experiments/real-library-pilot.mjs` after `pnpm build`. It is a read-only probe:
 it builds the existing component entry points **in memory** with esbuild, takes SSR metadata from
-the cem-generator pipeline, renders each case with wc-ssr, and compares the result with the same
+the cem-generator pipeline, renders each case with ssr, and compares the result with the same
 markup built in a fresh Chrome page. Neither library is built, changed, or committed here.
 Environment overrides: `CHARM_CORE`, `WEBAWESOME`, `CHROME_PATH`, plus the cem-generator path in the
 script's imports. The probe exits nonzero on any mismatch.
 
 ## Results
 
-| Case                                                       | Hosts compared     | Browser CSS rules | wc-ssr CSS rules | Result |
+| Case                                                       | Hosts compared     | Browser CSS rules | ssr CSS rules | Result |
 | ---------------------------------------------------------- | ------------------ | ----------------: | ---------------: | ------ |
 | Charm `ch-card`, defaults                                  | card               |                18 |               18 | match  |
 | Charm `ch-card`, heading and subheading attributes         | card               |                18 |               18 | match  |

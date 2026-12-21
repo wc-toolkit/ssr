@@ -1,5 +1,5 @@
 import { createAnalogRequestHandler } from '@analogjs/router/server';
-import { renderResponse } from '@wc-toolkit/wc-ssr/middleware';
+import { renderResponse } from '@wc-toolkit/ssr/middleware';
 import { components, ssrPromise } from '../../lib/ssr';
 
 const handleAnalogRequest = createAnalogRequestHandler();

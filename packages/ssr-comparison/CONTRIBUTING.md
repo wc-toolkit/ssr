@@ -1,6 +1,6 @@
-# Contributing to @wc-toolkit/wc-ssr-comparison
+# Contributing to @wc-toolkit/ssr-comparison
 
-This package measures wc-ssr against Lit SSR, FAST SSR, Stencil's hydrate app, and FAST Build. Read the [package README](README.md) for what it measures and how to read the output.
+This package measures ssr against Lit SSR, FAST SSR, Stencil's hydrate app, and FAST Build. Read the [package README](README.md) for what it measures and how to read the output.
 
 ## Layout
 
@@ -14,7 +14,7 @@ This package measures wc-ssr against Lit SSR, FAST SSR, Stencil's hydrate app, a
 
 ## Setup
 
-Run `pnpm build` at the repository root first. The bench uses the built host (`@wc-toolkit/wc-ssr`) and the wasm module.
+Run `pnpm build` at the repository root first. The bench uses the built host (`@wc-toolkit/ssr`) and the wasm module.
 
 ## Rules
 

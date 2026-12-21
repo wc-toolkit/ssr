@@ -1,8 +1,8 @@
-# @wc-toolkit/wc-ssr-analog-example
+# @wc-toolkit/ssr-analog-example
 
-An Analog (Angular) app that uses a custom server entry, `src/server/main.ts`. The entry is a Fetchable module: it serves the component bundle, lets Analog render the Angular page, and passes the HTML through `renderResponse` from `@wc-toolkit/wc-ssr/middleware`.
+An Analog (Angular) app that uses a custom server entry, `src/server/main.ts`. The entry is a Fetchable module: it serves the component bundle, lets Analog render the Angular page, and passes the HTML through `renderResponse` from `@wc-toolkit/ssr/middleware`.
 
-Analog's default server runs on Nitro, which doesn't expose a hook for rewriting response bodies. The custom entry is the route to wc-ssr here.
+Analog's default server runs on Nitro, which doesn't expose a hook for rewriting response bodies. The custom entry is the route to ssr here.
 
 `src/app/pages/index.page.ts` sets `CUSTOM_ELEMENTS_SCHEMA`, so Angular accepts the `acme-counter` tag.
 

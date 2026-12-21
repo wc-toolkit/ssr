@@ -1,4 +1,4 @@
-# Contributing to @wc-toolkit/wc-ssr-worker-example
+# Contributing to @wc-toolkit/ssr-worker-example
 
 This example checks the renderer on Cloudflare's `workerd` runtime. It is tested end to end by `tests/worker.test.mjs` and `scripts/bench-worker.mjs`. Read the [example README](README.md) first.
 
@@ -14,7 +14,7 @@ This example checks the renderer on Cloudflare's `workerd` runtime. It is tested
 - Pass the precompiled `WebAssembly.Module` (the Wrangler import). Workers cannot compile from bytes.
 - Keep the Worker free of Node APIs. It runs on `workerd`.
 - The `name` in `wrangler.toml` is a Wrangler name, not an npm name. Leave it as it is unless you rename the Worker deliberately.
-- Do not commit the generated `src/components.txt` or `src/wc_ssr_wasm.wasm`.
+- Do not commit the generated `src/components.txt` or `src/ssr_wasm.wasm`.
 
 ## Checks
 

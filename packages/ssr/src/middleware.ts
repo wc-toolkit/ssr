@@ -73,7 +73,7 @@ export function nitroRenderHook(ssr: Ssr): (response: { body?: unknown }) => voi
   };
 }
 
-/** Eleventy: `eleventyConfig.addTransform("wc-ssr", eleventyTransform(ssr))`. Renders `.html` outputs only. */
+/** Eleventy: `eleventyConfig.addTransform("ssr", eleventyTransform(ssr))`. Renders `.html` outputs only. */
 export function eleventyTransform(
   ssr: Ssr,
 ): (content: string, outputPath: string | false | undefined) => string {

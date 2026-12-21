@@ -231,7 +231,7 @@ if (scope.CustomEvent === undefined) {
 // Components read the locale at load (Web Awesome's LocalizeController). The values match the
 // en-US locale that the browser pilot runs in, so server and client agree on localized output.
 if (scope.navigator === undefined) {
-  scope.navigator = { language: "en-US", languages: ["en-US"], userAgent: "wc-ssr", platform: "" };
+  scope.navigator = { language: "en-US", languages: ["en-US"], userAgent: "ssr", platform: "" };
 }
 
 // Libraries create MutationObservers at load time (FAST 2 does). linkedom has none. A

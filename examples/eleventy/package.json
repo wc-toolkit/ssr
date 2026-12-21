@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-eleventy-example",
+  "name": "@wc-toolkit/ssr-eleventy-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,8 +8,8 @@
     "build": "pnpm build:components && eleventy"
   },
   "dependencies": {
-    "@wc-toolkit/wc-ssr": "workspace:*",
-    "@wc-toolkit/wc-ssr-example-ui": "workspace:*"
+    "@wc-toolkit/ssr": "workspace:*",
+    "@wc-toolkit/ssr-example-ui": "workspace:*"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3",

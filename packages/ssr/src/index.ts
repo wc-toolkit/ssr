@@ -4,9 +4,9 @@ export { clearServerShadowRootsScript } from "./hydration.js";
 
 export interface SsrOptions {
   /**
-   * The `wc_ssr_wasm.wasm` module: a precompiled `WebAssembly.Module` (required on edge
+   * The `ssr_wasm.wasm` module: a precompiled `WebAssembly.Module` (required on edge
    * runtimes such as Cloudflare Workers, which do not compile from bytes), or its bytes,
-   * or a promise for either. Optional in Node, where `@wc-toolkit/wc-ssr` loads the bundled module.
+   * or a promise for either. Optional in Node, where `@wc-toolkit/ssr` loads the bundled module.
    */
   wasm?: WebAssembly.Module | BufferSource | Promise<WebAssembly.Module | BufferSource>;
   /**
@@ -23,7 +23,7 @@ export interface SsrOptions {
   /**
    * A bundle from `compileComponents`. The renderer loads its bytecode and skips compiling the
    * source. Use it when the components are built once, ahead of time. The artifact must come
-   * from the same `@wc-toolkit/wc-ssr` build as the wasm it is loaded into.
+   * from the same `@wc-toolkit/ssr` build as the wasm it is loaded into.
    */
   artifact?: Uint8Array;
   /** Props keyed by tag name, applied to every instance of that element. */
@@ -97,7 +97,7 @@ interface RenderResponse {
 export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
   if (options.wasm === undefined) {
     throw new SsrError(
-      "`wasm` is required on this runtime. In Node, import createSsr from '@wc-toolkit/wc-ssr' to load it automatically.",
+      "`wasm` is required on this runtime. In Node, import createSsr from '@wc-toolkit/ssr' to load it automatically.",
     );
   }
   if (options.components !== undefined && options.artifact !== undefined) {

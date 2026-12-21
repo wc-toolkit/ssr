@@ -1,4 +1,4 @@
-# Contributing to @wc-toolkit/wc-ssr-shim
+# Contributing to @wc-toolkit/ssr-shim
 
 The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is bundled into IIFEs, embedded in the wasm module, and used during every server render. Read the [package README](README.md) for what it is for.
 

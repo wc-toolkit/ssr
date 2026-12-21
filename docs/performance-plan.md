@@ -45,4 +45,4 @@ do not claim parity without matching output and isolation guarantees.
   type-checking. Additions must be optional or on a new type (for example `ProfiledSsr`).
 - Run `pnpm test`, the relevant narrow checks, and benchmark comparisons.
 - No claim of parity with native Lit/FAST until measured on equivalent work.
-- Keep all work in `wc-ssr`; no changes in sibling repositories.
+- Keep all work in `ssr`; no changes in sibling repositories.

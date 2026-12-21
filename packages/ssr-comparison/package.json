@@ -1,8 +1,8 @@
 {
-  "name": "@wc-toolkit/wc-ssr-comparison",
+  "name": "@wc-toolkit/ssr-comparison",
   "version": "0.0.0",
   "private": true,
-  "description": "Compares wc-ssr with each framework's own SSR (Lit, FAST). Not published.",
+  "description": "Compares ssr with each framework's own SSR (Lit, FAST). Not published.",
   "type": "module",
   "scripts": {
     "bench": "node bench.mjs"
@@ -12,7 +12,7 @@
     "@microsoft/fast-build": "0.23.1",
     "@microsoft/fast-element": "^2.10.3",
     "@microsoft/fast-ssr": "1.0.0-beta.40",
-    "@wc-toolkit/wc-ssr": "workspace:*",
+    "@wc-toolkit/ssr": "workspace:*",
     "esbuild": "^0.25.0",
     "lit": "^3.3.3"
   },

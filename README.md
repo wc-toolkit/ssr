@@ -1,6 +1,6 @@
-# wc-ssr
+# ssr
 
-Server-side rendering for Web Components. wc-ssr renders each custom element on your page to Declarative Shadow DOM (`<template shadowrootmode="open">`), so the markup is visible before any JavaScript runs.
+Server-side rendering for Web Components. ssr renders each custom element on your page to Declarative Shadow DOM (`<template shadowrootmode="open">`), so the markup is visible before any JavaScript runs.
 
 It works with Vanilla, Lit, FAST, Stencil, and LWC components. The renderer is a QuickJS engine compiled to WebAssembly, so it runs on Node, Bun, Deno, and Cloudflare Workers.
 
@@ -59,11 +59,11 @@ npx esbuild wc/components.js --bundle --format=iife --outfile=dist/components.js
 ### 3. Render a page
 
 ```sh
-npm install @wc-toolkit/wc-ssr
+npm install @wc-toolkit/ssr
 ```
 
 ```js
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 
 const ssr = await createSsr({
   components: componentBundleJs, // dist/components.js, as a string
@@ -89,18 +89,18 @@ Errors from the renderer are thrown as `SsrError`.
 
 The components in these sections come from an npm package. Install the package, plus its framework runtime if it has one, then bundle an entry file that imports it. esbuild resolves the package from `node_modules`, so the bundle contains the package's code. The same bundle serves the renderer and the browser.
 
-The framework sections use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags. The runnable examples in `examples/` import the in-repo `@wc-toolkit/wc-ssr-example-ui` package, which defines the same two tags.
+The framework sections use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags. The runnable examples in `examples/` import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same two tags.
 
 If the package ships a Custom Elements Manifest, import it directly. The package must export it in its `exports` map (`"./custom-elements.json": "./custom-elements.json"`). Without a manifest, every element renders as `minimal`.
 
-The framework helpers live under `@wc-toolkit/wc-ssr/middleware`. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
+The framework helpers live under `@wc-toolkit/ssr/middleware`. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
 
 In Node, `createSsr` loads the wasm for you. Servers that bundle their code (Astro, SvelteKit, Next.js, and Nitro-based apps such as Nuxt, SolidStart, and TanStack Start) can't find it next to the bundle, so the examples pass `wasm` explicitly. Edge runtimes always need it passed in. See [Nitro and bundled servers](#nitro-and-bundled-servers).
 
 ### Astro
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui
+npm install @wc-toolkit/ssr @acme/ui
 npm install -D esbuild
 ```
 
@@ -129,13 +129,13 @@ The middleware reads that bundle as text and the manifest from the package:
 // src/middleware.js
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import { astroMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { createSsr } from "@wc-toolkit/ssr";
+import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
 import components from "../public/components.js?raw";
 import manifest from "@acme/ui/custom-elements.json";
 
 const require = createRequire(import.meta.url);
-const wasm = await readFile(require.resolve("@wc-toolkit/wc-ssr/wasm"));
+const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
 
 const ssr = await createSsr({ wasm, components, manifest });
 
@@ -167,7 +167,7 @@ const title = "Hello from Astro";
 The runnable app is [`examples/sveltekit`](examples/sveltekit/README.md). It uses `@sveltejs/adapter-node` and the Vite build.
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui @sveltejs/kit @sveltejs/adapter-node svelte
+npm install @wc-toolkit/ssr @acme/ui @sveltejs/kit @sveltejs/adapter-node svelte
 npm install -D esbuild vite
 ```
 
@@ -193,12 +193,12 @@ SvelteKit serves `static/` at the site root, so the bundle is available to the b
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Handle } from "@sveltejs/kit";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import { sveltekitHandle } from "@wc-toolkit/wc-ssr/middleware";
+import { createSsr } from "@wc-toolkit/ssr";
+import { sveltekitHandle } from "@wc-toolkit/ssr/middleware";
 import manifest from "@acme/ui/custom-elements.json";
 
 const wcHandle = (async () => {
-  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm"));
+  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
   const components = await readFile(join(process.cwd(), "static/components.js"), "utf8");
   return sveltekitHandle(await createSsr({ wasm, components, manifest }));
 })();
@@ -226,7 +226,7 @@ Load the bundle after the markup in `src/app.html`, and use the tags in a route:
 The runnable app is [`examples/nextjs`](examples/nextjs/README.md). The page is a root route handler, `app/route.ts`, because `createRequestHandler` can only rewrite HTML that a handler returns.
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui next react react-dom
+npm install @wc-toolkit/ssr @acme/ui next react react-dom
 npm install -D esbuild
 ```
 
@@ -251,11 +251,11 @@ The renderer is created in `lib/ssr.ts`. Next.js bundles its server code, so the
 // lib/ssr.ts
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import manifest from "@acme/ui/custom-elements.json";
 
 export const ssrPromise = (async () => {
-  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm"));
+  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
   const components = await readFile(join(process.cwd(), "public/components.js"), "utf8");
   return createSsr({ wasm, components, manifest });
 })();
@@ -265,14 +265,14 @@ The route handler returns the page, and `createRequestHandler` rewrites it:
 
 ```ts
 // app/route.ts
-import { createRequestHandler } from "@wc-toolkit/wc-ssr/middleware";
+import { createRequestHandler } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "@/lib/ssr";
 
 const page = () =>
   new Response(
     `<!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8" /><title>Next.js with wc-ssr</title></head>
+  <head><meta charset="utf-8" /><title>Next.js with ssr</title></head>
   <body>
     <h1>Home from Next.js</h1>
     <acme-counter start="3"></acme-counter>
@@ -292,17 +292,17 @@ Next.js middleware can't rewrite a page that Next renders itself, so serve the p
 ### Cloudflare Workers
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui
+npm install @wc-toolkit/ssr @acme/ui
 npm install -D esbuild wrangler
 ```
 
 ```text
-wc-ssr-worker/
+ssr-worker/
   wrangler.toml
   src/
     components-entry.js    # imports the package
     components.txt         # build output: IIFE bundle
-    wc_ssr_wasm.wasm       # build output: copied from the package
+    ssr_wasm.wasm       # build output: copied from the package
     index.js
 ```
 
@@ -310,7 +310,7 @@ Configure Wrangler to import the wasm and the bundle as modules:
 
 ```toml
 # wrangler.toml
-name = "wc-ssr-worker"
+name = "ssr-worker"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 
@@ -334,15 +334,15 @@ Build the bundle and copy the wasm:
 
 ```sh
 npx esbuild src/components-entry.js --bundle --format=iife --target=es2020 --outfile=src/components.txt
-cp node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm src/
+cp node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm src/
 ```
 
 Workers can't compile WebAssembly from bytes, so pass the module the bundler provides. Create the renderer once, as a promise, and reuse it across requests:
 
 ```js
 // src/index.js
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import wasmModule from "./wc_ssr_wasm.wasm";
+import { createSsr } from "@wc-toolkit/ssr";
+import wasmModule from "./ssr_wasm.wasm";
 import components from "./components.txt";
 import manifest from "@acme/ui/custom-elements.json";
 
@@ -373,7 +373,7 @@ export default {
 No middleware is needed. Render the page with `ssr.render`, and serve the same bundle to the browser:
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui
+npm install @wc-toolkit/ssr @acme/ui
 npm install -D esbuild
 ```
 
@@ -390,7 +390,7 @@ npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=di
 // server.mjs
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import manifest from "@acme/ui/custom-elements.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
@@ -425,7 +425,7 @@ The browser runs the same script, so the components keep their server markup in 
 The runnable app is [`examples/tanstack-start`](examples/tanstack-start/README.md). It uses the Nitro deployment preset.
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui @tanstack/react-start @tanstack/react-router nitro
+npm install @wc-toolkit/ssr @acme/ui @tanstack/react-start @tanstack/react-router nitro
 npm install -D esbuild vite
 ```
 
@@ -440,11 +440,11 @@ The renderer lives in `lib/ssr.ts`. Nitro rejects top-level `await`, so it's cre
 // lib/ssr.ts
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import manifest from "@acme/ui/custom-elements.json";
 
 export const ssrPromise = (async () => {
-  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm"));
+  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
   const components = await readFile(join(process.cwd(), "public/components.js"), "utf8");
   return createSsr({ wasm, components, manifest });
 })();
@@ -455,7 +455,7 @@ A global request middleware in `src/start.ts` rewrites the response from every r
 ```ts
 // src/start.ts
 import { createMiddleware, createStart } from "@tanstack/react-start";
-import { tanstackStartMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { tanstackStartMiddleware } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "../lib/ssr";
 
 const wcSsr = createMiddleware().server(async (options) => {
@@ -502,7 +502,7 @@ Declare the custom element names for TSX (`src/custom-elements.d.ts`), and build
 The runnable app is [`examples/analog`](examples/analog/README.md). Analog's default server runs on Nitro, and the Nitro hooks I checked don't document a way to rewrite the response body, so this example uses a custom server entry. The entry is a Fetchable module (`default export { fetch }`).
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui @analogjs/router @analogjs/platform @analogjs/vite-plugin-angular h3 srvx
+npm install @wc-toolkit/ssr @acme/ui @analogjs/router @analogjs/platform @analogjs/vite-plugin-angular h3 srvx
 npm install -D esbuild vite
 ```
 
@@ -520,7 +520,7 @@ export default defineConfig({
 ```ts
 // src/server/main.ts
 import { createAnalogRequestHandler } from "@analogjs/router/server";
-import { renderResponse } from "@wc-toolkit/wc-ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { components, ssrPromise } from "../../lib/ssr";
 
 const handleAnalogRequest = createAnalogRequestHandler();
@@ -592,7 +592,7 @@ Add `<script src="/components.js"></script>` to `index.html`. A custom server ca
 The runnable app is [`examples/solid-start`](examples/solid-start/README.md). It uses SolidStart v2, which runs on Nitro.
 
 ```sh
-npm install @solidjs/start nitro solid-js @wc-toolkit/wc-ssr @acme/ui
+npm install @solidjs/start nitro solid-js @wc-toolkit/ssr @acme/ui
 npm install -D esbuild vite
 ```
 
@@ -612,7 +612,7 @@ export default defineConfig({
 ```ts
 // src/middleware/index.ts
 import { createMiddleware } from "@solidjs/start/middleware";
-import { solidStartMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { solidStartMiddleware } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "../../lib/ssr";
 
 export default createMiddleware([
@@ -639,11 +639,11 @@ The runnable app is [`examples/react-router`](examples/react-router/README.md). 
 // app/lib/ssr.server.ts
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import manifest from "@acme/ui/custom-elements.json";
 
 export const ssr = await createSsr({
-  wasm: await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm")),
+  wasm: await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm")),
   components: await readFile(join(process.cwd(), "public/components.js"), "utf8"),
   manifest,
 });
@@ -653,7 +653,7 @@ Reveal the default `entry.server.tsx` with `npx react-router reveal entry.server
 
 ```tsx
 // app/entry.server.tsx
-import { renderResponse } from "@wc-toolkit/wc-ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { ssr } from "./lib/ssr.server";
 
 // renderDocument is the revealed default implementation, unchanged.
@@ -687,7 +687,7 @@ Load the bundle from the body of `Layout` in `app/root.tsx`:
 The runnable app is [`examples/nuxt`](examples/nuxt/README.md).
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui nuxt vue
+npm install @wc-toolkit/ssr @acme/ui nuxt vue
 npm install -D esbuild
 ```
 
@@ -710,15 +710,15 @@ export default defineNuxtConfig({
 The server plugin registers `nitroRenderHook` on Nitro's `render:response` hook. Like the other Nitro examples, it creates the renderer in an async function and reads the wasm from the installed package:
 
 ```ts
-// server/plugins/wc-ssr.ts
+// server/plugins/ssr.ts
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import { nitroRenderHook } from "@wc-toolkit/wc-ssr/middleware";
+import { createSsr } from "@wc-toolkit/ssr";
+import { nitroRenderHook } from "@wc-toolkit/ssr/middleware";
 import manifest from "@acme/ui/custom-elements.json";
 
 const ssrPromise = (async () => {
-  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/wc-ssr/dist/wc_ssr_wasm.wasm"));
+  const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
   const components = await readFile(join(process.cwd(), "public/components.js"), "utf8");
   return createSsr({ wasm, components, manifest });
 })();
@@ -732,18 +732,18 @@ Pages use the tags directly. Start the server from the project root, because the
 
 ### 11ty (Eleventy)
 
-The runnable site is [`examples/eleventy`](examples/eleventy/README.md). Eleventy has no runtime server, so wc-ssr runs as a build-time transform.
+The runnable site is [`examples/eleventy`](examples/eleventy/README.md). Eleventy has no runtime server, so ssr runs as a build-time transform.
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/ui
+npm install @wc-toolkit/ssr @acme/ui
 npm install -D @11ty/eleventy esbuild
 ```
 
 ```js
 // eleventy.config.mjs
 import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
-import { eleventyTransform } from "@wc-toolkit/wc-ssr/middleware";
+import { createSsr } from "@wc-toolkit/ssr";
+import { eleventyTransform } from "@wc-toolkit/ssr/middleware";
 import manifest from "@acme/ui/custom-elements.json" with { type: "json" };
 
 export default async function (eleventyConfig) {
@@ -752,7 +752,7 @@ export default async function (eleventyConfig) {
 
   eleventyConfig.ignores.add("README.md");
   eleventyConfig.addPassthroughCopy({ "public/components.js": "components.js" });
-  eleventyConfig.addTransform("wc-ssr", eleventyTransform(ssr));
+  eleventyConfig.addTransform("ssr", eleventyTransform(ssr));
 }
 ```
 
@@ -772,18 +772,18 @@ Build with `esbuild` (for `public/components.js`), then `eleventy`. Each page is
 Two constraints came up in these examples:
 
 - **No top-level `await` in Nitro server code.** Nitro compiles to an ES2019 target. Create the renderer in an async function (`const ssrPromise = (async () => { ... })()`) and await it inside a plugin or a middleware.
-- **Read the wasm from the package.** A bundled server can't find `wc_ssr_wasm.wasm` next to the bundled `@wc-toolkit/wc-ssr` code. Read it from `node_modules/@wc-toolkit/wc-ssr/dist/` and pass `wasm` to `createSsr`. `createSsr` uses the bundled wasm only when `wasm` is omitted.
+- **Read the wasm from the package.** A bundled server can't find `ssr_wasm.wasm` next to the bundled `@wc-toolkit/ssr` code. Read it from `node_modules/@wc-toolkit/ssr/dist/` and pass `wasm` to `createSsr`. `createSsr` uses the bundled wasm only when `wasm` is omitted.
 
 ### Bundler notes
 
 Two details matter once a bundler handles your server code:
 
-- Resolve the wasm through `@wc-toolkit/wc-ssr/wasm`, not a relative path. A relative path points into `dist/` after bundling.
+- Resolve the wasm through `@wc-toolkit/ssr/wasm`, not a relative path. A relative path points into `dist/` after bundling.
 - Import component sources as text (`?raw` in Vite, or your bundler's text loader). Reading them from disk at runtime has the same problem.
 
 ## Component libraries
 
-Lit, FAST, Stencil, and LWC use the same wc-ssr calls as the examples above: bundle the components into one IIFE, pass the bundle and the manifest to `createSsr`, and render. Each library differs only in its build, its manifest, and its hydration mode:
+Lit, FAST, Stencil, and LWC use the same ssr calls as the examples above: bundle the components into one IIFE, pass the bundle and the manifest to `createSsr`, and render. Each library differs only in its build, its manifest, and its hydration mode:
 
 | Library | Build change                                              | Manifest                                | Hydration |
 | ------- | --------------------------------------------------------- | --------------------------------------- | --------- |
@@ -810,7 +810,7 @@ Angular Elements connects without errors but renders nothing on the server yet, 
 Lit components re-render on connect and append a second copy of the markup, so this example uses replace mode and two builds of the same entry. Install the package and `lit`, which it lists as a peer dependency:
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/lit-ui lit
+npm install @wc-toolkit/ssr @acme/lit-ui lit
 npm install -D esbuild
 ```
 
@@ -859,7 +859,7 @@ The server renders with the server bundle and the package's manifest. The cleari
 ```js
 // server.mjs
 import { readFile } from "node:fs/promises";
-import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/wc-ssr";
+import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/ssr";
 import manifest from "@acme/lit-ui/custom-elements.json" with { type: "json" };
 
 const components = await readFile("dist/server.js", "utf8");
@@ -884,7 +884,7 @@ The `start="3"` attribute in the server page must match what the client renders.
 FAST components register with `define({ name })`, which the analyzer doesn't recognize. If the package doesn't ship `x-ssr` metadata for its FAST elements, write those entries yourself and combine them with the package's manifest.
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/fast-ui @microsoft/fast-element
+npm install @wc-toolkit/ssr @acme/fast-ui @microsoft/fast-element
 npm install -D esbuild
 ```
 
@@ -902,7 +902,7 @@ npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=di
 ```js
 // server.mjs
 import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import packaged from "@acme/fast-ui/custom-elements.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
@@ -948,7 +948,7 @@ Set `start` in the constructor so the first render has a value. If the package a
 Stencil libraries are published as built custom elements, so the consumer imports the package and calls the define function that the library exports. Check the library's docs for the name, which is `defineCustomElements` in many Stencil libraries:
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/stencil-ui
+npm install @wc-toolkit/ssr @acme/stencil-ui
 npm install -D esbuild
 ```
 
@@ -968,7 +968,7 @@ The package's manifest carries `x-ssr` metadata for Stencil elements, because th
 ```js
 // server.mjs
 import { readFile } from "node:fs/promises";
-import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/wc-ssr";
+import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/ssr";
 import manifest from "@acme/stencil-ui/custom-elements.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
@@ -989,7 +989,7 @@ export const html = ssr.render(`<!doctype html>
 LWC libraries export component classes rather than registering the elements, so the entry registers them. Install the package and the `lwc` runtime, then bundle with rollup:
 
 ```sh
-npm install @wc-toolkit/wc-ssr @acme/lwc-ui lwc
+npm install @wc-toolkit/ssr @acme/lwc-ui lwc
 npm install -D rollup @rollup/plugin-node-resolve @lwc/rollup-plugin
 ```
 
@@ -1020,7 +1020,7 @@ The package's manifest is used as-is when it has `x-ssr` metadata for its elemen
 ```js
 // server.mjs
 import { readFile } from "node:fs/promises";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import manifest from "@acme/lwc-ui/custom-elements.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
@@ -1040,7 +1040,7 @@ export const html = ssr.render(`<!doctype html>
 The server markup is correct. What the client bundle does with it is a page decision:
 
 - **Keep** (default): the server markup stays. Use this for FAST and LWC. Components that re-render on connect replace it.
-- **Replace**: include `clearServerShadowRootsScript`, exported from `@wc-toolkit/wc-ssr`, before your client bundles. It empties each declarative shadow root so each component renders once. Use this for Lit and Stencil, which otherwise append a second copy. Props in `state` must match what the client renders.
+- **Replace**: include `clearServerShadowRootsScript`, exported from `@wc-toolkit/ssr`, before your client bundles. It empties each declarative shadow root so each component renders once. Use this for Lit and Stencil, which otherwise append a second copy. Props in `state` must match what the client renders.
 
 Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for Vanilla.
 
@@ -1051,7 +1051,7 @@ Whichever mode you pick, load the component bundle after the markup, at the end 
 | Framework | Status                       | Notes                                                                                                                           |
 | --------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Vanilla   | Works, minimal and full tier |                                                                                                                                 |
-| Lit       | Works, full tier             | Bundle the server build with `isServer` set to `true`. See the [host README](packages/wc-ssr/README.md#component-bundles). |
+| Lit       | Works, full tier             | Bundle the server build with `isServer` set to `true`. See the [host README](packages/ssr/README.md#component-bundles). |
 | FAST      | Works, full tier             | Set `start` in the constructor. Hydrates in keep mode.                                                                          |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                                                                             |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin`, synthetic shadow disabled.                                                                     |
@@ -1080,7 +1080,7 @@ Each framework has a runnable example in `examples/`. `pnpm validate:examples` l
 | 11ty (Eleventy)  | [`eleventy`](examples/eleventy)            | `eleventyTransform` (build time)                 | Node test on built output, browser    |
 | Cloudflare Workers | [`worker`](examples/worker)              | `createSsr` with the wasm module                 | wrangler test (no client bundle)      |
 
-The examples import the in-repo `@wc-toolkit/wc-ssr-example-ui` package, which defines the same tags as the `@acme/ui` placeholder used in the framework sections above.
+The examples import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same tags as the `@acme/ui` placeholder used in the framework sections above.
 
 ## Limits
 
@@ -1094,7 +1094,7 @@ The examples import the in-repo `@wc-toolkit/wc-ssr-example-ui` package, which d
 
 | Package                                                               | Purpose                                                  |
 | --------------------------------------------------------------------- | -------------------------------------------------------- |
-| [`@wc-toolkit/wc-ssr`](packages/wc-ssr/README.md)                | Render pages. Public API, middleware, and the wasm path. |
+| [`@wc-toolkit/ssr`](packages/ssr/README.md)                | Render pages. Public API, middleware, and the wasm path. |
 | [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) | Adds `x-ssr` metadata to a Custom Elements Manifest.     |
 
 For the engine internals (tier rules, full-tier DOM workarounds, browser checks, performance), see [docs/engine.md](docs/engine.md). Benchmarks are in [BENCHMARKS.md](BENCHMARKS.md).

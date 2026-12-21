@@ -13,7 +13,7 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start with wc-ssr',
+        title: 'TanStack Start with ssr',
       },
     ],
     links: [

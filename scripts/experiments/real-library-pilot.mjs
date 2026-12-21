@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
-import { createSsr } from "../../packages/wc-ssr/dist/index.js";
+import { createSsr } from "../../packages/ssr/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
 import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
@@ -12,7 +12,7 @@ import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/
 const charm = process.env.CHARM_CORE ?? "/Users/burtonsmith/Projects/charm-ux/core";
 const webawesome = process.env.WEBAWESOME ?? "/Users/burtonsmith/Projects/webawesome/packages/webawesome";
 const chrome = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/wc_ssr_wasm.wasm", import.meta.url));
+const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
 
 const libraries = {
   charm: {

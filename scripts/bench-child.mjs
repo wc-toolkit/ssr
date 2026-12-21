@@ -3,7 +3,7 @@
 // the cold render really is the first render of a new process.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createSsr } from "../packages/wc-ssr/dist/index.js";
+import { createSsr } from "../packages/ssr/dist/index.js";
 import { scenarios } from "./bench-scenarios.mjs";
 
 const WARMUP = 10;
@@ -11,7 +11,7 @@ const id = process.argv[2];
 const scenario = scenarios().find((s) => s.id === id);
 if (!scenario) throw new Error(`unknown scenario ${id}`);
 
-const wasm = readFileSync(new URL("../packages/wc-ssr/dist/wc_ssr_wasm.wasm", import.meta.url));
+const wasm = readFileSync(new URL("../packages/ssr/dist/ssr_wasm.wasm", import.meta.url));
 const now = () => performance.now();
 
 const loadStart = now();

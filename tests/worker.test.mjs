@@ -9,7 +9,7 @@ const port = 8800 + Math.floor(Math.random() * 500);
 let wrangler;
 
 before(async () => {
-  if (!existsSync(`${workerDir}src/components.txt`) || !existsSync(`${workerDir}src/wc_ssr_wasm.wasm`)) {
+  if (!existsSync(`${workerDir}src/components.txt`) || !existsSync(`${workerDir}src/ssr_wasm.wasm`)) {
     throw new Error("examples/worker is not built; run `pnpm build` first");
   }
   wrangler = spawn(`${workerDir}node_modules/.bin/wrangler`, ["dev", "--local", "--port", String(port)], {

@@ -1,4 +1,4 @@
-# How wc-ssr works
+# How ssr works
 
 A guide to the design, the technologies, and the render pipeline. For usage, see the [README](README.md). For contributor details, see [docs/engine.md](docs/engine.md).
 
@@ -6,17 +6,17 @@ A guide to the design, the technologies, and the render pipeline. For usage, see
 
 Declarative Shadow DOM (DSD) lets a server send a component's shadow root as HTML, using `<template shadowrootmode="open">`. The browser attaches it before any JavaScript runs. To produce that markup, something has to execute the component's JavaScript, and that code expects a browser: `HTMLElement`, `attachShadow`, `customElements`, `requestAnimationFrame`, and so on. Node doesn't have those.
 
-wc-ssr runs the real component code in a sandbox that provides a browser-like environment, then extracts each shadow root's HTML. Components are not reimplemented on the server, which is why it works across frameworks.
+ssr runs the real component code in a sandbox that provides a browser-like environment, then extracts each shadow root's HTML. Components are not reimplemented on the server, which is why it works across frameworks.
 
 ## Technologies
 
 | Layer | Technology | Role |
 |---|---|---|
-| Host API | TypeScript (`packages/wc-ssr`) | Public API (`createSsr`, `render`), loads the wasm, talks to it |
-| Renderer core | Rust (`crates/wc-ssr-wasm`) | HTML rewriting, tier decisions, orchestration |
+| Host API | TypeScript (`packages/ssr`) | Public API (`createSsr`, `render`), loads the wasm, talks to it |
+| Renderer core | Rust (`crates/ssr-wasm`) | HTML rewriting, tier decisions, orchestration |
 | JS engine | QuickJS (C) through `rquickjs` 0.14 | Runs the component code |
 | Compilation target | WebAssembly, `wasm32-wasip1` | Makes the renderer portable: Node, Bun, Deno, Workers |
-| WASI shim | `packages/wc-ssr/src/wasi.ts` | The few OS calls the wasm needs: random bytes, a clock, stderr |
+| WASI shim | `packages/ssr/src/wasi.ts` | The few OS calls the wasm needs: random bytes, a clock, stderr |
 | HTML rewriter | `lol_html` 3 (Rust, from Cloudflare) | Streams HTML, finds custom element tags, splices in output |
 | DOM shim | TypeScript (`packages/ssr-shim`), linkedom for the full tier | Browser globals and DOM APIs for the components |
 | Component bundles | esbuild (IIFE) | Your components, bundled so they can run in QuickJS |
@@ -31,11 +31,11 @@ Why QuickJS and not V8? V8 can't easily be compiled to wasm for a server runtime
 ```mermaid
 flowchart TB
   app["Your server<br/>(Node, Bun, Deno, Workers, framework middleware)"]
-  subgraph host["Host: TypeScript (packages/wc-ssr)"]
+  subgraph host["Host: TypeScript (packages/ssr)"]
     api["createSsr / render"]
     wasi["WASI shim<br/>random, clock, stderr"]
   end
-  subgraph wasm["wc_ssr_wasm.wasm (Rust, wasm32-wasip1)"]
+  subgraph wasm["ssr_wasm.wasm (Rust, wasm32-wasip1)"]
     abi["abi.rs<br/>wc_alloc / wc_render / wc_free"]
     rw["rewrite.rs<br/>lol_html pass"]
     man["manifest.rs<br/>x-ssr metadata"]
@@ -56,9 +56,9 @@ flowchart TB
   rw -->|"HTML with DSD templates"| api
 ```
 
-**The host** (`packages/wc-ssr/src/index.ts`) compiles the wasm once, creates an instance, and renders by writing a JSON request into wasm memory and reading back a JSON response. It doesn't know anything about components.
+**The host** (`packages/ssr/src/index.ts`) compiles the wasm once, creates an instance, and renders by writing a JSON request into wasm memory and reading back a JSON response. It doesn't know anything about components.
 
-**The Rust core** (`crates/wc-ssr-wasm/src/`) does the work:
+**The Rust core** (`crates/ssr-wasm/src/`) does the work:
 
 - `lib.rs` is the entry point. It parses the manifest, decides the tier, creates an engine, and runs the rewrite pass.
 - `rewrite.rs` uses `lol_html` to walk the page HTML. For each custom element that has a manifest entry (or any element, when there's no manifest), it asks the engine to render it and splices the result into the output.
@@ -79,7 +79,7 @@ What happens when you call `ssr.render(pageHtml)`:
 ```mermaid
 sequenceDiagram
   participant App as Your server
-  participant Host as wc-ssr host (TS)
+  participant Host as ssr host (TS)
   participant Wasm as wc_render (Rust)
   participant Lol as lol_html rewriter
   participant QJS as QuickJS + shim
@@ -126,7 +126,7 @@ If the manifest is missing, every component the bundle defines is treated as `mi
 
 ## Hydration is your decision
 
-wc-ssr guarantees the server output only. What the client bundle does with it depends on the page:
+ssr guarantees the server output only. What the client bundle does with it depends on the page:
 
 - **Keep** (the default): the server markup stays. FAST and LWC work well this way. Lit and Stencil re-render on connect and end up with duplicate content.
 - **Replace**: `clearServerShadowRootsScript` empties each declarative shadow root before the client bundles run, so each component renders once.
@@ -135,7 +135,7 @@ The engine doesn't emit framework-specific hydration markers, so full hydration 
 
 ## Shipping the wasm
 
-The wasm is built by `pnpm build:wasm` into `packages/wc-ssr/dist/`. That directory is git-ignored and included in the package tarball (`"files": ["dist"]`). The package's `prepack` script rebuilds the shim, wasm, and host before packing, so the tarball always contains a fresh module. Users get a precompiled module and never need a Rust toolchain. The `./wasm` export exposes the file for runtimes that need to load it explicitly, such as Workers.
+The wasm is built by `pnpm build:wasm` into `packages/ssr/dist/`. That directory is git-ignored and included in the package tarball (`"files": ["dist"]`). The package's `prepack` script rebuilds the shim, wasm, and host before packing, so the tarball always contains a fresh module. Users get a precompiled module and never need a Rust toolchain. The `./wasm` export exposes the file for runtimes that need to load it explicitly, such as Workers.
 
 ## Why it's built this way
 
@@ -148,10 +148,10 @@ The wasm is built by `pnpm build:wasm` into `packages/wc-ssr/dist/`. That direct
 
 | To understand | Start with |
 |---|---|
-| Public API and host protocol | `packages/wc-ssr/src/index.ts` |
-| How a render is orchestrated | `crates/wc-ssr-wasm/src/lib.rs` |
-| Per-element rendering rules | `crates/wc-ssr-wasm/src/rewrite.rs` and [docs/engine.md](docs/engine.md) |
-| QuickJS setup and the render call | `crates/wc-ssr-wasm/src/engine.rs` |
+| Public API and host protocol | `packages/ssr/src/index.ts` |
+| How a render is orchestrated | `crates/ssr-wasm/src/lib.rs` |
+| Per-element rendering rules | `crates/ssr-wasm/src/rewrite.rs` and [docs/engine.md](docs/engine.md) |
+| QuickJS setup and the render call | `crates/ssr-wasm/src/engine.rs` |
 | What the components see | `packages/ssr-shim/src/index.ts` (minimal), `full.ts` (full) |
 | How components are classified | `packages/cem-ssr-metadata/src/rules.ts` |
 | Measured performance | [BENCHMARKS.md](BENCHMARKS.md) and [docs/performance-results.md](docs/performance-results.md) |

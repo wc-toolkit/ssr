@@ -1,6 +1,6 @@
-# @wc-toolkit/wc-ssr-worker-example
+# @wc-toolkit/ssr-worker-example
 
-A Cloudflare Worker that server-renders Web Components with `@wc-toolkit/wc-ssr`. Use it as a reference for running the renderer on edge runtimes, where WebAssembly must be precompiled.
+A Cloudflare Worker that server-renders Web Components with `@wc-toolkit/ssr`. Use it as a reference for running the renderer on edge runtimes, where WebAssembly must be precompiled.
 
 ## What it shows
 
@@ -14,7 +14,7 @@ From the repository root:
 
 ```sh
 pnpm build                                   # builds the wasm and host
-pnpm -C examples/worker build:components     # writes src/components.txt and src/wc_ssr_wasm.wasm
+pnpm -C examples/worker build:components     # writes src/components.txt and src/ssr_wasm.wasm
 pnpm -C examples/worker dev                  # wrangler dev --local --port 8787
 ```
 
@@ -22,5 +22,5 @@ Then open `http://localhost:8787/`.
 
 ## Notes
 
-- `src/components.txt` and `src/wc_ssr_wasm.wasm` are build outputs. Regenerate them with `build:components`.
+- `src/components.txt` and `src/ssr_wasm.wasm` are build outputs. Regenerate them with `build:components`.
 - The manifest is written inline in `src/index.js`. Keep its `tagName`s in step with the components.

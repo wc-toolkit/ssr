@@ -296,10 +296,10 @@ importers:
       '@angular/router':
         specifier: ^22.0.0
         version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
       h3:
@@ -345,9 +345,9 @@ importers:
       '@astrojs/node':
         specifier: ^9
         version: 9.5.5(astro@5.18.2(@types/node@26.6.6)(db0@0.3.4)(jiti@2.7.0)(rollup@4.68.8)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@10.2.2)(terser@5.51.4)(typescript@5.9.3))(supports-color@10.2.2)
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
+        version: link:../../packages/ssr
       astro:
         specifier: ^5
         version: 5.18.2(@types/node@26.6.6)(db0@0.3.4)(jiti@2.7.0)(rollup@4.68.8)(sass-embedded@1.108.2)(sass@1.108.2)(supports-color@10.2.2)(terser@5.51.4)(typescript@5.9.3)
@@ -406,10 +406,10 @@ importers:
 
   examples/eleventy:
     dependencies:
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
     devDependencies:
@@ -422,10 +422,10 @@ importers:
 
   examples/nextjs:
     dependencies:
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
       next:
@@ -456,10 +456,10 @@ importers:
 
   examples/nuxt:
     dependencies:
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
       nuxt:
@@ -481,10 +481,10 @@ importers:
       '@react-router/serve':
         specifier: ^8
         version: 8.5.3(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(typescript@5.9.3)
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
       isbot:
@@ -518,10 +518,10 @@ importers:
       '@solidjs/start':
         specifier: ^2.0.0
         version: 2.2.3(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.25.12)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@6.0.3))(crossws@0.4.17(srvx@0.11.22))(solid-js@1.9.20)(supports-color@10.2.2)
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
       nitro:
@@ -543,10 +543,10 @@ importers:
 
   examples/sveltekit:
     dependencies:
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
     devDependencies:
@@ -586,10 +586,10 @@ importers:
       '@tanstack/react-start':
         specifier: 1.170.0
         version: 1.170.0(@types/react@19.3.3)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@22.20.7)(esbuild@0.25.12)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@6.0.3))(esbuild@0.25.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(rollup@4.68.8)(supports-color@10.2.2)(vite-plugin-solid@2.11.17(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@22.20.7)(esbuild@0.25.12)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@6.0.3))(solid-js@1.9.20)(supports-color@10.2.2))
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
-      '@wc-toolkit/wc-ssr-example-ui':
+        version: link:../../packages/ssr
+      '@wc-toolkit/ssr-example-ui':
         specifier: workspace:*
         version: link:../ui-components
       nitro:
@@ -631,9 +631,9 @@ importers:
 
   examples/worker:
     dependencies:
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../../packages/wc-ssr
+        version: link:../../packages/ssr
     devDependencies:
       wrangler:
         specifier: ^4
@@ -674,9 +674,9 @@ importers:
       '@microsoft/fast-ssr':
         specifier: 1.0.0-beta.40
         version: 1.0.0-beta.40(@microsoft/fast-element@2.10.5)
-      '@wc-toolkit/wc-ssr':
+      '@wc-toolkit/ssr':
         specifier: workspace:*
-        version: link:../wc-ssr
+        version: link:../ssr
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
@@ -690,7 +690,7 @@ importers:
         specifier: ^0.18.15
         version: 0.18.15
 
-  packages/wc-ssr:
+  packages/ssr:
     devDependencies:
       '@types/node':
         specifier: ^26.6.6

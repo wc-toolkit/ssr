@@ -1,6 +1,6 @@
-# @wc-toolkit/wc-ssr-eleventy-example
+# @wc-toolkit/ssr-eleventy-example
 
-An Eleventy site that server-renders Web Components at build time. `eleventy.config.mjs` adds the `eleventyTransform` from `@wc-toolkit/wc-ssr/middleware` to every `.html` output.
+An Eleventy site that server-renders Web Components at build time. `eleventy.config.mjs` adds the `eleventyTransform` from `@wc-toolkit/ssr/middleware` to every `.html` output.
 
 ## Run it
 

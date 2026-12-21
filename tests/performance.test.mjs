@@ -81,7 +81,7 @@ test("a page with no eligible element is returned unchanged", () => {
 });
 
 test("a component bundle that fails to compile is reported on every page, as before", () => {
-  const compileError = { name: "SsrError", message: /^wc-ssr-components\.js failed to compile/ };
+  const compileError = { name: "SsrError", message: /^ssr-components\.js failed to compile/ };
   assert.throws(() => brokenSsr.render("<p>no components</p>"), compileError);
   assert.throws(() => brokenSsr.render('<my-counter start="1"></my-counter>'), compileError);
 });

@@ -1,4 +1,4 @@
-# Contributing to @wc-toolkit/wc-ssr-stencil-example
+# Contributing to @wc-toolkit/ssr-stencil-example
 
 This example checks that a Stencil `dist-custom-elements` build renders through the engine. It is tested by `tests/stencil.test.mjs`. Read the [example README](README.md) first.
 

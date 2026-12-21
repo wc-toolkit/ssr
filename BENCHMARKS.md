@@ -1,4 +1,4 @@
-# wc-ssr benchmarks
+# ssr benchmarks
 
 Node v24.17.0, darwin arm64, Apple M1 Pro, 32 GB RAM
 Measured 2026-12-01 with `node scripts/bench.mjs` (label `rerun`).

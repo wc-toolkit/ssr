@@ -1,6 +1,6 @@
-# @wc-toolkit/wc-ssr-nuxt-example
+# @wc-toolkit/ssr-nuxt-example
 
-A Nuxt app that server-renders Web Components. `server/plugins/wc-ssr.ts` adds `nitroRenderHook` from `@wc-toolkit/wc-ssr/middleware` to Nitro's `render:response` hook, so every server-rendered page gets Declarative Shadow DOM.
+A Nuxt app that server-renders Web Components. `server/plugins/ssr.ts` adds `nitroRenderHook` from `@wc-toolkit/ssr/middleware` to Nitro's `render:response` hook, so every server-rendered page gets Declarative Shadow DOM.
 
 `nuxt.config.ts` loads the bundle in the browser and tells Vue that `acme-*` tags are custom elements.
 

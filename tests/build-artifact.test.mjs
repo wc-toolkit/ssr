@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, rm, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { buildArtifact } from "../packages/wc-ssr/dist/build.js";
-import { createSsr } from "../packages/wc-ssr/dist/index.js";
+import { buildArtifact } from "../packages/ssr/dist/build.js";
+import { createSsr } from "../packages/ssr/dist/index.js";
 import { readExample, wasm } from "./helpers.mjs";
 
 const manifest = { modules: [{ declarations: [{ tagName: "my-counter", "x-ssr": {} }] }] };

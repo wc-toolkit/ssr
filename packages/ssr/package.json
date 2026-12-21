@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr",
+  "name": "@wc-toolkit/ssr",
   "version": "0.0.0",
   "description": "Server-side rendering for Web Components, via a WebAssembly renderer",
   "keywords": [
@@ -11,8 +11,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wc-toolkit/wc-ssr.git",
-    "directory": "packages/wc-ssr"
+    "url": "git+https://github.com/wc-toolkit/ssr.git",
+    "directory": "packages/ssr"
   },
   "files": [
     "dist"
@@ -34,7 +34,7 @@
       "types": "./dist/build.d.ts",
       "default": "./dist/build.js"
     },
-    "./wasm": "./dist/wc_ssr_wasm.wasm"
+    "./wasm": "./dist/ssr_wasm.wasm"
   },
   "publishConfig": {
     "access": "public",

@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-solid-start-example",
+  "name": "@wc-toolkit/ssr-solid-start-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@solidjs/start": "^2.0.0",
-    "@wc-toolkit/wc-ssr": "workspace:*",
-    "@wc-toolkit/wc-ssr-example-ui": "workspace:*",
+    "@wc-toolkit/ssr": "workspace:*",
+    "@wc-toolkit/ssr-example-ui": "workspace:*",
     "nitro": "^3.0.260610-beta",
     "solid-js": "^1.9.14",
     "vite": "^8.0.0"

@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-nuxt-example",
+  "name": "@wc-toolkit/ssr-nuxt-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
     "start": "node .output/server/index.mjs"
   },
   "dependencies": {
-    "@wc-toolkit/wc-ssr": "workspace:*",
-    "@wc-toolkit/wc-ssr-example-ui": "workspace:*",
+    "@wc-toolkit/ssr": "workspace:*",
+    "@wc-toolkit/ssr-example-ui": "workspace:*",
     "nuxt": "^4",
     "vue": "^3"
   },

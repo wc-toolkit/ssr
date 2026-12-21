@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSsr, SsrError } from "../packages/wc-ssr/dist/index.js";
+import { createSsr, SsrError } from "../packages/ssr/dist/index.js";
 import { wasm } from "./helpers.mjs";
 
 const loopingComponent = `customElements.define("loop-el", class extends HTMLElement {

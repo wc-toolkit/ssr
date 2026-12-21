@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createSsr } from "../../packages/wc-ssr/dist/index.js";
+import { createSsr } from "../../packages/ssr/dist/index.js";
 
 // Deliberately NOT a public renderer. The caller knows the complete set of tags
 // on this route, and supplies a separately built component bundle for each tier.
 // The current engine accepts one bundle and picks its tier from all declarations
 // in the manifest, including declarations absent from the page.
-const wasm = readFileSync(new URL("../../packages/wc-ssr/dist/wc_ssr_wasm.wasm", import.meta.url));
+const wasm = readFileSync(new URL("../../packages/ssr/dist/ssr_wasm.wasm", import.meta.url));
 const vanilla = readFileSync(new URL("../../examples/components.js", import.meta.url), "utf8");
 const lit = readFileSync(new URL("../../examples/lit/dist/counter.js", import.meta.url), "utf8");
 const declarations = [

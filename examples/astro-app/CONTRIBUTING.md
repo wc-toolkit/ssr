@@ -1,4 +1,4 @@
-# Contributing to @wc-toolkit/wc-ssr-astro-example
+# Contributing to @wc-toolkit/ssr-astro-example
 
 This example checks that the renderer works inside an Astro server build. It is tested end to end by `tests/astro.test.mjs`, which `pnpm test` runs. Read the [example README](README.md) first.
 
@@ -12,7 +12,7 @@ This example checks that the renderer works inside an Astro server build. It is 
 ## Rules
 
 - Keep the example minimal. It exists to show integration, not features. Put renderer features in the host or shim, with tests in `tests/`.
-- Import the wasm through `require.resolve("@wc-toolkit/wc-ssr/wasm")`. A relative path breaks once the middleware is bundled (see the host README's wasm path section).
+- Import the wasm through `require.resolve("@wc-toolkit/ssr/wasm")`. A relative path breaks once the middleware is bundled (see the host README's wasm path section).
 - Keep the manifest in step with the components. A component that is in the page must be declared in the manifest with the right `x-ssr`.
 - Do not commit `dist/`, `.astro/`, or `node_modules/`.
 

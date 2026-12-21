@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSsr } from "../packages/wc-ssr/dist/index.js";
+import { createSsr } from "../packages/ssr/dist/index.js";
 import { wasm } from "./helpers.mjs";
 
 const components = `

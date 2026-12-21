@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-example-ui",
+  "name": "@wc-toolkit/ssr-example-ui",
   "version": "0.0.0",
   "private": true,
   "type": "module",

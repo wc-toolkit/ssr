@@ -1,6 +1,6 @@
 # @wc-toolkit/cem-ssr-metadata
 
-Adds `x-ssr` metadata to each custom element in a Custom Elements Manifest. The [wc-ssr](../../README.md) renderer reads that metadata to choose how to render each component.
+Adds `x-ssr` metadata to each custom element in a Custom Elements Manifest. The [ssr](../../README.md) renderer reads that metadata to choose how to render each component.
 
 The package has two entry points, one for each manifest tool:
 

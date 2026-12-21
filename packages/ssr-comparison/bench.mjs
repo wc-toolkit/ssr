@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { createSsr } from "@wc-toolkit/wc-ssr";
+import { createSsr } from "@wc-toolkit/ssr";
 import { measure } from "./measure.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -45,13 +45,13 @@ results.push(...JSON.parse(execFileSync(process.execPath, [here("fast-native.mjs
 results.push(...JSON.parse(execFileSync(process.execPath, [here("stencil-native.mjs")], { encoding: "utf8" })));
 results.push(...JSON.parse(execFileSync(process.execPath, [here("fast-build.mjs")], { encoding: "utf8" })));
 
-// wc-ssr renders the same components.
-const wasm = readFileSync(new URL("packages/wc-ssr/dist/wc_ssr_wasm.wasm", root));
+// ssr renders the same components.
+const wasm = readFileSync(new URL("packages/ssr/dist/ssr_wasm.wasm", root));
 const LIT_ONE = '<lit-counter start="3"></lit-counter>';
 const FAST_ONE = '<fast-counter start="3"></fast-counter>';
 for (const [framework, tag, one, page, components] of [
-  ["wc-ssr (Lit component)", "lit-counter", LIT_ONE, `<main>${LIT_ONE.repeat(50)}</main>`, "lit-counter"],
-  ["wc-ssr (FAST component)", "fast-counter", FAST_ONE, `<main>${FAST_ONE.repeat(50)}</main>`, "fast-counter"],
+  ["ssr (Lit component)", "lit-counter", LIT_ONE, `<main>${LIT_ONE.repeat(50)}</main>`, "lit-counter"],
+  ["ssr (FAST component)", "fast-counter", FAST_ONE, `<main>${FAST_ONE.repeat(50)}</main>`, "fast-counter"],
 ]) {
   const ssr = await createSsr({
     wasm: wasm.buffer.slice(0),
@@ -69,13 +69,13 @@ const imperative = await createSsr({
   components: readFileSync(here("dist/imperative.js"), "utf8"),
 });
 const fidelity = {
-  "wc-ssr": imperative.render("<fast-imperative></fast-imperative>"),
+  "ssr": imperative.render("<fast-imperative></fast-imperative>"),
   "FAST SSR": execFileSync(process.execPath, [here("fast-imperative.mjs")], { encoding: "utf8" }).trim(),
 };
 
 const f = (n) => (n < 10 ? n.toFixed(2) : n.toFixed(1));
 const lines = [
-  "# SSR comparison: wc-ssr vs Lit SSR vs FAST SSR",
+  "# SSR comparison: ssr vs Lit SSR vs FAST SSR",
   "",
   `Node ${process.version}, ${process.platform} ${process.arch}. Measured ${new Date().toISOString().slice(0, 10)} with \`pnpm -C packages/ssr-comparison bench\`. Single process per renderer, serial renders.`,
   "",
@@ -92,7 +92,7 @@ const lines = [
   "",
   "The component's `connectedCallback` appends a `<span>` to its shadow root.",
   "",
-  `- wc-ssr: \`${fidelity["wc-ssr"]}\``,
+  `- ssr: \`${fidelity["ssr"]}\``,
   `- FAST SSR: \`${fidelity["FAST SSR"]}\``,
   "- FAST Build: not applicable. It renders declarative templates, which have no component class, so there is no `connectedCallback` to run.",
   "- Stencil: not measured. Its fixture has no imperative DOM work.",
@@ -103,8 +103,8 @@ const lines = [
   "- **FAST SSR is deprecated** upstream and points to `@microsoft/fast-build` and `@microsoft/webui`. It needs `@microsoft/fast-element` 2.x, so this comparison uses FAST 2 on both sides. The FAST Build row is the successor's own renderer.",
   "- **Stencil** renders through its hydrate app (`dist-hydrate-script`). Each render creates a DOM window, so the call is async.",
   "- **FAST Build** renders compiled declarative templates through a Rust native addon. It has no component class, so its row is a floor for template-only rendering, not a like-for-like component benchmark.",
-  "- **wc-ssr** runs each component's own client code in a DOM, so imperative changes reach the output. It adds no framework-specific markers, so hydration uses the replace or keep modes in the main README.",
-  "- Renders are serial, in one process per renderer. The native renderers run in plain JavaScript. wc-ssr runs inside a wasm QuickJS runtime and creates a fresh one per render.",
+  "- **ssr** runs each component's own client code in a DOM, so imperative changes reach the output. It adds no framework-specific markers, so hydration uses the replace or keep modes in the main README.",
+  "- Renders are serial, in one process per renderer. The native renderers run in plain JavaScript. ssr runs inside a wasm QuickJS runtime and creates a fresh one per render.",
   "",
 ];
 writeFileSync(here("COMPARISON.md"), lines.join("\n"));

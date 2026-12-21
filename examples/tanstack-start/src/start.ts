@@ -1,5 +1,5 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
-import { tanstackStartMiddleware } from "@wc-toolkit/wc-ssr/middleware";
+import { tanstackStartMiddleware } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "../lib/ssr";
 
 const wcSsr = createMiddleware().server(async (options) => {

@@ -1,5 +1,5 @@
 {
-  "name": "@wc-toolkit/wc-ssr-elements-example",
+  "name": "@wc-toolkit/ssr-elements-example",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -52,7 +52,7 @@ thread_local! {
 
 const MAX_CACHED_BUNDLES: usize = 16;
 
-const SHIM_MODULE: &str = "wc-ssr-shim.js";
+const SHIM_MODULE: &str = "ssr-shim.js";
 const ARTIFACT_MAGIC: &[u8; 8] = b"WCSSRART";
 const ARTIFACT_VERSION: u32 = 1;
 const ARTIFACT_HEADER_LEN: usize = 8 + 4 + 8;
@@ -63,7 +63,7 @@ pub enum Bundle<'a> {
     Source(&'a str),
     Artifact,
 }
-const BUNDLE_MODULE: &str = "wc-ssr-components.js";
+const BUNDLE_MODULE: &str = "ssr-components.js";
 
 pub struct Engine {
     context: Context,
@@ -219,7 +219,7 @@ pub fn compile_artifact(source: &str) -> Result<Vec<u8>, String> {
 /// Checks an artifact's header, then keeps its bytecode for the renders that follow.
 pub fn load_artifact(artifact: &[u8]) -> Result<(), String> {
     if artifact.len() < ARTIFACT_HEADER_LEN || &artifact[..8] != ARTIFACT_MAGIC {
-        return Err("not a wc-ssr artifact; build one with compileComponents".to_string());
+        return Err("not a ssr artifact; build one with compileComponents".to_string());
     }
     let version = u32::from_le_bytes(artifact[8..12].try_into().expect("four bytes"));
     if version != ARTIFACT_VERSION {
@@ -227,7 +227,7 @@ pub fn load_artifact(artifact: &[u8]) -> Result<(), String> {
     }
     let fingerprint = u64::from_le_bytes(artifact[12..20].try_into().expect("eight bytes"));
     if fingerprint != build_fingerprint() {
-        return Err("artifact was built by a different wc-ssr build; rebuild it with compileComponents".to_string());
+        return Err("artifact was built by a different ssr build; rebuild it with compileComponents".to_string());
     }
     ARTIFACT.with(|slot| *slot.borrow_mut() = Some(artifact[ARTIFACT_HEADER_LEN..].to_vec()));
     Ok(())

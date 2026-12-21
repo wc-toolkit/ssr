@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { cem, createTestSsr, readExample } from "../tests/helpers.mjs";
-import { clearServerShadowRootsScript } from "../packages/wc-ssr/dist/index.js";
+import { clearServerShadowRootsScript } from "../packages/ssr/dist/index.js";
 
 const cases = [
   {

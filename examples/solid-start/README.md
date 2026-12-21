@@ -1,6 +1,6 @@
-# @wc-toolkit/wc-ssr-solid-start-example
+# @wc-toolkit/ssr-solid-start-example
 
-A SolidStart v2 app that server-renders Web Components. `src/middleware/index.ts` adds `solidStartMiddleware` from `@wc-toolkit/wc-ssr/middleware` to the request pipeline, so every server-rendered page gets Declarative Shadow DOM.
+A SolidStart v2 app that server-renders Web Components. `src/middleware/index.ts` adds `solidStartMiddleware` from `@wc-toolkit/ssr/middleware` to the request pipeline, so every server-rendered page gets Declarative Shadow DOM.
 
 `vite.config.ts` registers the middleware with `solidStart({ middleware })`. `src/entry-server.tsx` loads the browser bundle.
 
