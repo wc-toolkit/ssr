@@ -1,0 +1,12 @@
+{
+  "name": "@wc-toolkit/ssr-aws-lambda-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:components": "node build-components.mjs"
+  },
+  "dependencies": {
+    "@wc-toolkit/ssr": "workspace:*"
+  }
+}

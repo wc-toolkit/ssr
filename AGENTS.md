@@ -26,7 +26,7 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 | Wasm ABI (`wc_alloc`, `wc_free`, `wc_render`) or render reply shape | `crates/ssr-wasm` and `packages/ssr/src` | Change both sides together. Cover in `tests/api.test.mjs`, then `pnpm test` |
 | Manifest contract (`x-ssr` fields)                  | `packages/cem-ssr-metadata/src/types.ts`, `crates/ssr-wasm/src/manifest.rs` | Change both. Cover in `tests/manifest-render.test.mjs`, then `pnpm test`     |
 | Benchmarks (temporary, see Docs)                    | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench`                                       |
-| Examples (astro, worker, vercel-edge, stencil, eleventy, nuxt, react-router, tanstack-start, solid-start, analog, sveltekit, nextjs, elements) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
+| Examples (astro, worker, vercel-edge, aws-lambda, stencil, eleventy, nuxt, react-router, tanstack-start, solid-start, analog, sveltekit, nextjs, elements) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
 
 Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package check, then run `pnpm test` once before handing off.
 

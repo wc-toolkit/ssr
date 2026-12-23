@@ -769,6 +769,37 @@ title: Home
 
 Build with `esbuild` (for `public/components.js`), then `eleventy`. Each page is rendered with the default `state` from `createSsr`, because transforms receive only the HTML.
 
+### AWS Lambda
+
+The runnable handler is [`examples/aws-lambda`](examples/aws-lambda/README.md). It uses the Node.js runtime, so the renderer loads its wasm from the package and no bundler is needed.
+
+```js
+// src/index.mjs
+import { readFile } from "node:fs/promises";
+import { createSsr } from "@wc-toolkit/ssr";
+
+const ssrPromise = readFile(new URL("../dist/components.js", import.meta.url), "utf8").then((components) =>
+  createSsr({ components, manifest }),
+);
+
+export async function handler(event) {
+  const ssr = await ssrPromise;
+  const html = ssr.render(pageHtml);
+  return { statusCode: 200, headers: { "content-type": "text/html; charset=utf-8" }, body: html };
+}
+```
+
+Create the renderer once, outside the handler, so warm invocations reuse it. Ship `node_modules/@wc-toolkit/ssr` in the deployment package, because the wasm file lives there. To cut cold-start time, build an artifact with `buildArtifact` (see [Precompiled components](packages/ssr/README.md#precompiled-components)) and pass `artifact` instead of `components`.
+
+### Static hosting on AWS (S3 and CloudFront)
+
+Static output needs no runtime. Render at build time, then upload the files:
+
+- Astro: `astro build --config astro.static.config.mjs` (see [`examples/astro-app`](examples/astro-app/README.md)). Eleventy and other static generators work the same way, through their build-time transform.
+- Upload `dist/` to an S3 bucket and serve it through a CloudFront distribution with the bucket as origin, using origin access control so the bucket stays private.
+
+Only the build-time render is tested in this repository. The upload and CloudFront setup are not run here.
+
 ### Nitro and bundled servers
 
 Two constraints came up in these examples:
@@ -1082,6 +1113,7 @@ Each framework has a runnable example in `examples/`. `pnpm validate:examples` l
 | 11ty (Eleventy)  | [`eleventy`](examples/eleventy)            | `eleventyTransform` (build time)                 | Node test on built output, browser    |
 | Cloudflare Workers | [`worker`](examples/worker)              | `createSsr` with the wasm module                 | wrangler test (no client bundle)      |
 | Vercel Edge Functions | [`vercel-edge`](examples/vercel-edge) | `createSsr` with the `?module` wasm import      | esbuild bundle test (not deployed)    |
+| AWS Lambda       | [`aws-lambda`](examples/aws-lambda)        | `handler` on the Node.js runtime                 | Node handler test (not deployed)      |
 
 The examples import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same tags as the `@acme/ui` placeholder used in the framework sections above.
 
@@ -1091,7 +1123,7 @@ The examples import the in-repo `@wc-toolkit/ssr-example-ui` package, which defi
 - `@consume` context is not supported.
 - Nesting depth is limited to 15.
 - `Intl` only covers `NumberFormat`. Date and time formatting is not available yet.
-- Tested runtimes: Node 24, Bun 1.3, Deno 2.9, and Cloudflare Workers (`workerd`). Vercel Edge is checked with a local esbuild bundle and handler run, not `vercel build` or a deployed function. Other edge hosts haven't been run.
+- Tested runtimes: Node 24, Bun 1.3, Deno 2.9, and Cloudflare Workers (`workerd`). Vercel Edge is checked with a local esbuild bundle and handler run, not `vercel build` or a deployed function. The AWS Lambda handler is checked by calling it in Node, not by deploying to Lambda. Other edge hosts haven't been run.
 - `style.sheet` on a `<style>` element is an empty sheet on the full tier. Its `cssRules` is always empty, so components that read parsed CSS rules on the server see none.
 - Vercel Edge's gzipped code limit is 1 MB on Hobby and 2 MB on Pro. The renderer's wasm is about 0.78 MB gzipped with the size-focused release profile in `Cargo.toml` and the empty CSS stub, so it fits Hobby. The component bundle and handler add a few KB more.
 
