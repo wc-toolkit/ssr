@@ -6,8 +6,8 @@ The package has two entry points, one for each manifest tool:
 
 | Tool                                                                                     | Import                                   | TypeScript                               |
 | ---------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
+| [CEM Generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | Uses the generator's TypeScript          |
 | [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata`           | Uses the analyzer's own TypeScript (5.x) |
-| [cem-generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | Uses the generator's TypeScript          |
 
 Both entries apply the same classification rules. The generator entry also resolves base classes across files, so a component that extends a base class in another file is classified from its real base.
 
