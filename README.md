@@ -1138,11 +1138,4 @@ For the engine internals (tier rules, full-tier DOM workarounds, browser checks,
 
 ## Contributing
 
-```sh
-brew install wasi-libc   # QuickJS's C code needs a WASI sysroot
-pnpm install
-pnpm test                # builds the shims, examples, wasm and host, then runs tests
-pnpm validate:examples       # loads each runnable example in headless Chrome (needs Chrome)
-```
-
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow. Each package has its own `CONTRIBUTING.md`.
