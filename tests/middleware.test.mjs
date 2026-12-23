@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 import {
   renderResponse,
   createRequestHandler,
@@ -13,7 +13,7 @@ import {
 } from "../packages/ssr/dist/middleware.js";
 
 const ssr = await createTestSsr({
-  manifest: cem([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]),
+  manifest: ssrManifest([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]),
   components: readExample("examples/components.js"),
 });
 

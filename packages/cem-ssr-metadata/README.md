@@ -28,21 +28,17 @@ interface SsrMetadata {
 
 ## SSR manifest
 
-The plugin writes one JSON file, the SSR manifest. It lists each custom element that has metadata, and nothing else:
+The plugin writes one JSON file, the SSR manifest. It is an object keyed by tag name, with one entry per custom element that has metadata, and nothing else:
 
 ```json
 {
-  "schemaVersion": "1.0.0",
-  "modules": [
-    {
-      "declarations": [
-        {
-          "tagName": "my-card",
-          "x-ssr": { "framework": "vanilla", "domComplexity": "minimal", "dependencies": [], "needsLightDomChildren": false, "needsAncestorStack": false }
-        }
-      ]
-    }
-  ]
+  "my-card": {
+    "framework": "vanilla",
+    "domComplexity": "minimal",
+    "dependencies": [],
+    "needsLightDomChildren": false,
+    "needsAncestorStack": false
+  }
 }
 ```
 
@@ -81,7 +77,7 @@ The SSR manifest is written when `generateCem` runs, and the returned manifest h
 
 The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
 
-`reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest:
+`reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest. It returns the object that `writeReducedManifest` writes:
 
 ```js
 import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";

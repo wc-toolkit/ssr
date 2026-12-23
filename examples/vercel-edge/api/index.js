@@ -5,14 +5,8 @@ import components from "../lib/components.js";
 export const config = { runtime: "edge" };
 
 const manifest = {
-  modules: [
-    {
-      declarations: [
-        { tagName: "my-counter", "x-ssr": {} },
-        { tagName: "my-card", "x-ssr": {} },
-      ],
-    },
-  ],
+  "my-counter": {},
+  "my-card": {},
 };
 
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components });

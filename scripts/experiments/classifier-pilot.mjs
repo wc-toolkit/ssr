@@ -21,9 +21,7 @@ assert.ok(existsSync(tsconfig) && componentModules.length > 20, "webawesome chec
 
 const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
 const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
-const declarations = manifest.modules
-  .flatMap((module) => module.declarations ?? [])
-  .filter((d) => d.tagName && d["x-ssr"]);
+const declarations = Object.entries(manifest).map(([tagName, metadata]) => ({ tagName, "x-ssr": metadata }));
 assert.ok(declarations.length > 20, `expected many elements, got ${declarations.length}`);
 
 // Server build: Lit's isServer flag is true, as in Lit's own SSR build. Components that guard
@@ -56,9 +54,7 @@ const built = await build({
 });
 const components = built.outputFiles[0].text;
 
-const ssrManifest = {
-  modules: [{ declarations: declarations.map((d) => ({ tagName: d.tagName, "x-ssr": d["x-ssr"] })) }],
-};
+const ssrManifest = Object.fromEntries(declarations.map((d) => [d.tagName, d["x-ssr"]]));
 const ssr = await createSsr({ wasm, manifest: ssrManifest, components });
 
 // Test-only fixtures inside the library source are not published components.
@@ -80,16 +76,9 @@ for (const declaration of publishedDeclarations) {
 
 // Second check: would a client-only component render on the server if the classifier allowed it?
 // If it does, the classification is a false positive that drops server output unnecessarily.
-const forcedManifest = {
-  modules: [
-    {
-      declarations: publishedDeclarations.map((d) => ({
-        tagName: d.tagName,
-        "x-ssr": { ...d["x-ssr"], domComplexity: "full" },
-      })),
-    },
-  ],
-};
+const forcedManifest = Object.fromEntries(
+  publishedDeclarations.map((d) => [d.tagName, { ...d["x-ssr"], domComplexity: "full" }]),
+);
 const forced = await createSsr({ wasm, manifest: forcedManifest, components });
 for (const row of rows.filter((r) => r.complexity === "client-only")) {
   try {

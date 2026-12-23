@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const decl = (tagName, meta = {}) => ({ tagName, "x-ssr": meta });
-const manifestOf = (...declarations) => ({ modules: [{ declarations }] });
+const manifestOf = (...declarations) =>
+  Object.fromEntries(declarations.map(({ tagName, "x-ssr": meta }) => [tagName, meta]));
 
 // Scenarios are shared by the orchestrator (scripts/bench.mjs) and the per-process
 // child (scripts/bench-child.mjs). `iterations` is the number of timed warm renders

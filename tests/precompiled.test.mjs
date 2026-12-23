@@ -9,7 +9,7 @@ const components = `customElements.define("pre-el", class extends HTMLElement {
   connectedCallback() { this.attachShadow({ mode: "open" }).innerHTML = "<p>pre</p>"; }
 });`;
 
-const manifest = { modules: [{ declarations: [{ tagName: "pre-el", "x-ssr": { domComplexity: "full" } }] }] };
+const manifest = { "pre-el": { domComplexity: "full" } };
 
 test("the first render of a new instance does not compile the shim", async () => {
   const ssr = await createSsr({ wasm, manifest, components });

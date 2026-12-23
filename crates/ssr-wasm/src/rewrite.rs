@@ -1,12 +1,12 @@
 use crate::engine::Engine;
 use crate::light_dom::{self, LightQueues};
-use crate::manifest::{DomComplexity, SsrMetadata};
+use crate::manifest::{DomComplexity, Metadata};
 use lol_html::html_content::{ContentType, Element};
 use lol_html::{element, rewrite_str, Settings};
 use serde::Serialize;
 use serde_json::Value;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 pub const MAX_DEPTH: usize = 15;
@@ -24,7 +24,7 @@ pub struct Ancestor {
 }
 
 pub struct Renderer<'a> {
-    pub metadata: &'a HashMap<String, SsrMetadata>,
+    pub metadata: &'a Metadata,
     pub engine: &'a Engine,
     pub state: &'a Value,
     pub track_ancestors: bool,

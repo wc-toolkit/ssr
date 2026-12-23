@@ -941,26 +941,14 @@ import packaged from "@acme/fast-ui/ssr-manifest.json" with { type: "json" };
 const components = await readFile("dist/components.js", "utf8");
 
 const manifest = {
-  modules: [
-    ...packaged.modules,
-    {
-      declarations: [
-        {
-          kind: "class",
-          name: "AcmeFastCounter",
-          tagName: "acme-fast-counter",
-          customElement: true,
-          "x-ssr": {
-            framework: "fast",
-            domComplexity: "full",
-            dependencies: [],
-            needsLightDomChildren: false,
-            needsAncestorStack: false,
-          },
-        },
-      ],
-    },
-  ],
+  ...packaged,
+  "acme-fast-counter": {
+    framework: "fast",
+    domComplexity: "full",
+    dependencies: [],
+    needsLightDomChildren: false,
+    needsAncestorStack: false,
+  },
 };
 
 const ssr = await createSsr({ components, manifest });

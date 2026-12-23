@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr } from "./helpers.mjs";
+import { ssrManifest, createTestSsr } from "./helpers.mjs";
 
 // Regression coverage for browser APIs that the full shim must accept during a render:
 // event dispatch from firstUpdated, form-associated internals, and load-time globals.
@@ -22,7 +22,7 @@ customElements.define("compat-widget", CompatWidget);
 
 test("a component can emit events, use attachInternals, and read navigator during a render", async () => {
   const ssr = await createTestSsr({
-    manifest: cem([
+    manifest: ssrManifest([
       { kind: "class", name: "CompatWidget", tagName: "compat-widget", "x-ssr": { domComplexity: "full" } },
     ]),
     components,
@@ -59,7 +59,7 @@ customElements.define("clone-parent", CloneParent);
 
 test("an observed attribute on a template clone reaches the component", async () => {
   const ssr = await createTestSsr({
-    manifest: cem([
+    manifest: ssrManifest([
       { kind: "class", name: "CloneChild", tagName: "clone-child", "x-ssr": { domComplexity: "full" } },
       { kind: "class", name: "CloneParent", tagName: "clone-parent", "x-ssr": { domComplexity: "full" } },
     ]),

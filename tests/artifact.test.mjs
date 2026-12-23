@@ -4,7 +4,7 @@ import { compileComponents, createSsr, SsrError } from "../packages/ssr/dist/ind
 import { readExample, wasm } from "./helpers.mjs";
 
 const components = readExample("examples/components.js");
-const manifest = { modules: [{ declarations: [{ tagName: "my-counter", "x-ssr": {} }] }] };
+const manifest = { "my-counter": {} };
 const page = '<my-counter start="3"></my-counter><my-counter></my-counter>';
 
 const boom = `customElements.define("boom-artifact", class extends HTMLElement {

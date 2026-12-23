@@ -6,7 +6,7 @@ import { buildArtifact } from "../packages/ssr/dist/build.js";
 import { createSsr } from "../packages/ssr/dist/index.js";
 import { readExample, wasm } from "./helpers.mjs";
 
-const manifest = { modules: [{ declarations: [{ tagName: "my-counter", "x-ssr": {} }] }] };
+const manifest = { "my-counter": {} };
 const page = '<my-counter start="3"></my-counter>';
 const input = fileURLToPath(new URL("../examples/components.js", import.meta.url));
 const output = fileURLToPath(new URL("../tmp/build-artifact/nested/components.wcssr", import.meta.url));

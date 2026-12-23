@@ -1,12 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { cem, createTestSsr, readExample } from "../tests/helpers.mjs";
+import { createTestSsr, readExample, ssrManifest } from "../tests/helpers.mjs";
 import { clearServerShadowRootsScript } from "../packages/ssr/dist/index.js";
 
 const cases = [
   {
     name: "vanilla",
     components: readExample("examples/components.js"),
-    manifest: cem([
+    manifest: ssrManifest([
       { kind: "class", name: "MyCounter", tagName: "my-counter" },
       { kind: "class", name: "MyCard", tagName: "my-card" },
       { kind: "class", name: "MyBadge", tagName: "my-badge", "x-ssr": { staticStyles: ".badge { color: red; }" } },
@@ -18,13 +18,13 @@ const cases = [
   {
     name: "lit",
     components: readExample("examples/lit/dist/counter.js"),
-    manifest: cem([{ kind: "class", name: "LitCounter", tagName: "lit-counter", "x-ssr": { domComplexity: "full" } }]),
+    manifest: ssrManifest([{ kind: "class", name: "LitCounter", tagName: "lit-counter", "x-ssr": { domComplexity: "full" } }]),
     html: '<lit-counter start="3"></lit-counter>',
   },
   {
     name: "fast",
     components: readExample("examples/fast/dist/counter.js"),
-    manifest: cem([
+    manifest: ssrManifest([
       { kind: "class", name: "FastCounter", tagName: "fast-counter", "x-ssr": { domComplexity: "full" } },
     ]),
     html: '<fast-counter start="3"></fast-counter>',
@@ -32,7 +32,7 @@ const cases = [
   {
     name: "stencil",
     components: readExample("examples/stencil/dist-bundle/counter.js"),
-    manifest: cem([
+    manifest: ssrManifest([
       { kind: "class", name: "StencilCounter", tagName: "stencil-counter", "x-ssr": { domComplexity: "full" } },
     ]),
     html: '<stencil-counter start="3"></stencil-counter>',
@@ -40,7 +40,7 @@ const cases = [
   {
     name: "lwc",
     components: readExample("examples/lwc/dist/counter.js"),
-    manifest: cem([{ kind: "class", name: "Counter", tagName: "c-counter", "x-ssr": { domComplexity: "full" } }]),
+    manifest: ssrManifest([{ kind: "class", name: "Counter", tagName: "c-counter", "x-ssr": { domComplexity: "full" } }]),
     html: '<c-counter start="3"></c-counter>',
   },
 ];

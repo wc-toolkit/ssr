@@ -21,9 +21,7 @@ const declarations = new Map(
     module.declarations.map((declaration) => [declaration.name, { module: module.path, ...declaration }]),
   ),
 );
-const ssrByTag = new Map(
-  JSON.parse(readFileSync(output, "utf8")).modules[0].declarations.map((entry) => [entry.tagName, entry["x-ssr"]]),
-);
+const ssrByTag = new Map(Object.entries(JSON.parse(readFileSync(output, "utf8"))));
 const ssrOf = (name) => ssrByTag.get(declarations.get(name)?.tagName);
 
 test("the custom elements manifest carries no x-ssr", () => {

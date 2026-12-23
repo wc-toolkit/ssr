@@ -13,7 +13,7 @@ const declarations = [
   { tagName: "my-counter", "x-ssr": { domComplexity: "minimal", dependencies: [] } },
   { tagName: "lit-counter", "x-ssr": { domComplexity: "full", dependencies: [] } },
 ];
-const manifest = (entries) => ({ modules: [{ declarations: entries }] });
+const manifest = (entries) => Object.fromEntries(entries.map((entry) => [entry.tagName, entry["x-ssr"]]));
 const byTag = new Map(declarations.map((entry) => [entry.tagName, entry]));
 
 function closure(initialTags) {

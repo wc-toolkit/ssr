@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createSsr } from "../packages/ssr/dist/index.js";
 import { createRequestHandler, renderResponse } from "../packages/ssr/dist/middleware.js";
-import { createTestSsr, cem, readExample, wasm } from "./helpers.mjs";
+import { createTestSsr, ssrManifest, readExample, wasm } from "./helpers.mjs";
 
-const manifest = cem([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]);
+const manifest = ssrManifest([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]);
 const components = readExample("examples/components.js");
 
 test("createSsr returns an object whose render output has no profile data", async () => {
@@ -50,9 +50,28 @@ test("with a manifest, elements it does not list are left untouched", async () =
   const ssr = await createSsr({
     wasm,
     components,
-    manifest: cem([{ kind: "class", name: "Other", tagName: "other-tag" }]),
+    manifest: ssrManifest([{ kind: "class", name: "Other", tagName: "other-tag" }]),
   });
   assert.equal(ssr.render('<my-counter start="3"></my-counter>'), '<my-counter start="3"></my-counter>');
+});
+
+test("the manifest is read when createSsr is called, not on each render", async () => {
+  const declarations = [{ kind: "class", name: "MyCounter", tagName: "my-counter", "x-ssr": { domComplexity: "full" } }];
+  const manifestObject = JSON.parse(ssrManifest(declarations));
+  const expected = (await createSsr({ wasm, components, manifest: JSON.parse(ssrManifest(declarations)) })).render(
+    '<my-counter start="3"></my-counter>',
+  );
+  const ssr = await createSsr({ wasm, components, manifest: manifestObject });
+  for (const tag of Object.keys(manifestObject)) delete manifestObject[tag];
+  assert.equal(ssr.render('<my-counter start="3"></my-counter>'), expected);
+  assert.notEqual(expected, '<my-counter start="3"></my-counter>');
+});
+
+test("an invalid manifest fails when createSsr is called", async () => {
+  await assert.rejects(createSsr({ wasm, components, manifest: "{" }), {
+    name: "SsrError",
+    message: /invalid manifest/,
+  });
 });
 
 test("the Node entry loads the bundled wasm when wasm is omitted", async () => {

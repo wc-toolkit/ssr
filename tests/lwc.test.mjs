@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 
 const bundle = readExample("examples/lwc/dist/counter.js");
-const manifest = cem([{ kind: "class", name: "Counter", tagName: "c-counter", "x-ssr": { domComplexity: "full" } }]);
+const manifest = ssrManifest([{ kind: "class", name: "Counter", tagName: "c-counter", "x-ssr": { domComplexity: "full" } }]);
 
 const ssr = await createTestSsr({ manifest, components: bundle });
 

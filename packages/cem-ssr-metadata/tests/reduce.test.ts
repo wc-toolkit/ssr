@@ -28,21 +28,17 @@ describe("reduceManifest", () => {
     });
 
     expect(reduced).toEqual({
-      schemaVersion: "1.0.0",
-      modules: [
-        {
-          declarations: [
-            {
-              tagName: "my-card",
-              "x-ssr": { framework: "lit", domComplexity: "full", dependencies: ["my-icon"], needsLightDomChildren: true, needsAncestorStack: false },
-            },
-          ],
-        },
-      ],
+      "my-card": {
+        framework: "lit",
+        domComplexity: "full",
+        dependencies: ["my-icon"],
+        needsLightDomChildren: true,
+        needsAncestorStack: false,
+      },
     });
   });
 
   it("returns an empty manifest when there is nothing to keep", () => {
-    expect(reduceManifest({})).toEqual({ schemaVersion: "1.0.0", modules: [{ declarations: [] }] });
+    expect(reduceManifest({})).toEqual({});
   });
 });

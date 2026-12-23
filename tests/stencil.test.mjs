@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 
 const bundle = readExample("examples/stencil/dist-bundle/counter.js");
-const manifest = cem([
+const manifest = ssrManifest([
   { kind: "class", name: "StencilCounter", tagName: "stencil-counter", "x-ssr": { domComplexity: "full" } },
 ]);
 const ssr = await createTestSsr({ manifest, components: bundle });

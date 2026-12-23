@@ -85,6 +85,7 @@ interface WasmExports {
   wc_render(ptr: number, len: number): bigint;
   wc_compile_artifact(ptr: number, len: number): bigint;
   wc_load_artifact(ptr: number, len: number): bigint;
+  wc_load_manifest(ptr: number, len: number): bigint;
 }
 
 interface RenderResponse {
@@ -117,6 +118,8 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
       : typeof options.manifest === "string"
         ? options.manifest
         : JSON.stringify(options.manifest);
+  const loadedManifest = callEnvelope(exports, "wc_load_manifest", manifestJson);
+  if (!loadedManifest.ok) throw new SsrError(loadedManifest.message);
   const defaultStateJson = JSON.stringify(options.state ?? {});
   const limits = {
     timeoutMs: limitValue(options.limits?.timeoutMs, DEFAULT_TIMEOUT_MS),
@@ -125,7 +128,6 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
 
   const request = (rawHtml: string, renderOptions: RenderOptions | undefined) => ({
     rawHtml,
-    manifestJson,
     componentBundleJs: options.components ?? "",
     stateJson: renderOptions?.state ? JSON.stringify(renderOptions.state) : defaultStateJson,
     limits,
@@ -160,7 +162,7 @@ export async function compileComponents(options: { wasm: SsrOptions["wasm"]; com
   return compiled.bytes;
 }
 
-type EnvelopeExport = "wc_compile_artifact" | "wc_load_artifact";
+type EnvelopeExport = "wc_compile_artifact" | "wc_load_artifact" | "wc_load_manifest";
 
 /** Calls a wasm function that returns a status byte then a payload, and frees the reply. */
 function callEnvelope(

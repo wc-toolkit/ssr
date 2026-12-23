@@ -22,9 +22,9 @@ const componentModules = readdirSync(componentsDir, { withFileTypes: true })
 
 const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
 const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
-const declarations = manifest.modules
-  .flatMap((module) => module.declarations ?? [])
-  .filter((d) => d.tagName && d["x-ssr"] && !d.tagName.startsWith("test-"));
+const declarations = Object.entries(manifest)
+  .map(([tagName, metadata]) => ({ tagName, "x-ssr": metadata }))
+  .filter((d) => !d.tagName.startsWith("test-"));
 
 // Same server build as the classifier pilot: Lit's isServer flag is true.
 const isServerFlag = {
@@ -73,7 +73,7 @@ const browserBundle = (
 
 const ssr = await createSsr({
   wasm,
-  manifest: { modules: [{ declarations: declarations.map((d) => ({ tagName: d.tagName, "x-ssr": d["x-ssr"] })) }] },
+  manifest: Object.fromEntries(declarations.map((d) => [d.tagName, d["x-ssr"]])),
   components: serverBundle,
 });
 

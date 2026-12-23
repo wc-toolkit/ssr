@@ -11,7 +11,7 @@ const ssr = await createSsr({
   wasm,
   components,
   manifest: {
-    modules: [{ declarations: [{ tagName: "astro-counter", "x-ssr": {} }] }],
+    "astro-counter": {},
   },
 });
 

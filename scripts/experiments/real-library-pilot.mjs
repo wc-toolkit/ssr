@@ -45,9 +45,7 @@ for (const [library, paths] of Object.entries(libraries)) {
   // litPlugin supplies the declared slots that the metadata reads (as in Web Awesome's own config).
   const manifest = reduceManifest(generateCem({ tsConfigPath: paths.tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
   const byTag = new Map();
-  for (const declaration of manifest.modules.flatMap((module) => module.declarations ?? [])) {
-    if (declaration.tagName && declaration["x-ssr"]) byTag.set(declaration.tagName, declaration["x-ssr"]);
-  }
+  for (const [tagName, metadata] of Object.entries(manifest)) byTag.set(tagName, metadata);
   generated.set(library, byTag);
 }
 
@@ -131,16 +129,7 @@ try {
     const bundle = bundles.get(testCase.library);
     const ssr = await createSsr({
       wasm,
-      manifest: {
-        modules: [
-          {
-            declarations: [...generated.get(testCase.library)].map(([tagName, metadata]) => ({
-              tagName,
-              "x-ssr": metadata,
-            })),
-          },
-        ],
-      },
+      manifest: Object.fromEntries(generated.get(testCase.library)),
       components: bundle,
     });
     const serverHtml = ssr.render(testCase.markup);

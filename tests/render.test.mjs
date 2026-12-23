@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 
 const components = readExample("examples/components.js");
 
-const manifest = cem([
+const manifest = ssrManifest([
   { kind: "class", name: "MyCounter", tagName: "my-counter" },
   { kind: "class", name: "MyCard", tagName: "my-card", "x-ssr": { dependencies: [] } },
   {
@@ -84,7 +84,7 @@ test("stops with an error when nesting exceeds the depth limit", async () => {
   // Its own manifest: a document with an ancestor-tracking component runs on the full tier,
   // where a self-rendering component overflows the stack before the depth limit applies.
   const loop = await createTestSsr({
-    manifest: cem([{ kind: "class", name: "MyLoop", tagName: "my-loop", "x-ssr": { dependencies: ["my-loop"] } }]),
+    manifest: ssrManifest([{ kind: "class", name: "MyLoop", tagName: "my-loop", "x-ssr": { dependencies: ["my-loop"] } }]),
     components,
   });
   assert.throws(() => loop.render("<my-loop></my-loop>"), /maximum nesting depth of 15 exceeded/);
@@ -105,7 +105,7 @@ test("captures light DOM for each host in document order", () => {
 });
 
 test("full tier renders Vanilla elements the same as the minimal tier", async () => {
-  const fullManifest = cem([{ kind: "class", name: "MyCard", tagName: "my-card", "x-ssr": { domComplexity: "full" } }]);
+  const fullManifest = ssrManifest([{ kind: "class", name: "MyCard", tagName: "my-card", "x-ssr": { domComplexity: "full" } }]);
   const full = await createTestSsr({ manifest: fullManifest, components });
   const state = { "my-card": { items: ["a", "b"] } };
   assert.equal(full.render("<my-card></my-card>", { state }), render("<my-card></my-card>", state));

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr } from "./helpers.mjs";
+import { ssrManifest, createTestSsr } from "./helpers.mjs";
 
 const components = `
 class XOuter extends HTMLElement {
@@ -34,7 +34,7 @@ class XCard extends HTMLElement {
 customElements.define("x-card", XCard);
 `;
 
-const manifest = cem([
+const manifest = ssrManifest([
   { kind: "class", name: "XOuter", tagName: "x-outer", "x-ssr": {} },
   { kind: "class", name: "XHost", tagName: "x-host", "x-ssr": { dependencies: ["x-card"] } },
   { kind: "class", name: "XCard", tagName: "x-card", "x-ssr": { domComplexity: "full", needsAncestorStack: true } },

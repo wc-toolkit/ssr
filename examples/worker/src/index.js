@@ -3,14 +3,8 @@ import wasmModule from "./ssr_wasm.wasm";
 import components from "./components.txt";
 
 const manifest = {
-  modules: [
-    {
-      declarations: [
-        { tagName: "my-counter", "x-ssr": {} },
-        { tagName: "my-card", "x-ssr": {} },
-      ],
-    },
-  ],
+  "my-counter": {},
+  "my-card": {},
 };
 
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components });

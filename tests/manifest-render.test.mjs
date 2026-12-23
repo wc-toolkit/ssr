@@ -28,10 +28,7 @@ test("the examples manifest drives the Stencil render", async () => {
 });
 
 test("the analyzer and cem-generator SSR manifests give every example element the same x-ssr", () => {
-  const ssrByTag = (doc) =>
-    new Map(
-      doc.modules.flatMap((module) => (module.declarations ?? []).map((d) => [d.tagName, d["x-ssr"] ?? null])),
-    );
+  const ssrByTag = (doc) => new Map(Object.entries(doc));
   const fromAnalyzer = ssrByTag(analyzed);
   const fromGenerator = ssrByTag(manifest);
   const byName = (a, b) => a.localeCompare(b);

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 
 const element = (tagName, tier) =>
-  cem([
+  ssrManifest([
     {
       kind: "class",
       name: tagName,

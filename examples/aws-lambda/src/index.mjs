@@ -2,14 +2,8 @@ import { readFile } from "node:fs/promises";
 import { createSsr } from "@wc-toolkit/ssr";
 
 const manifest = {
-  modules: [
-    {
-      declarations: [
-        { tagName: "my-counter", "x-ssr": {} },
-        { tagName: "my-card", "x-ssr": {} },
-      ],
-    },
-  ],
+  "my-counter": {},
+  "my-card": {},
 };
 
 const ssrPromise = readFile(new URL("../dist/components.js", import.meta.url), "utf8").then((components) =>

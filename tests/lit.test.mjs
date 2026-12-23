@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 
 const bundle = readExample("examples/lit/dist/counter.js");
 
 const litManifest = (domComplexity) =>
-  cem([{ kind: "class", name: "LitCounter", tagName: "lit-counter", "x-ssr": { domComplexity } }]);
+  ssrManifest([{ kind: "class", name: "LitCounter", tagName: "lit-counter", "x-ssr": { domComplexity } }]);
 
 test("renders a Lit element on the full tier, from attributes", async () => {
   const ssr = await createTestSsr({ manifest: litManifest("full"), components: bundle });

@@ -40,8 +40,8 @@ customElements.define("life-order", class extends HTMLElement {
 });
 `;
 
-const declare = (tagName, tier) => ({ tagName, "x-ssr": tier === "full" ? { domComplexity: "full" } : {} });
-const manifestFor = (tags, tier) => ({ modules: [{ declarations: tags.map((tag) => declare(tag, tier)) }] });
+const manifestFor = (tags, tier) =>
+  Object.fromEntries(tags.map((tag) => [tag, tier === "full" ? { domComplexity: "full" } : {}]));
 
 const renderBody = (ssr, html) => ssr.render(html).replace(/<template[^>]*>|<\/template>/g, "");
 

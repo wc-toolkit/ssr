@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr } from "./helpers.mjs";
+import { ssrManifest, createTestSsr } from "./helpers.mjs";
 
 const components = `
 customElements.define("sheet-probe", class extends HTMLElement {
@@ -15,7 +15,7 @@ customElements.define("sheet-probe", class extends HTMLElement {
 
 test("a full-tier component can read style.sheet, which is empty on the server", async () => {
   const ssr = await createTestSsr({
-    manifest: cem([{ kind: "class", name: "SheetProbe", tagName: "sheet-probe", "x-ssr": { domComplexity: "full" } }]),
+    manifest: ssrManifest([{ kind: "class", name: "SheetProbe", tagName: "sheet-probe", "x-ssr": { domComplexity: "full" } }]),
     components,
   });
   const html = ssr.render("<sheet-probe></sheet-probe>");

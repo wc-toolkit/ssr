@@ -55,7 +55,7 @@ for (const [framework, tag, one, page, components] of [
 ]) {
   const ssr = await createSsr({
     wasm: wasm.buffer.slice(0),
-    manifest: { modules: [{ declarations: [{ tagName: tag, "x-ssr": { domComplexity: "full" } }] }] },
+    manifest: { [tag]: { domComplexity: "full" } },
     components: readFileSync(here(`dist/${components}.js`), "utf8"),
   });
   results.push({ framework, ...(await measure("1 element", 200, async () => ssr.render(one))) });
@@ -65,7 +65,7 @@ for (const [framework, tag, one, page, components] of [
 // Fidelity: does imperative DOM work in connectedCallback reach the output?
 const imperative = await createSsr({
   wasm: wasm.buffer.slice(0),
-  manifest: { modules: [{ declarations: [{ tagName: "fast-imperative", "x-ssr": { domComplexity: "full" } }] }] },
+  manifest: { "fast-imperative": { domComplexity: "full" } },
   components: readFileSync(here("dist/imperative.js"), "utf8"),
 });
 const fidelity = {

@@ -7,7 +7,6 @@ use std::mem::ManuallyDrop;
 #[serde(rename_all = "camelCase")]
 struct RenderRequest {
     raw_html: String,
-    manifest_json: String,
     component_bundle_js: String,
     state_json: String,
     #[serde(default)]
@@ -107,7 +106,21 @@ pub unsafe extern "C" fn wc_load_artifact(ptr: *const u8, len: usize) -> u64 {
     envelope(crate::engine::load_artifact(input).map(|()| Vec::new()))
 }
 
-/// Takes a JSON request `{rawHtml, manifestJson, componentBundleJs, stateJson, profile?}`
+/// Parses a manifest (an empty string means none) and keeps it for this instance's renders, as
+/// `wc_load_artifact` does for artifacts. See `envelope`.
+///
+/// # Safety
+/// `ptr` and `len` must describe a readable buffer, such as one from `wc_alloc`.
+#[no_mangle]
+pub unsafe extern "C" fn wc_load_manifest(ptr: *const u8, len: usize) -> u64 {
+    let input = std::slice::from_raw_parts(ptr, len);
+    let result = std::str::from_utf8(input)
+        .map_err(|err| format!("manifest is not UTF-8: {err}"))
+        .and_then(crate::manifest::load);
+    envelope(result.map(|()| Vec::new()))
+}
+
+/// Takes a JSON request `{rawHtml, componentBundleJs, stateJson, profile?, limits?, artifact?}`
 /// and returns a packed `(ptr << 32) | len` pointing at a JSON response `{ok, html}` or
 /// `{ok, error}`. With `profile: true` the response also has `profile` (stage timings).
 /// The caller must free it with `wc_free`.
@@ -120,7 +133,6 @@ pub unsafe extern "C" fn wc_render(ptr: *const u8, len: usize) -> u64 {
     let response = match serde_json::from_slice::<RenderRequest>(input) {
         Ok(request) if request.profile => match crate::render_html_profiled(
             &request.raw_html,
-            &request.manifest_json,
             bundle_of(&request),
             &request.state_json,
             request.limits,
@@ -130,7 +142,6 @@ pub unsafe extern "C" fn wc_render(ptr: *const u8, len: usize) -> u64 {
         },
         Ok(request) => match crate::render_html(
             &request.raw_html,
-            &request.manifest_json,
             bundle_of(&request),
             &request.state_json,
             request.limits,

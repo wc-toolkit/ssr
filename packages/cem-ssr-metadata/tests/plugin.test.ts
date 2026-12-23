@@ -12,11 +12,8 @@ function analyzeFiles(files: Record<string, string>) {
     ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true),
   );
   const manifest = create({ modules, plugins: [ssrMetadataPlugin({ output })] });
-  const reduced = JSON.parse(readFileSync(output, "utf8")) as {
-    modules: { declarations: { tagName: string; "x-ssr": Record<string, unknown> }[] }[];
-  };
-  const ssr = new Map<string, Record<string, unknown>>();
-  for (const declaration of reduced.modules[0].declarations) ssr.set(declaration.tagName, declaration["x-ssr"]);
+  const reduced = JSON.parse(readFileSync(output, "utf8")) as Record<string, Record<string, unknown>>;
+  const ssr = new Map<string, Record<string, unknown>>(Object.entries(reduced));
   return { manifest, ssr };
 }
 

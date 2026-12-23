@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cem, createTestSsr, readExample } from "./helpers.mjs";
+import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
 
 const components = `${readExample("examples/components.js")}
 customElements.define("boom-el", class extends HTMLElement {
@@ -33,7 +33,7 @@ customElements.define("flaky-el", class extends HTMLElement {
 });
 `;
 
-const manifest = cem([
+const manifest = ssrManifest([
   { kind: "class", name: "MyCounter", tagName: "my-counter" },
   { kind: "class", name: "MyApp", tagName: "my-app", "x-ssr": { dependencies: ["my-counter"] } },
   { kind: "class", name: "MyHidden", tagName: "my-hidden", "x-ssr": { domComplexity: "client-only" } },

@@ -7,10 +7,8 @@ export interface ReducedDeclaration {
   "x-ssr": SsrMetadata;
 }
 
-export interface ReducedManifest {
-  schemaVersion: string;
-  modules: { declarations: ReducedDeclaration[] }[];
-}
+/** The SSR manifest: metadata by tag name, `{ "my-card": { ... } }`. */
+export type ReducedManifest = Record<string, SsrMetadata>;
 
 export const DEFAULT_OUTPUT = "./ssr-manifest.json";
 
@@ -19,13 +17,10 @@ export const DEFAULT_OUTPUT = "./ssr-manifest.json";
  * without `x-ssr` are left out, because the renderer renders only the elements a manifest lists.
  */
 export function reduceDeclarations(declarations: ReducedDeclaration[]): ReducedManifest {
-  return { schemaVersion: "1.0.0", modules: [{ declarations }] };
+  return Object.fromEntries(declarations.map((declaration) => [declaration.tagName, declaration["x-ssr"]]));
 }
 
-/**
- * Keeps only what the renderer reads from a Custom Elements Manifest: each element's `tagName`
- * and `x-ssr`.
- */
+/** Keeps the tag and `x-ssr` of each declaration in a manifest that already has `x-ssr`. */
 export function reduceManifest(manifest: { modules?: { declarations?: unknown[] }[] }): ReducedManifest {
   const declarations: ReducedDeclaration[] = [];
   for (const module of manifest.modules ?? []) {
