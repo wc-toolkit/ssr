@@ -10,28 +10,24 @@
           "name": "AcmeCounter",
           "tagName": "acme-counter",
           "customElement": true,
-          "attributes": [{ "name": "start" }],
-          "x-ssr": {
-            "framework": "vanilla",
-            "domComplexity": "minimal",
-            "dependencies": [],
-            "needsLightDomChildren": false,
-            "needsAncestorStack": false
-          }
+          "attributes": [
+            {
+              "name": "start"
+            }
+          ]
         },
         {
           "kind": "class",
           "name": "AcmeCard",
           "tagName": "acme-card",
           "customElement": true,
-          "members": [{ "kind": "field", "name": "items", "default": "[]" }],
-          "x-ssr": {
-            "framework": "vanilla",
-            "domComplexity": "minimal",
-            "dependencies": [],
-            "needsLightDomChildren": false,
-            "needsAncestorStack": false
-          }
+          "members": [
+            {
+              "kind": "field",
+              "name": "items",
+              "default": "[]"
+            }
+          ]
         }
       ]
     }

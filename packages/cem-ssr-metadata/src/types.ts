@@ -10,3 +10,11 @@ export interface SsrMetadata {
   needsAncestorStack: boolean;
   staticStyles?: string;
 }
+
+export interface SsrMetadataPluginOptions {
+  /**
+   * Where the reduced SSR manifest is written, relative to the working directory. `false` writes
+   * no file. The default is `./ssr-manifest.json`.
+   */
+  output?: string | false;
+}

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Handle } from '@sveltejs/kit';
 import { createSsr } from '@wc-toolkit/ssr';
 import { sveltekitHandle } from '@wc-toolkit/ssr/middleware';
-import manifest from '@wc-toolkit/ssr-example-ui/custom-elements.json';
+import manifest from '@wc-toolkit/ssr-example-ui/ssr-manifest.json';
 
 const wcHandle = (async () => {
 	const wasm = await readFile(join(process.cwd(), 'node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm'));

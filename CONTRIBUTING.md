@@ -9,7 +9,7 @@ ssr is a pnpm monorepo with a Rust crate. It renders Web Components to Declarati
 | `crates/ssr-wasm`                                                      | Rust crate (not on npm)         | The renderer: QuickJS engine, manifest reader, rewriting, and the wasm exports.                         |
 | `packages/ssr`                                                    | `@wc-toolkit/ssr`            | Public host API, middleware, wasm path. [Guide](packages/ssr/CONTRIBUTING.md)                   |
 | `packages/ssr-shim`                                                          | `@wc-toolkit/ssr-shim`      | Browser-API shim embedded in the wasm module. Private. [Guide](packages/ssr-shim/CONTRIBUTING.md)          |
-| `packages/cem-ssr-metadata`                                               | `@wc-toolkit/cem-ssr-metadata`  | CEM analyzer plugin that sets `x-ssr`. [Guide](packages/cem-ssr-metadata/CONTRIBUTING.md)               |
+| `packages/cem-ssr-metadata`                                               | `@wc-toolkit/cem-ssr-metadata`  | Analyzer and cem-generator plugins that write the SSR manifest with `x-ssr`. [Guide](packages/cem-ssr-metadata/CONTRIBUTING.md) |
 | `packages/ssr-comparison`                                                 | `@wc-toolkit/ssr-comparison` | Benchmark against Lit SSR and FAST SSR. Not published. [Guide](packages/ssr-comparison/CONTRIBUTING.md) |
 | `examples/astro-app`, `examples/worker`, `examples/vercel-edge`, `examples/aws-lambda`, `examples/stencil` | `@wc-toolkit/ssr-*-example`  | Integration examples, tested end to end.                                                                |
 | `examples/lit`, `examples/fast`, `examples/lwc`, `examples/components.js` | (no package)                    | Component fixtures used by the tests.                                                                   |
@@ -39,7 +39,7 @@ cargo test -p ssr-wasm
 
 - Keep the engine framework-agnostic. Do not add per-framework code paths to the renderer or the host. A framework-specific difference is fixed by a generic DOM or custom-element behavior in the shim, with a regression test.
 - Keep the public API stable. Additions must be optional or on new types. Behavior changes need a test and a line in the relevant README.
-- Treat generated files as output: `dist/`, `target/`, `.astro/`, `.wrangler/`, `node_modules/`, `custom-elements.json` (except `examples/manifest/custom-elements.generator.json`, which the examples use), and `tmp/`. Change the source, then rebuild.
+- Treat generated files as output: `dist/`, `target/`, `.astro/`, `.wrangler/`, `node_modules/`, `custom-elements.json`, `ssr-manifest.json`, and `tmp/`. The examples read `examples/manifest/ssr-manifest.json` and the hand-written `examples/ui-components/ssr-manifest.json`. Change the source, then rebuild.
 - Do not modify libraries you measure against (Web Awesome, Charm UX). Bundle them in memory from their checkouts.
 - Use the workspace's package manager. Don't add `package-lock.json` or `yarn.lock`.
 - After renaming or adding a package, run `pnpm install` so `pnpm-lock.yaml` and the workspace links update.

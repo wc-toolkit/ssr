@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createTestSsr, readExample } from "./helpers.mjs";
 
-const manifest = JSON.parse(
-  readFileSync(new URL("../examples/manifest/custom-elements.generator.json", import.meta.url), "utf8"),
-);
+const manifest = JSON.parse(readFileSync(new URL("../examples/manifest/ssr-manifest.json", import.meta.url), "utf8"));
 const analyzed = JSON.parse(
-  readFileSync(new URL("../examples/manifest/custom-elements.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../examples/manifest/analyzer-ssr-manifest.json", import.meta.url), "utf8"),
 );
 
 test("the examples manifest drives the Lit render, with its styles emitted once", async () => {
@@ -29,12 +27,10 @@ test("the examples manifest drives the Stencil render", async () => {
   );
 });
 
-test("the analyzer and cem-generator manifests give every example element the same x-ssr", () => {
+test("the analyzer and cem-generator SSR manifests give every example element the same x-ssr", () => {
   const ssrByTag = (doc) =>
     new Map(
-      doc.modules.flatMap((module) =>
-        (module.declarations ?? []).filter((d) => d.tagName).map((d) => [d.tagName, d["x-ssr"] ?? null]),
-      ),
+      doc.modules.flatMap((module) => (module.declarations ?? []).map((d) => [d.tagName, d["x-ssr"] ?? null])),
     );
   const fromAnalyzer = ssrByTag(analyzed);
   const fromGenerator = ssrByTag(manifest);

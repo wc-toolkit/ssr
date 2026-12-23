@@ -1,6 +1,6 @@
 # @wc-toolkit/cem-ssr-metadata
 
-Adds `x-ssr` metadata to each custom element in a Custom Elements Manifest. The [ssr](../../README.md) renderer reads that metadata to choose how to render each component.
+Writes an SSR manifest with `x-ssr` metadata for each custom element. The [ssr](../../README.md) renderer reads that manifest to choose how to render each component. The Custom Elements Manifest gets no SSR metadata.
 
 The package has two entry points, one for each manifest tool:
 
@@ -13,7 +13,7 @@ Both entries apply the same classification rules. The generator entry also resol
 
 ## Metadata
 
-For every custom element class it sets:
+For every custom element class it writes:
 
 ```ts
 interface SsrMetadata {
@@ -26,6 +26,30 @@ interface SsrMetadata {
 }
 ```
 
+## SSR manifest
+
+The plugin writes one JSON file, the SSR manifest. It lists each custom element that has metadata, and nothing else:
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "declarations": [
+        {
+          "tagName": "my-card",
+          "x-ssr": { "framework": "vanilla", "domComplexity": "minimal", "dependencies": [], "needsLightDomChildren": false, "needsAncestorStack": false }
+        }
+      ]
+    }
+  ]
+}
+```
+
+The renderer renders only the elements a manifest lists, so an element without an entry is left for the client. Pass the file to `createSsr` as its `manifest`.
+
+The option `output` sets where the file is written, relative to the working directory. The default is `./ssr-manifest.json`. Pass `false` to write no file.
+
 ## Custom Elements Manifest Analyzer
 
 ```js
@@ -35,11 +59,11 @@ import ssrMetadata from "@wc-toolkit/cem-ssr-metadata";
 export default {
   globs: ["src/**/*.{js,ts}"],
   outdir: ".",
-  plugins: [ssrMetadata()],
+  plugins: [ssrMetadata({ output: "dist/ssr-manifest.json" })],
 };
 ```
 
-Then run `cem analyze`. The output in `custom-elements.json` contains `x-ssr` on each element declaration.
+Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
 
 ## cem-generator
 
@@ -49,11 +73,21 @@ import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 
 const manifest = generateCem({
   tsConfigPath: "tsconfig.json",
-  plugins: [ssrMetadataPlugin()],
+  plugins: [ssrMetadataPlugin({ output: "dist/ssr-manifest.json" })],
 });
 ```
 
+The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
+
 The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
+
+`reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest:
+
+```js
+import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
+
+const ssrManifest = reduceManifest(JSON.parse(cemJson));
+```
 
 ## How the values are chosen
 
@@ -65,7 +99,7 @@ The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compi
 
   Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
 
-- **tag name for FAST and Stencil**: the analyzer reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag-name", ... })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration. The class must be exported, because the analyzer only documents exported classes that have no define call.
+- **tag name for FAST and Stencil**: the analyzer reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag-name", ... })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration in the Custom Elements Manifest. cem-generator 1.1.0 and later also reads the FAST form itself, so the plugin's reading only matters for earlier versions. The class must be exported, because the analyzer only documents exported classes that have no define call.
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
 - **needsLightDomChildren**: standard DOM reads of the host's children, and any component that declares slots.
 
@@ -75,5 +109,6 @@ The rules live in [`src/rules.ts`](src/rules.ts), shared by both entries.
 
 - The analyzer entry sees one file at a time. A Lit component whose base class lives in another file is classified as `vanilla`. Use the generator entry for those.
 - Only the constructor, `connectedCallback`, `willUpdate`, and `render` are scanned for DOM use, light DOM, and ancestor use.
+- A FAST `ClassName.define({ name })` call is read only when it is in the same file as the class. A define call in another file leaves the element without a tag, so it is not in the SSR manifest.
 - `styleUrl` is not read. `static styles` and `css` template arrays are read only when they have no `${}` substitutions.
 - `needsAncestorStack` builds a real DOM ancestor chain for the component, so it also sets `domComplexity` to `full`. The chain stops at a shadow root, as in browsers. `@consume` context is flagged, but the context protocol is not implemented.

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSsr } from "@wc-toolkit/ssr";
 import { nitroRenderHook } from "@wc-toolkit/ssr/middleware";
-import manifest from "@wc-toolkit/ssr-example-ui/custom-elements.json";
+import manifest from "@wc-toolkit/ssr-example-ui/ssr-manifest.json";
 
 const ssrPromise = (async () => {
   const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));

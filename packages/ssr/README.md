@@ -12,7 +12,7 @@ npm install @wc-toolkit/ssr
 
 You also need your components, bundled as one IIFE script that calls `customElements.define`. Any bundler works (esbuild, Rollup, Vite).
 
-A Custom Elements Manifest (`custom-elements.json`) is optional. Without one, every element the components define renders as `minimal`. A manifest adds `x-ssr` metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand.
+An SSR manifest (`ssr-manifest.json`) is optional. Without one, every element the components define renders as `minimal`. A manifest adds `x-ssr` metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand. A Custom Elements Manifest carries no SSR metadata, so it can't be passed here.
 
 ## Render a page
 

@@ -7,8 +7,9 @@ import {
   type TypeScriptApi,
 } from "@wc-toolkit/cem-generator";
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
+import { reduceManifest, writeReducedManifest } from "./reduce.js";
 import { analyzeClass, isStencilComponent, stencilComponentTag, type Host, type Node } from "./rules.js";
-import type { SsrMetadata } from "./types.js";
+import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 
 export const PLUGIN_NAME = "ssr-metadata";
 
@@ -83,7 +84,7 @@ function fastDefinitions(api: TypeScriptApi, sourceFile: FileContext["sourceFile
   return tags;
 }
 
-export function ssrMetadataPlugin(): Plugin {
+export function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
   return {
     name: PLUGIN_NAME,
 
@@ -148,6 +149,15 @@ export function ssrMetadataPlugin(): Plugin {
         }
       }
       return { replaceByDeclaration };
+    },
+
+    afterGenerate(cem) {
+      writeReducedManifest(options.output, reduceManifest(cem));
+      for (const module of cem.modules) {
+        for (const declaration of module.declarations ?? []) {
+          delete (declaration as Record<string, unknown>)["x-ssr"];
+        }
+      }
     },
   };
 }

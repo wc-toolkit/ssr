@@ -1,7 +1,8 @@
 import type { Module, Package } from "custom-elements-manifest/schema.js";
 import type { Plugin } from "@custom-elements-manifest/analyzer";
+import { reduceDeclarations, writeReducedManifest, type ReducedDeclaration } from "./reduce.js";
 import { analyzeClass, stencilComponentTag, type Host, type Node } from "./rules.js";
-import type { SsrMetadata } from "./types.js";
+import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 
 export const PLUGIN_NAME = "cem-plugin-ssr-metadata";
 
@@ -11,7 +12,6 @@ interface ElementDeclaration {
   tagName?: string;
   customElement?: boolean;
   slots?: unknown[];
-  "x-ssr"?: SsrMetadata;
 }
 
 type AnalyzerTypeScript = Parameters<NonNullable<Plugin["analyzePhase"]>>[0]["ts"];
@@ -72,14 +72,15 @@ function recordFastDefinition(
 }
 
 /**
- * Adds `x-ssr` metadata to each custom element class declaration.
+ * Writes the SSR manifest, which holds `x-ssr` metadata for each custom element. The
+ * Custom Elements Manifest itself is left unchanged.
  *
  * Analysis runs per class in `analyzePhase`. The tag name comes from a
  * `customElements.define()` call, which the analyzer resolves after module linking,
- * so the metadata is attached in `packageLinkPhase`, once every tag is known. That
+ * so the manifest is written in `packageLinkPhase`, once every tag is known. That
  * phase also prunes dependencies to tags defined in the manifest.
  */
-export default function ssrMetadataPlugin(): Plugin {
+export default function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
   const analysisByModule = new WeakMap<Module, Map<string, SsrMetadata>>();
   const tagsByModule = new WeakMap<Module, Map<string, string>>();
 
@@ -128,6 +129,7 @@ export default function ssrMetadataPlugin(): Plugin {
         }
       }
 
+      const ssrDeclarations: ReducedDeclaration[] = [];
       for (const module of modules) {
         const classes = analysisByModule.get(module);
         if (!classes) continue;
@@ -135,15 +137,19 @@ export default function ssrMetadataPlugin(): Plugin {
           if (declaration.kind !== "class" || !declaration.tagName || !declaration.name) continue;
           const metadata = classes.get(declaration.name);
           if (!metadata) continue;
-          declaration["x-ssr"] = {
-            ...metadata,
-            dependencies: metadata.dependencies.filter((tag) => tag !== declaration.tagName && definedTags.has(tag)),
-            // A declared slot means the component may depend on its children, and it covers
-            // library helpers that the source scan cannot see.
-            needsLightDomChildren: metadata.needsLightDomChildren || (declaration.slots?.length ?? 0) > 0,
-          };
+          ssrDeclarations.push({
+            tagName: declaration.tagName,
+            "x-ssr": {
+              ...metadata,
+              dependencies: metadata.dependencies.filter((tag) => tag !== declaration.tagName && definedTags.has(tag)),
+              // A declared slot means the component may depend on its children, and it covers
+              // library helpers that the source scan cannot see.
+              needsLightDomChildren: metadata.needsLightDomChildren || (declaration.slots?.length ?? 0) > 0,
+            },
+          });
         }
       }
+      writeReducedManifest(options.output, reduceDeclarations(ssrDeclarations));
     },
   };
 }

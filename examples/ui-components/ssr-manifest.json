@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "declarations": [
+        {
+          "tagName": "acme-counter",
+          "x-ssr": {
+            "framework": "vanilla",
+            "domComplexity": "minimal",
+            "dependencies": [],
+            "needsLightDomChildren": false,
+            "needsAncestorStack": false
+          }
+        },
+        {
+          "tagName": "acme-card",
+          "x-ssr": {
+            "framework": "vanilla",
+            "domComplexity": "minimal",
+            "dependencies": [],
+            "needsLightDomChildren": false,
+            "needsAncestorStack": false
+          }
+        }
+      ]
+    }
+  ]
+}

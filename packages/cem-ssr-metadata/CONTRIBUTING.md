@@ -1,16 +1,18 @@
 # Contributing to @wc-toolkit/cem-ssr-metadata
 
-This package sets `x-ssr` metadata on each custom element in a Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
+This package writes an SSR manifest, which holds `x-ssr` metadata for each custom element. It keeps that metadata out of the Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
 
 ## Layout
 
 - `src/rules.ts`: the shared classification rules. Everything about `framework`, `domComplexity`, `dependencies`, `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` lives here. It imports no TypeScript binding, so it works with either host.
 - `src/analyzer.ts`: the Custom Elements Manifest Analyzer plugin (`.`). Its `analyzerHost` gives the rules the analyzer's TypeScript and a single file.
-- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files.
+- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files. It keeps `x-ssr` on declarations only inside the pipeline, then strips it in `afterGenerate` after writing the SSR manifest.
 - `src/index.ts`: the analyzer entry's public exports.
-- `src/types.ts`: the `SsrMetadata` shape. It must match the renderer's manifest reader in `crates/ssr-wasm/src/manifest.rs`.
-- `tests/analyze.test.ts`, `tests/plugin.test.ts`: analyzer tests (vitest). `tests/helpers.ts` parses source with the pinned TypeScript 5.
-- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the linked cem-generator.
+- `src/reduce.ts`: the SSR manifest format. `reduceDeclarations` builds it from entries, `reduceManifest` builds it from a manifest that has `x-ssr`, and `writeReducedManifest` writes it to `output` (default `./ssr-manifest.json`, `false` writes nothing).
+- `src/analyzer.ts` writes the SSR manifest in `packageLinkPhase` and leaves `x-ssr` off the declarations.
+- `src/types.ts`: the `SsrMetadata` shape and `SsrMetadataPluginOptions`. The `SsrMetadata` shape must match the renderer's manifest reader in `crates/ssr-wasm/src/manifest.rs`.
+- `tests/analyze.test.ts`, `tests/plugin.test.ts`, `tests/reduce.test.ts`: vitest tests. `plugin.test.ts` reads the SSR manifest from a temp file and checks that the CEM has no `x-ssr`. `tests/helpers.ts` parses source with the pinned TypeScript 5.
+- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the linked cem-generator. They write the SSR manifest to a temp directory.
 
 ## The host interface
 

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 import { createSsr } from "../../packages/ssr/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
+import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
 import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
 
@@ -19,7 +20,7 @@ const componentModules = readdirSync(componentsDir, { withFileTypes: true })
 assert.ok(existsSync(tsconfig) && componentModules.length > 20, "webawesome checkout not found");
 
 const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
-const manifest = generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin()] });
+const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
 const declarations = manifest.modules
   .flatMap((module) => module.declarations ?? [])
   .filter((d) => d.tagName && d["x-ssr"]);

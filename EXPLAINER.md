@@ -20,7 +20,7 @@ ssr runs the real component code in a sandbox that provides a browser-like envir
 | HTML rewriter | `lol_html` 3 (Rust, from Cloudflare) | Streams HTML, finds custom element tags, splices in output |
 | DOM shim | TypeScript (`packages/ssr-shim`), linkedom for the full tier | Browser globals and DOM APIs for the components |
 | Component bundles | esbuild (IIFE) | Your components, bundled so they can run in QuickJS |
-| Metadata | Custom Elements Manifest and `cem-ssr-metadata` | Per-component rendering hints (`x-ssr`) |
+| Metadata | SSR manifest from `cem-ssr-metadata` | Per-component rendering hints (`x-ssr`) |
 | Packaging | pnpm monorepo, Vite+ (`vp pack`) | Builds the shim, host, and examples |
 | Verification | Node test runner, `puppeteer-core` with Chrome, `wrangler dev` (workerd) | Tests and browser checks |
 
@@ -63,7 +63,7 @@ flowchart TB
 - `lib.rs` is the entry point. It parses the manifest, decides the tier, creates an engine, and runs the rewrite pass.
 - `rewrite.rs` uses `lol_html` to walk the page HTML. For each custom element that has a manifest entry (or any element, when there's no manifest), it asks the engine to render it and splices the result into the output.
 - `engine.rs` creates a QuickJS runtime, loads the shim and the component bundle, and calls into the shim to render each element.
-- `manifest.rs` reads the `x-ssr` metadata from the Custom Elements Manifest.
+- `manifest.rs` reads the `x-ssr` metadata from the SSR manifest, which `cem-ssr-metadata` writes next to the Custom Elements Manifest.
 - `light_dom.rs` rebuilds light DOM children from the token stream when a component needs them.
 - `profile.rs` collects per-stage timings, used by `renderProfiled`.
 

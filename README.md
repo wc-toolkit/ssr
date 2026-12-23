@@ -6,7 +6,7 @@ It works with Vanilla, Lit, FAST, Stencil, and LWC components. The renderer is a
 
 ## Get started
 
-You need your components bundled as one script. A Custom Elements Manifest with SSR metadata is optional, and you need one only for full-tier components or to opt elements out.
+You need your components bundled as one script. An SSR manifest is optional, and you need one only for full-tier components or to opt elements out.
 
 ### 1. Generate the manifest (optional)
 
@@ -23,7 +23,7 @@ export default {
 };
 ```
 
-Run `cem analyze` (from [`@custom-elements-manifest/analyzer`](https://github.com/open-wc/custom-elements-manifest)). This writes `custom-elements.json` with `x-ssr` metadata on each element.
+Run `cem analyze` (from [`@custom-elements-manifest/analyzer`](https://github.com/open-wc/custom-elements-manifest)). This writes `custom-elements.json`, with no SSR metadata, and `./ssr-manifest.json` with `x-ssr` metadata for each element. Set the plugin's `output` option to write the SSR manifest somewhere else, or pass `false` to write none.
 
 To use [cem-generator](https://cem-generator.wc-toolkit.com/) instead, pass the plugin from the generator entry:
 
@@ -37,7 +37,7 @@ const manifest = generateCem({
 });
 ```
 
-The generator entry needs a cem-generator that runs on TypeScript 7. The examples use both. The generator's config is [`cem-generator.config.mjs`](cem-generator.config.mjs), and `pnpm build:manifest` writes both `examples/manifest/custom-elements.json` (analyzer) and `examples/manifest/custom-elements.generator.json` (generator) from the same components. The plugin's [README](packages/cem-ssr-metadata/README.md) covers the rules.
+The generator entry needs a cem-generator that runs on TypeScript 7. The examples use both. The generator's config is [`cem-generator.config.mjs`](cem-generator.config.mjs). `pnpm build:manifest` writes `examples/manifest/custom-elements.json` and `examples/manifest/custom-elements.generator.json` (the Custom Elements Manifests), and `examples/manifest/analyzer-ssr-manifest.json` and `examples/manifest/ssr-manifest.json` (the SSR manifests) from the same components. The plugin's [README](packages/cem-ssr-metadata/README.md) covers the rules.
 
 ### 2. Bundle the components
 
@@ -67,7 +67,7 @@ import { createSsr } from "@wc-toolkit/ssr";
 
 const ssr = await createSsr({
   components: componentBundleJs, // dist/components.js, as a string
-  manifest: manifestJson, // optional: custom-elements.json, as an object or string
+  manifest: manifestJson, // optional: ssr-manifest.json, as an object or string
   state: { "my-card": { items: ["a"] } }, // optional props, keyed by tag name
 });
 
@@ -91,7 +91,7 @@ The components in these sections come from an npm package. Install the package, 
 
 The framework sections use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags. The runnable examples in `examples/` import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same two tags.
 
-If the package ships a Custom Elements Manifest, import it directly. The package must export it in its `exports` map (`"./custom-elements.json": "./custom-elements.json"`). Without a manifest, every element renders as `minimal`.
+If the package ships an SSR manifest, import it directly. The package must export it in its `exports` map (`"./ssr-manifest.json": "./ssr-manifest.json"`). Without a manifest, every element renders as `minimal`. A package that ships only a Custom Elements Manifest can write its SSR manifest with `cem-ssr-metadata`, or by hand.
 
 The framework helpers live under `@wc-toolkit/ssr/middleware`. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
 
@@ -132,7 +132,7 @@ import { createRequire } from "node:module";
 import { createSsr } from "@wc-toolkit/ssr";
 import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
 import components from "../public/components.js?raw";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 const require = createRequire(import.meta.url);
 const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
@@ -197,7 +197,7 @@ import { join } from "node:path";
 import type { Handle } from "@sveltejs/kit";
 import { createSsr } from "@wc-toolkit/ssr";
 import { sveltekitHandle } from "@wc-toolkit/ssr/middleware";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 const wcHandle = (async () => {
   const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
@@ -254,7 +254,7 @@ The renderer is created in `lib/ssr.ts`. Next.js bundles its server code, so the
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSsr } from "@wc-toolkit/ssr";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 export const ssrPromise = (async () => {
   const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
@@ -346,7 +346,7 @@ Workers can't compile WebAssembly from bytes, so pass the module the bundler pro
 import { createSsr } from "@wc-toolkit/ssr";
 import wasmModule from "./ssr_wasm.wasm";
 import components from "./components.txt";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components });
 
@@ -393,7 +393,7 @@ npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=di
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createSsr } from "@wc-toolkit/ssr";
-import manifest from "@acme/ui/custom-elements.json" with { type: "json" };
+import manifest from "@acme/ui/ssr-manifest.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
 const ssr = await createSsr({ components, manifest });
@@ -443,7 +443,7 @@ The renderer lives in `lib/ssr.ts`. Nitro rejects top-level `await`, so it's cre
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSsr } from "@wc-toolkit/ssr";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 export const ssrPromise = (async () => {
   const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
@@ -642,7 +642,7 @@ The runnable app is [`examples/react-router`](examples/react-router/README.md). 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSsr } from "@wc-toolkit/ssr";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 export const ssr = await createSsr({
   wasm: await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm")),
@@ -717,7 +717,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createSsr } from "@wc-toolkit/ssr";
 import { nitroRenderHook } from "@wc-toolkit/ssr/middleware";
-import manifest from "@acme/ui/custom-elements.json";
+import manifest from "@acme/ui/ssr-manifest.json";
 
 const ssrPromise = (async () => {
   const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
@@ -746,7 +746,7 @@ npm install -D @11ty/eleventy esbuild
 import { readFile } from "node:fs/promises";
 import { createSsr } from "@wc-toolkit/ssr";
 import { eleventyTransform } from "@wc-toolkit/ssr/middleware";
-import manifest from "@acme/ui/custom-elements.json" with { type: "json" };
+import manifest from "@acme/ui/ssr-manifest.json" with { type: "json" };
 
 export default async function (eleventyConfig) {
   const components = await readFile("public/components.js", "utf8");
@@ -893,7 +893,7 @@ The server renders with the server bundle and the package's manifest. The cleari
 // server.mjs
 import { readFile } from "node:fs/promises";
 import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/ssr";
-import manifest from "@acme/lit-ui/custom-elements.json" with { type: "json" };
+import manifest from "@acme/lit-ui/ssr-manifest.json" with { type: "json" };
 
 const components = await readFile("dist/server.js", "utf8");
 const ssr = await createSsr({ components, manifest });
@@ -914,7 +914,7 @@ The `start="3"` attribute in the server page must match what the client renders.
 
 ### FAST
 
-FAST components register with `define({ name })`, which the analyzer doesn't recognize. If the package doesn't ship `x-ssr` metadata for its FAST elements, write those entries yourself and combine them with the package's manifest.
+FAST components register with `define({ name })`. `cem-ssr-metadata` reads that form when the define call is in the same file as the class. If the package's SSR manifest has no entries for its FAST elements, for example because the define call is in another file, write those entries yourself and combine them with the package's manifest.
 
 ```sh
 npm install @wc-toolkit/ssr @acme/fast-ui @microsoft/fast-element
@@ -936,7 +936,7 @@ npx esbuild wc/components.js --bundle --format=iife --target=es2020 --outfile=di
 // server.mjs
 import { readFile } from "node:fs/promises";
 import { createSsr } from "@wc-toolkit/ssr";
-import packaged from "@acme/fast-ui/custom-elements.json" with { type: "json" };
+import packaged from "@acme/fast-ui/ssr-manifest.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
 
@@ -1002,7 +1002,7 @@ The package's manifest carries `x-ssr` metadata for Stencil elements, because th
 // server.mjs
 import { readFile } from "node:fs/promises";
 import { createSsr, clearServerShadowRootsScript } from "@wc-toolkit/ssr";
-import manifest from "@acme/stencil-ui/custom-elements.json" with { type: "json" };
+import manifest from "@acme/stencil-ui/ssr-manifest.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
 const ssr = await createSsr({ components, manifest });
@@ -1054,7 +1054,7 @@ The package's manifest is used as-is when it has `x-ssr` metadata for its elemen
 // server.mjs
 import { readFile } from "node:fs/promises";
 import { createSsr } from "@wc-toolkit/ssr";
-import manifest from "@acme/lwc-ui/custom-elements.json" with { type: "json" };
+import manifest from "@acme/lwc-ui/ssr-manifest.json" with { type: "json" };
 
 const components = await readFile("dist/components.js", "utf8");
 const ssr = await createSsr({ components, manifest });
@@ -1094,7 +1094,7 @@ Whichever mode you pick, load the component bundle after the markup, at the end 
 | Vue       | Works, full tier (fixture)   | Built with `defineCustomElement` and a render function. Set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. See `examples/elements`. |
 | Angular Elements | Not yet              | Connects without errors but renders nothing on the server. Tracked by a todo test in `tests/elements.test.mjs`.               |
 
-FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize yet, so their manifest entries need hand-written `x-ssr`.
+FAST components register with `FastCounter.define({ name })`. `cem-ssr-metadata` reads that form when the define call is in the class's file, so the plugin writes their entries. Write them by hand only when the define call is in another file.
 
 ### Server frameworks
 
@@ -1132,7 +1132,7 @@ The examples import the in-repo `@wc-toolkit/ssr-example-ui` package, which defi
 | Package                                                               | Purpose                                                  |
 | --------------------------------------------------------------------- | -------------------------------------------------------- |
 | [`@wc-toolkit/ssr`](packages/ssr/README.md)                | Render pages. Public API, middleware, and the wasm path. |
-| [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) | Adds `x-ssr` metadata to a Custom Elements Manifest.     |
+| [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md) | Writes the SSR manifest, with `x-ssr` metadata for each element. |
 
 For the engine internals (tier rules, full-tier DOM workarounds, browser checks, performance), see [docs/engine.md](docs/engine.md). Benchmarks are in [BENCHMARKS.md](BENCHMARKS.md).
 

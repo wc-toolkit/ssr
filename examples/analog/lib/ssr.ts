@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createSsr } from '@wc-toolkit/ssr';
-import manifest from '@wc-toolkit/ssr-example-ui/custom-elements.json';
+import manifest from '@wc-toolkit/ssr-example-ui/ssr-manifest.json';
 
 export const components = readFile(join(process.cwd(), 'public/components.js'), 'utf8');
 

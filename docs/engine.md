@@ -115,4 +115,4 @@ The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ss
 - SvelteKit. The `sveltekitHandle` helper is only tested with stubs.
 - Vercel Edge, Deno Deploy, and other edge hosts. `workerd` has been run. Vercel Edge is checked only with a local bundle and handler run (`tests/vercel-edge.test.mjs`), not with `vercel build` or a deployed function.
 - FAST's before-connect attribute handling (see the attribute ordering note above).
-- Known gap: FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize, so their manifest entries need hand-written `x-ssr` until that's handled.
+- FAST registration with `FastCounter.define({ name })` is read by `cem-ssr-metadata` when the define call is in the class's file. A registration in another file needs a hand-written `x-ssr` entry.

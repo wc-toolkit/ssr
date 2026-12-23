@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,13 +14,22 @@ const tsConfigPath = path.resolve(__dirname, "fixtures/tsconfig.json");
 // Formatting moves CSS across lines; the static styles are compared with their whitespace collapsed.
 const collapse = (css) => css.replace(/\s+/g, " ").trim();
 
-const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataPlugin()] });
+const output = path.join(mkdtempSync(path.join(tmpdir(), "ssr-manifest-")), "ssr-manifest.json");
+const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataPlugin({ output })] });
 const declarations = new Map(
   manifest.modules.flatMap((module) =>
     module.declarations.map((declaration) => [declaration.name, { module: module.path, ...declaration }]),
   ),
 );
-const ssrOf = (name) => declarations.get(name)?.["x-ssr"];
+const ssrByTag = new Map(
+  JSON.parse(readFileSync(output, "utf8")).modules[0].declarations.map((entry) => [entry.tagName, entry["x-ssr"]]),
+);
+const ssrOf = (name) => ssrByTag.get(declarations.get(name)?.tagName);
+
+test("the custom elements manifest carries no x-ssr", () => {
+  const withSsr = [...declarations.values()].filter((declaration) => "x-ssr" in declaration);
+  assert.equal(withSsr.length, 0);
+});
 
 test("vanilla component: minimal, with a declared dependency", () => {
   assert.deepEqual(ssrOf("MyCard"), {
@@ -89,6 +100,6 @@ test("a positive !isServer guard is a guard", () => {
   assert.notEqual(ssrOf("PositiveServerGuard").domComplexity, "client-only");
 });
 
-test("classes that do not extend an element base get no x-ssr", () => {
+test("classes that do not extend an element base get no entry", () => {
   assert.equal(ssrOf("NotAnElement"), undefined);
 });

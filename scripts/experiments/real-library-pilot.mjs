@@ -4,6 +4,7 @@ import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
 import { createSsr } from "../../packages/ssr/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
+import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
 import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
 
@@ -42,7 +43,7 @@ const libraries = {
 const generated = new Map();
 for (const [library, paths] of Object.entries(libraries)) {
   // litPlugin supplies the declared slots that the metadata reads (as in Web Awesome's own config).
-  const manifest = generateCem({ tsConfigPath: paths.tsconfig, plugins: [litPlugin(), ssrMetadataPlugin()] });
+  const manifest = reduceManifest(generateCem({ tsConfigPath: paths.tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
   const byTag = new Map();
   for (const declaration of manifest.modules.flatMap((module) => module.declarations ?? [])) {
     if (declaration.tagName && declaration["x-ssr"]) byTag.set(declaration.tagName, declaration["x-ssr"]);
