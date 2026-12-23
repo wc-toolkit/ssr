@@ -61,6 +61,7 @@ Stencil needed these, also generic:
 11. The render is now two steps: `start` creates and connects the element, the engine drains all pending work (Stencil and FAST update in microtasks), then `finish` serializes the shadow root. Reading the shadow root right after the render's `await` captured it too early.
 12. Lifecycle callbacks are captured when `customElements.define` runs and bound to each element as own properties (`custom-elements.ts`), as browsers do. linkedom looked them up on the element at call time, and LWC swaps the element's prototype during construction, so the callbacks were lost. This is the one fix that is about the custom element protocol rather than a single DOM API.
 13. QuickJS has no `process`. The full shim provides `process.env.NODE_ENV = "production"`, which LWC's dev build reads at load.
+14. linkedom parses `<style>.sheet` with `cssomnom`, which is most of the full shim's size. The full shim replaces it with `css-parse.ts`, which returns an empty sheet. Components that read `sheet.cssRules` on the server get zero rules. The full-tier shim went from 113 KB to 63 KB gzipped, and the wasm from 897 KB to 777 KB.
 
 Known difference, expanded: for FAST components on the full tier, `attributeChangedCallback` runs after `connectedCallback` for every attribute, not only observed ones. linkedom reports no `observedAttributes` for Stencil components, so filtering by it would drop their attributes.
 
@@ -112,6 +113,6 @@ The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ss
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
 - Streaming output. The middleware reads the whole response body, and the renderer works on the whole document.
 - SvelteKit. The `sveltekitHandle` helper is only tested with stubs.
-- Vercel Edge, Deno Deploy, and other edge hosts. Only `workerd` has been run.
+- Vercel Edge, Deno Deploy, and other edge hosts. `workerd` has been run. Vercel Edge is checked only with a local bundle and handler run (`tests/vercel-edge.test.mjs`), not with `vercel build` or a deployed function.
 - FAST's before-connect attribute handling (see the attribute ordering note above).
 - Known gap: FAST components register with `FastCounter.define({ name })`, which the analyzer doesn't recognize, so their manifest entries need hand-written `x-ssr` until that's handled.

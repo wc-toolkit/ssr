@@ -1081,6 +1081,7 @@ Each framework has a runnable example in `examples/`. `pnpm validate:examples` l
 | Analog           | [`analog`](examples/analog)                | Custom server entry with `renderResponse`        | Node test, browser                    |
 | 11ty (Eleventy)  | [`eleventy`](examples/eleventy)            | `eleventyTransform` (build time)                 | Node test on built output, browser    |
 | Cloudflare Workers | [`worker`](examples/worker)              | `createSsr` with the wasm module                 | wrangler test (no client bundle)      |
+| Vercel Edge Functions | [`vercel-edge`](examples/vercel-edge) | `createSsr` with the `?module` wasm import      | esbuild bundle test (not deployed)    |
 
 The examples import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same tags as the `@acme/ui` placeholder used in the framework sections above.
 
@@ -1090,7 +1091,9 @@ The examples import the in-repo `@wc-toolkit/ssr-example-ui` package, which defi
 - `@consume` context is not supported.
 - Nesting depth is limited to 15.
 - `Intl` only covers `NumberFormat`. Date and time formatting is not available yet.
-- Tested runtimes: Node 24, Bun 1.3, Deno 2.9, and Cloudflare Workers (`workerd`). Other edge hosts haven't been run.
+- Tested runtimes: Node 24, Bun 1.3, Deno 2.9, and Cloudflare Workers (`workerd`). Vercel Edge is checked with a local esbuild bundle and handler run, not `vercel build` or a deployed function. Other edge hosts haven't been run.
+- `style.sheet` on a `<style>` element is an empty sheet on the full tier. Its `cssRules` is always empty, so components that read parsed CSS rules on the server see none.
+- Vercel Edge's gzipped code limit is 1 MB on Hobby and 2 MB on Pro. The renderer's wasm is about 0.78 MB gzipped with the size-focused release profile in `Cargo.toml` and the empty CSS stub, so it fits Hobby. The component bundle and handler add a few KB more.
 
 ## Packages
 

@@ -6,7 +6,7 @@
   "scripts": {
     "build:shim": "pnpm -C packages/ssr-shim build",
     "build:wasm": "node scripts/build-wasm.mjs",
-    "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs && pnpm build:elements",
+    "build": "pnpm build:shim && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:astro && pnpm build:worker && pnpm build:vercel-edge && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs && pnpm build:elements",
     "test": "pnpm build && pnpm -C packages/ssr typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-ssr-metadata test",
     "lint": "vp lint",
     "format": "vp fmt",
@@ -17,6 +17,7 @@
     "smoke:runtimes": "node scripts/smoke-host.mjs && bun scripts/smoke-host.mjs && deno run --allow-read scripts/smoke-host.mjs",
     "build:astro": "pnpm -C examples/astro-app build",
     "build:worker": "pnpm -C examples/worker build:components",
+    "build:vercel-edge": "pnpm -C examples/vercel-edge build:components",
     "bench": "node scripts/bench.mjs",
     "release": "pnpm build && changeset publish",
     "version": "changeset version",

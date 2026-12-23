@@ -2,6 +2,7 @@ packages:
   - "packages/*"
   - "examples/astro-app"
   - "examples/worker"
+  - "examples/vercel-edge"
   - "examples/ui-components"
   - "examples/eleventy"
   - "examples/nuxt"

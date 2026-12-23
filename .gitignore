@@ -18,6 +18,9 @@ examples/manifest/
 examples/worker/src/components.txt
 examples/worker/src/ssr_wasm.wasm
 examples/worker/.wrangler/
+examples/vercel-edge/lib/components.js
+examples/vercel-edge/lib/ssr_wasm.wasm
+examples/vercel-edge/.vercel/
 packages/ssr-comparison/dist/
 examples/eleventy/_site/
 examples/eleventy/public/components.js

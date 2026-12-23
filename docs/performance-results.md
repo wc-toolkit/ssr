@@ -162,6 +162,16 @@ Shipped in `ssr`:
    profiling.
 4. **Host API (`packages/ssr/src/index.ts`).** `createSsr` returns `ProfiledSsr`, which extends `Ssr`
    and adds `renderProfiled`. See the next section.
+5. **Size-focused release profile (`Cargo.toml`).** `opt-level = "s"`, LTO, one codegen unit, `panic = "abort"`,
+   and stripped symbols. Gzipped wasm drops from 1,059,979 to 897,240 bytes, under Vercel Hobby's 1 MB limit.
+   On Node, the median render goes from 0.59–0.61 ms to 0.64–0.67 ms (about 8% slower; p90 is unchanged).
+   A fresh process's first render goes from 111–131 ms to 92–94 ms. Compile time is unchanged. Chosen for
+   edge cold starts and the size limit.
+6. **Empty CSS parser in the full tier (`packages/ssr-shim/src/css-parse.ts`).** linkedom parses `<style>.sheet`
+   with `cssomnom`. The full shim aliases `cssomnom/parse` to a stub that returns an empty sheet. The full-tier
+   shim goes from 113,378 to 63,214 bytes gzipped, and the wasm from 897,240 to 777,465 bytes gzipped.
+   The shim never reads `.sheet`. Components that do read it on the server see zero rules
+   (`tests/style-sheet.test.mjs`).
 
 Shim change: `start` takes JSON text for attributes, props and context (`packages/ssr-shim/src/index.ts` and
 `full.ts`). The shim is embedded in the wasm, so the change ships with it. `start` is internal and not public

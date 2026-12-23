@@ -143,9 +143,9 @@ const ssr = await createSsr({ wasm, components, manifest });
 export const onRequest = astroMiddleware(ssr);
 ```
 
-## Edge runtimes (Cloudflare Workers)
+## Edge runtimes
 
-Workers do not compile WebAssembly from bytes. Pass the module the bundler provides:
+Workers and Vercel Edge Functions do not compile WebAssembly from bytes. Pass the module the bundler provides:
 
 ```js
 import { createSsr } from "@wc-toolkit/ssr";
@@ -155,7 +155,9 @@ import components from "./components.txt"; // wrangler: [[rules]] type = "Text"
 const ssrPromise = createSsr({ wasm: wasmModule, manifest, components }); // await once, then reuse
 ```
 
-`createSsr` accepts a `WebAssembly.Module`, bytes, or a promise for either. See [`examples/worker`](../../examples/worker/README.md).
+On Vercel Edge Functions, import the module with the `?module` suffix (`import wasmModule from "./ssr_wasm.wasm?module"`) and pass it the same way.
+
+`createSsr` accepts a `WebAssembly.Module`, bytes, or a promise for either. See [`examples/worker`](../../examples/worker/README.md) and [`examples/vercel-edge`](../../examples/vercel-edge/README.md).
 
 ## Hydration
 

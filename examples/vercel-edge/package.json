@@ -1,0 +1,16 @@
+{
+  "name": "@wc-toolkit/ssr-vercel-edge-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "build:components": "node build-components.mjs"
+  },
+  "dependencies": {
+    "@wc-toolkit/ssr": "workspace:*"
+  },
+  "devDependencies": {
+    "vercel": "^69.7.0"
+  }
+}

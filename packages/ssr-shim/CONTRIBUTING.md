@@ -6,6 +6,7 @@ The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is
 
 - `src/index.ts`: the minimal tier. Built to `dist/shim.js`.
 - `src/full.ts`: the full tier (linkedom plus fixes). Built minified to `dist/full.js`. It imports the modules below.
+- `src/css-parse.ts`: replaces `cssomnom/parse` in the full build (see the alias in `vite.config.ts`). It returns an empty sheet, which keeps the CSS parser out of the bundle.
 - `src/polyfills.ts`: globals that the engine lacks: `Intl.NumberFormat` stub, `EventTarget`, `crypto.getRandomValues`, timers, `AbortController`, `document.adoptedStyleSheets`.
 - `src/custom-elements.ts`: lifecycle capture at `customElements.define`, `importNode` attribute reporting, and the renderer-teardown guard.
 - `src/template-markup.ts`: rewrites Lit's `<?lit$…$>` markers into comments, and provides `adoptNode`.

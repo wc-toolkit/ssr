@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
 const iife = {
@@ -8,6 +9,7 @@ const iife = {
   clean: false,
   deps: { alwaysBundle: [/.*/] },
   outputOptions: { entryFileNames: "[name].js" },
+  alias: { "cssomnom/parse": fileURLToPath(new URL("./src/css-parse.ts", import.meta.url)) },
 } as const;
 
 export default defineConfig({
