@@ -162,6 +162,8 @@ const title = "Hello from Astro";
 </html>
 ```
 
+Static output (`output: "static"`) also works. Astro runs the middleware during `astro build`, so the prerendered HTML already contains the declarative shadow roots. [`examples/astro-app`](examples/astro-app/README.md) builds both ways: `astro.config.mjs` is the server build, and `astro.static.config.mjs` is the static one.
+
 ### SvelteKit
 
 The runnable app is [`examples/sveltekit`](examples/sveltekit/README.md). It uses `@sveltejs/adapter-node` and the Vite build.
@@ -1069,7 +1071,7 @@ Each framework has a runnable example in `examples/`. `pnpm validate:examples` l
 
 | Framework        | Example                                    | Hook or entry point                              | Checks                                |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------- |
-| Astro            | [`astro-app`](examples/astro-app)          | `astroMiddleware`                                | Node test, browser                    |
+| Astro            | [`astro-app`](examples/astro-app)          | `astroMiddleware`                                | Node test (server and static), browser |
 | SvelteKit        | [`sveltekit`](examples/sveltekit)          | `sveltekitHandle` in `hooks.server.ts`           | Node test, browser                    |
 | Next.js          | [`nextjs`](examples/nextjs)                | `createRequestHandler` in a route handler        | Node test, browser                    |
 | Nuxt             | [`nuxt`](examples/nuxt)                    | `nitroRenderHook` on `render:response`           | Node test, browser                    |

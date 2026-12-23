@@ -118,7 +118,7 @@ This changes only the flag, not Lit's rendering. The static analyzer recognizes 
 
 Import from `@wc-toolkit/ssr/middleware`:
 
-- `astroMiddleware(ssr)`: `export const onRequest = astroMiddleware(ssr)`.
+- `astroMiddleware(ssr)`: `export const onRequest = astroMiddleware(ssr)`. Works with `output: "server"` and `output: "static"`, since Astro runs it during the static build too.
 - `sveltekitHandle(ssr)`: `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
 - `createRequestHandler(ssr, handler)`: wraps any `(Request) => Response` handler, including Next.js route handlers.
 - `tanstackStartMiddleware(ssr)`: the `.server` function of a TanStack Start request middleware (`createMiddleware().server(tanstackStartMiddleware(ssr))`).

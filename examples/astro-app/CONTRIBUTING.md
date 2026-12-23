@@ -1,10 +1,11 @@
 # Contributing to @wc-toolkit/ssr-astro-example
 
-This example checks that the renderer works inside an Astro server build. It is tested end to end by `tests/astro.test.mjs`, which `pnpm test` runs. Read the [example README](README.md) first.
+This example checks that the renderer works inside an Astro server build and a static build. It is tested end to end by `tests/astro.test.mjs` (server) and `tests/astro-static.test.mjs` (static), which `pnpm test` runs. Read the [example README](README.md) first.
 
 ## Layout
 
 - `astro.config.mjs`: `output: "server"` with the Node adapter in standalone mode.
+- `astro.static.config.mjs`: `output: "static"`, no adapter. Used by `tests/astro-static.test.mjs`, which writes to a temp directory.
 - `src/middleware.js`: creates the renderer and exports `onRequest`.
 - `src/components/counter.js`: the component bundle, as source.
 - `src/pages/index.astro`: the page under test.
