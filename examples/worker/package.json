@@ -8,7 +8,8 @@
     "build:components": "node build-components.mjs"
   },
   "dependencies": {
-    "@wc-toolkit/ssr": "workspace:*"
+    "@wc-toolkit/ssr": "workspace:*",
+    "@wc-toolkit/ssr-example-ui": "workspace:*"
   },
   "devDependencies": {
     "wrangler": "^4"

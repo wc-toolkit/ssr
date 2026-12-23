@@ -159,6 +159,100 @@ On Vercel Edge Functions, import the module with the `?module` suffix (`import w
 
 `createSsr` accepts a `WebAssembly.Module`, bytes, or a promise for either. See [`examples/worker`](../../examples/worker/README.md) and [`examples/vercel-edge`](../../examples/vercel-edge/README.md).
 
+## Component library presets
+
+A component library can ship its own preset, so users import one function instead of wiring the wasm, bundle, and manifest themselves. `createPreset` takes the same options as `createSsr`, minus `state`:
+
+```js
+// my-lib/ssr.js: the library's Node entry
+import { readFileSync } from "node:fs";
+import { createPreset } from "@wc-toolkit/ssr";
+import manifest from "./ssr-manifest.json" with { type: "json" };
+
+const components = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+export const { renderPage, head, middleware } = createPreset({ components, manifest });
+```
+
+```js
+// user code
+import { renderPage } from "my-lib/ssr";
+const html = await renderPage(pageHtml, options);
+```
+
+The preset returns:
+
+- `renderPage(html, { state, wasm })`: renders the page. `state` is per render. `wasm` overrides the preset's module for one render.
+- `getSsr(wasm?)`: the underlying `ProfiledSsr`, created on first use.
+- `head()`: the hydration script (`clearServerShadowRootsScript`) for the page head.
+- `middleware.response(response, { wasm })`: rewrites an HTML response, as in `renderResponse`.
+
+Renderers are cached per `wasm` module, so a second module gets its own renderer instead of reusing the first. Pass the same module object each time, or the cache will not hit. A renderer that fails to create (for example, invalid options) is not cached, so the next call tries again.
+
+On Node, the main entry requires `wasm`, and the bundled module is used when it's omitted. On edge runtimes, pass the module the bundler provides. See [`examples/ui-components`](../../examples/ui-components) for a library with a Node entry and an edge entry (`ssr-edge.js`, which takes the bundle and wasm from the app).
+
+Ship the components as a string module, not as a file the entry reads at runtime. A bundled server (Nitro, Vercel, SvelteKit adapters, Workers) can move or inline code, so `readFile(new URL("./index.js", import.meta.url))` breaks. `examples/ui-components/build.mjs` bundles the components to `dist/ssr-components.js`, which exports the string, and the Node entry imports it.
+
+The bundled wasm default on Node is still loaded from the package's own path. It has the same caveat, so bundled servers should pass `wasm` explicitly (see [Wasm path](#wasm-path)).
+
+### Using a preset in a framework
+
+`renderPage` and `middleware.response` are async and take no renderer, so they work in any handler that has a `Request` or `Response`. The framework helpers under [Framework middleware](#framework-middleware) take a renderer, so pass them `await getSsr()` once, at module level or in a lazy handler:
+
+```js
+// Astro: src/middleware.js
+import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
+import { getSsr } from "my-lib/ssr";
+
+export const onRequest = astroMiddleware(await getSsr());
+```
+
+```js
+// SvelteKit: src/hooks.server.ts
+import { sveltekitHandle } from "@wc-toolkit/ssr/middleware";
+import { getSsr } from "my-lib/ssr";
+
+const wcHandle = getSsr().then((ssr) => sveltekitHandle(ssr));
+export const handle = async (input) => (await wcHandle)(input);
+```
+
+```js
+// Nuxt (Nitro): server/plugins/ssr.ts
+import { nitroRenderHook } from "@wc-toolkit/ssr/middleware";
+import { getSsr } from "my-lib/ssr";
+
+export default defineNitroPlugin(async (nitroApp) => {
+  nitroApp.hooks.hook("render:response", nitroRenderHook(await getSsr()));
+});
+```
+
+```js
+// Next.js route handler: app/page/route.js
+import { middleware } from "my-lib/ssr";
+
+export const GET = async (request) => middleware.response(await fetchPage(request));
+```
+
+```js
+// Eleventy: eleventy.config.mjs
+import { eleventyTransform } from "@wc-toolkit/ssr/middleware";
+import { getSsr } from "my-lib/ssr";
+
+export default async function (eleventyConfig) {
+  eleventyConfig.addTransform("ssr", eleventyTransform(await getSsr()));
+}
+```
+
+On edge runtimes, the library's edge entry wraps `createPreset` and takes the bundler's wasm and component module. Each request calls `renderPage`:
+
+```js
+// Cloudflare Worker, Vercel Edge, or AWS Lambda
+import { createEdgePreset } from "my-lib/ssr-edge";
+
+const { renderPage } = createEdgePreset({ wasm: wasmModule, components });
+```
+
+`head()` returns the hydration script. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
+
 ## Hydration
 
 The server markup is correct, but what the client bundle does with it is a page decision:

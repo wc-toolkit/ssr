@@ -3,10 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
     "./custom-elements.json": "./custom-elements.json",
-    "./ssr-manifest.json": "./ssr-manifest.json"
+    "./ssr-manifest.json": "./ssr-manifest.json",
+    "./ssr": "./ssr.js",
+    "./ssr-edge": "./ssr-edge.js"
+  },
+  "dependencies": {
+    "@wc-toolkit/ssr": "workspace:*"
   }
 }

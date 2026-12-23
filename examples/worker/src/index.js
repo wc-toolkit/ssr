@@ -1,13 +1,8 @@
-import { createSsr } from "@wc-toolkit/ssr";
+import { createEdgePreset } from "@wc-toolkit/ssr-example-ui/ssr-edge";
 import wasmModule from "./ssr_wasm.wasm";
 import components from "./components.txt";
 
-const manifest = {
-  "my-counter": {},
-  "my-card": {},
-};
-
-const ssrPromise = createSsr({ wasm: wasmModule, manifest, components });
+const { renderPage } = createEdgePreset({ components, wasm: wasmModule });
 
 export default {
   async fetch(request) {
@@ -16,9 +11,8 @@ export default {
       return new Response("not found", { status: 404 });
     }
     const page =
-      '<!doctype html><html><body><h1>Edge</h1><my-counter start="5"></my-counter><my-card></my-card></body></html>';
-    const ssr = await ssrPromise;
-    const html = ssr.render(page, { state: { "my-card": { items: ["x", "y"] } } });
+      '<!doctype html><html><body><h1>Edge</h1><acme-counter start="5"></acme-counter><acme-card></acme-card></body></html>';
+    const html = await renderPage(page, { state: { "acme-card": { items: ["x", "y"] } } });
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
   },
 };

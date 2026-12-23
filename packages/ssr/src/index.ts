@@ -1,6 +1,8 @@
 import { createWasiImports } from "./wasi.js";
+import { createPresetWith } from "./preset.js";
 
 export { clearServerShadowRootsScript } from "./hydration.js";
+export type { Preset, PresetOptions, PresetRenderOptions } from "./preset.js";
 
 export interface SsrOptions {
   /**
@@ -147,6 +149,13 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
     },
   };
 }
+
+/**
+ * Pre-wires a component library: components, manifest, and optional wasm, with cached renderers,
+ * `renderPage`, `head`, and `middleware.response`. Renderers are cached per `wasm` module.
+ * On Node, import from `@wc-toolkit/ssr`, which loads the bundled wasm when `wasm` is omitted.
+ */
+export const createPreset = createPresetWith(createSsr);
 
 /**
  * Compiles component source to an artifact for `createSsr({ artifact })`. Runs in the wasm

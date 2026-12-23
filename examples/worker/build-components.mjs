@@ -6,7 +6,7 @@ const root = new URL("../../", import.meta.url);
 await mkdir(new URL("src/", import.meta.url), { recursive: true });
 
 await build({
-  entryPoints: [fileURLToPath(new URL("examples/components.js", root))],
+  entryPoints: [fileURLToPath(new URL("examples/ui-components/index.js", root))],
   bundle: true,
   format: "iife",
   target: "es2020",

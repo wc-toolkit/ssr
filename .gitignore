@@ -15,6 +15,7 @@ examples/astro-app/dist/
 examples/astro-app/.astro/
 packages/cem-ssr-metadata/dist/
 examples/manifest/
+examples/ui-components/dist/
 examples/worker/src/components.txt
 examples/worker/src/ssr_wasm.wasm
 examples/worker/.wrangler/

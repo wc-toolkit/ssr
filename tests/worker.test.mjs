@@ -45,7 +45,7 @@ test("the worker renders the page on workerd with Declarative Shadow DOM", async
   assert.match(response.headers.get("content-type") ?? "", /text\/html/);
   assert.equal(
     await response.text(),
-    '<!doctype html><html><body><h1>Edge</h1><my-counter start="5"><template shadowrootmode="open"><p>count: 5</p></template></my-counter><my-card><template shadowrootmode="open"><style>.card { border: 1px solid #ccc; }</style><ul class="card"><li>x</li><li>y</li></ul></template></my-card></body></html>',
+    '<!doctype html><html><body><h1>Edge</h1><acme-counter start="5"><template shadowrootmode="open"><p>count: 5</p></template></acme-counter><acme-card><template shadowrootmode="open"><ul class="card"><li>x</li><li>y</li></ul></template></acme-card></body></html>',
   );
 });
 
