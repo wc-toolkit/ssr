@@ -260,6 +260,24 @@ At the time of this measurement, `pnpm test` ran **51 host tests** (37 existing,
 - Error comparison against `HEAD` (final code): empty-message errors (`Error`, `TypeError`), a thrown string, and
   a broken bundle on a page with no components and on a page with a component. Identical messages in all cases.
 
+## Mixed pages: one full-tier element
+
+The tier is chosen per document, so one element marked `full` moves every element on the page to the full
+shim. The plugins mark every element in a file that imports Preact, Solid, Svelte, or Vue as `full`, so a page
+with one of those elements pays the full-tier cost for all of it. Measured with `examples/elements/dist/vue.js`
+(276 KB) and one vanilla `<my-card>`, Node, median of 100 renders after 20 warm-up renders:
+
+| Scenario                                   | Median   | Notes                                          |
+| ------------------------------------------ | -------- | ---------------------------------------------- |
+| Vanilla page, vanilla-only bundle          | 0.25 ms  | baseline                                       |
+| Mixed page, Vue element `minimal`          | 3.0 ms   | mostly evaluating the Vue bundle, not the shim |
+| Mixed page, Vue element `full`             | 9.1 ms   | about 6 ms more than `minimal`: the full shim  |
+| Vue element alone, `full`                  | 8.9 ms   |                                                |
+
+The metadata cannot avoid this cost while the tier is per document. The `full` setting is what makes a Vue
+element render at all on the server. Keep framework components on their own pages or fragments if the cost
+matters. A per-element tier in the engine would remove it, but that is a change to `crates/ssr-wasm` and the host.
+
 ## Limits and what remains
 
 - **The full-tier fixed cost is the largest remaining cost, and this work did not reduce it.** About 2.2 ms is

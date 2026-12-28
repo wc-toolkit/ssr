@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { create } from "@custom-elements-manifest/analyzer";
 import { ssrMetadataAnalyzerPlugin } from "../src/index.js";
 import { ts } from "./helpers.js";
@@ -33,6 +33,74 @@ describe("cem-ssr-metadata", () => {
       needsLightDomChildren: false,
       needsAncestorStack: false,
     });
+  });
+
+  it("classifies a class that imports a full-DOM framework as full", () => {
+    const { ssr } = analyzeFiles({
+      "counter.js": `
+        import { render, h } from "preact";
+        class PreactCounter extends HTMLElement {
+          connectedCallback() { render(h("p", null, "hi"), this); }
+        }
+        customElements.define("preact-counter", PreactCounter);`,
+    });
+    expect(ssr.get("preact-counter")).toMatchObject({ domComplexity: "full" });
+  });
+
+  it("writes full-tier entries for Preact, solid-element, and Vue elements defined without a class", () => {
+    const { ssr } = analyzeFiles({
+      "preact.jsx": `
+        import { h } from "preact";
+        import register from "preact-custom-element";
+        function Counter({ start = 0 }) { return h("p", null, "count: " + start); }
+        register(Counter, "preact-counter", ["start"], { shadow: true });`,
+      "solid.jsx": `
+        import { customElement } from "solid-element";
+        customElement("solid-counter", { start: 0 }, (props) => props.start);`,
+      "vue.js": `
+        import { defineCustomElement, h } from "vue";
+        const Counter = defineCustomElement({ render() { return h("p", "hi"); } });
+        customElements.define("vue-counter", Counter);`,
+    });
+    for (const tag of ["preact-counter", "solid-counter", "vue-counter"]) {
+      expect(ssr.get(tag)).toEqual({
+        framework: "vanilla",
+        domComplexity: "full",
+        dependencies: [],
+        needsLightDomChildren: false,
+        needsAncestorStack: false,
+      });
+    }
+  });
+
+  it("leaves a class defined in a framework file to the class scan", () => {
+    const { ssr } = analyzeFiles({
+      "card.js": `
+        import { h } from "vue";
+        class MyCard extends HTMLElement {
+          connectedCallback() { this.shadowRoot.innerHTML = "<p>hi</p>"; }
+        }
+        customElements.define("my-card", MyCard);`,
+    });
+    expect(ssr.get("my-card")).toMatchObject({ domComplexity: "full", framework: "vanilla" });
+    expect([...ssr.keys()]).toEqual(["my-card"]);
+  });
+
+  it("warns and skips a define whose tag is not a string literal", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { ssr } = analyzeFiles({
+        "vue.js": `
+          import { defineCustomElement } from "vue";
+          const name = "vue-dynamic";
+          const Counter = defineCustomElement({});
+          customElements.define(name, Counter);`,
+      });
+      expect(ssr.size).toBe(0);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("not a string literal"));
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("leaves x-ssr out of the custom elements manifest", () => {

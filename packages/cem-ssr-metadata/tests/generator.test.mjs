@@ -40,6 +40,16 @@ test("vanilla component: minimal, with a declared dependency", () => {
   assert.equal(declarations.get("MyCard").tagName, "my-card");
 });
 
+test("a Vue element defined without a class gets a full-tier entry from its define call", () => {
+  assert.deepEqual(ssrByTag.get("vue-counter"), {
+    framework: "vanilla",
+    domComplexity: "full",
+    dependencies: ["my-child"],
+    needsLightDomChildren: false,
+    needsAncestorStack: false,
+  });
+});
+
 test("lit component with nested elements and static styles, self-reference and unknown tags pruned", () => {
   const meta = ssrOf("MyParent");
   assert.equal(meta.framework, "lit");
