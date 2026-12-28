@@ -21,6 +21,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check out cem-generator sibling
+        run: git clone --depth 1 https://github.com/wc-toolkit/cem-generator.git "$GITHUB_WORKSPACE/../cem-generator"
+
+      - name: Build cem-generator
+        working-directory: ../cem-generator
+        run: |
+          npx --yes pnpm@11.10.0 install --frozen-lockfile
+          npx --yes pnpm@11.10.0 build
+
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4

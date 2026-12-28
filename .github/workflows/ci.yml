@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out cem-generator sibling
+        run: git clone --depth 1 https://github.com/wc-toolkit/cem-generator.git "$GITHUB_WORKSPACE/../cem-generator"
+
+      - name: Build cem-generator
+        working-directory: ../cem-generator
+        run: |
+          npx --yes pnpm@11.10.0 install --frozen-lockfile
+          npx --yes pnpm@11.10.0 build
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out cem-generator sibling
+        run: git clone --depth 1 https://github.com/wc-toolkit/cem-generator.git "$GITHUB_WORKSPACE/../cem-generator"
+
+      - name: Build cem-generator
+        working-directory: ../cem-generator
+        run: |
+          npx --yes pnpm@11.10.0 install --frozen-lockfile
+          npx --yes pnpm@11.10.0 build
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+
+      - name: Install wasi-libc
+        run: sudo apt-get update && sudo apt-get install -y wasi-libc
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+
+      - name: Install wasi-libc
+        run: sudo apt-get update && sudo apt-get install -y wasi-libc
+
+      - run: cargo test -p ssr-wasm
