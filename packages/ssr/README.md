@@ -274,7 +274,7 @@ Load the component bundle after the markup, at the end of `<body>`. If it runs f
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
 | Preact    | Works, full tier (fixture)   | The plugins set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
-| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and the plugins set `domComplexity: "full"`.      |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`. The plugins don't read `.svelte` sources, so write the manifest entry by hand with `domComplexity: "full"`. |
 | Solid     | Works, full tier (fixture)   | Built with `solid-element`. The plugins set `domComplexity: "full"`.                  |
 | Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`.            |
 | Angular Elements | Not yet               | Connects without errors, but renders nothing on the server.               |
