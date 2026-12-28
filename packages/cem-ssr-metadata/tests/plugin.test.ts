@@ -35,6 +35,18 @@ describe("cem-ssr-metadata", () => {
     });
   });
 
+  it("classifies a class that imports a full-DOM framework as full", () => {
+    const { ssr } = analyzeFiles({
+      "counter.js": `
+        import { render, h } from "preact";
+        class PreactCounter extends HTMLElement {
+          connectedCallback() { render(h("p", null, "hi"), this); }
+        }
+        customElements.define("preact-counter", PreactCounter);`,
+    });
+    expect(ssr.get("preact-counter")).toMatchObject({ domComplexity: "full" });
+  });
+
   it("leaves x-ssr out of the custom elements manifest", () => {
     const { manifest } = analyzeFiles({
       "card.js": `

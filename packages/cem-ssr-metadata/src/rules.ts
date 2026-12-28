@@ -45,6 +45,9 @@ const FULL_DOM_APIS = new Set([
   "closest",
 ]);
 
+/** Packages whose runtime needs a real DOM tree, so their components can't run on the minimal tier. */
+const FULL_DOM_FRAMEWORK_PACKAGES = ["preact", "preact-custom-element", "solid-js", "solid-element", "svelte", "vue"];
+
 const LIGHT_DOM_ON_THIS = new Set(["children", "childNodes", "querySelector"]);
 const LIGHT_DOM_ANYWHERE = new Set(["assignedElements", "assignedNodes"]);
 const ANCESTOR_ON_THIS = new Set(["closest", "parentElement", "parentNode"]);
@@ -218,10 +221,20 @@ function earlyReturnBefore(h: Host, container: Node, child: Node): boolean {
   return false;
 }
 
+/** True when the class's file imports a framework that needs the full DOM tier (Preact, Solid, Svelte, Vue). */
+function importsFullDomFramework(h: Host, cls: Node): boolean {
+  const t = h.ts;
+  return h.sourceFile(cls).statements.some((statement: Node) => {
+    if (!t.isImportDeclaration(statement) || !t.isStringLiteral(statement.moduleSpecifier)) return false;
+    const specifier = statement.moduleSpecifier.text;
+    return FULL_DOM_FRAMEWORK_PACKAGES.some((name) => specifier === name || specifier.startsWith(`${name}/`));
+  });
+}
+
 export function classifyComplexity(h: Host, cls: Node, framework: Framework, needsAncestors: boolean): DomComplexity {
   const t = h.ts;
   let clientOnly = false;
-  let fullDom = false;
+  let fullDom = importsFullDomFramework(h, cls);
 
   for (const member of scannedMembers(h, cls)) {
     walk(h, member, (node, ancestors) => {

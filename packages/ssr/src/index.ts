@@ -32,6 +32,12 @@ export interface SsrOptions {
   state?: Record<string, unknown>;
   /** Limits for each render. Defaults apply when omitted. */
   limits?: RenderLimits;
+  /**
+   * Called once per tag when a render finds a custom element that the manifest doesn't list, so
+   * it is left for the client. Defaults to `console.warn`. Pass `false` to turn the warning off.
+   * Has no effect without a manifest, since every element then renders.
+   */
+  onWarning?: ((message: string) => void) | false;
 }
 
 export interface RenderLimits {
@@ -123,6 +129,18 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
   const loadedManifest = callEnvelope(exports, "wc_load_manifest", manifestJson);
   if (!loadedManifest.ok) throw new SsrError(loadedManifest.message);
   const defaultStateJson = JSON.stringify(options.state ?? {});
+  const manifestTags = manifestTagNames(manifestJson);
+  const warned = new Set<string>();
+  const warnUnmanifested = (rawHtml: string) => {
+    if (!manifestTags || options.onWarning === false) return;
+    const warn = options.onWarning ?? console.warn;
+    for (const match of rawHtml.matchAll(CUSTOM_ELEMENT_TAG)) {
+      const tag = match[1];
+      if (manifestTags.has(tag) || warned.has(tag)) continue;
+      warned.add(tag);
+      warn(`@wc-toolkit/ssr: <${tag}> is not in the manifest, so it is left for the client. Add it to the manifest to render it on the server.`);
+    }
+  };
   const limits = {
     timeoutMs: limitValue(options.limits?.timeoutMs, DEFAULT_TIMEOUT_MS),
     memoryBytes: limitValue(options.limits?.memoryBytes, DEFAULT_MEMORY_BYTES),
@@ -138,9 +156,11 @@ export async function createSsr(options: SsrOptions): Promise<ProfiledSsr> {
 
   return {
     render(rawHtml, renderOptions) {
+      warnUnmanifested(rawHtml);
       return call(exports, request(rawHtml, renderOptions), false).html;
     },
     renderProfiled(rawHtml, renderOptions) {
+      warnUnmanifested(rawHtml);
       const response = call(exports, { ...request(rawHtml, renderOptions), profile: true }, true);
       return {
         html: response.html,
@@ -194,6 +214,18 @@ function callEnvelope(
   const payload = reply.subarray(1);
   if (status === 0) return { ok: true, bytes: payload.slice(), message: "" };
   return { ok: false, message: new TextDecoder().decode(payload) };
+}
+
+const CUSTOM_ELEMENT_TAG = /<([a-z][a-z0-9]*-[a-z0-9-]*)/g;
+
+/** The tag names in a manifest, or `undefined` when there is none. An unparseable manifest is left to the wasm to report. */
+function manifestTagNames(manifestJson: string): Set<string> | undefined {
+  if (manifestJson === "") return undefined;
+  try {
+    return new Set(Object.keys(JSON.parse(manifestJson)));
+  } catch {
+    return undefined;
+  }
 }
 
 function limitValue(value: number | false | undefined, fallback: number): number | null {

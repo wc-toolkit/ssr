@@ -81,7 +81,7 @@ Each framework has its own setup. See [Frameworks](#frameworks).
 
 Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. A manifest adds per-element metadata that tells the renderer how to handle each component. Add one when any of these apply:
 
-- **Framework components need the full DOM.** The plugins set `domComplexity: "full"` for Lit, FAST, and Stencil components. Preact, Solid, Svelte, and Vue custom elements also need `domComplexity: "full"` in their manifest entry: on the minimal tier Preact, Solid, and Svelte throw, and Vue renders an empty shadow root with no error.
+- **Framework components need the full DOM.** The plugins set `domComplexity: "full"` for Lit, FAST, and Stencil components. Preact, Solid, Svelte, and Vue custom elements also need `domComplexity: "full"` in their manifest entry (the plugins set it for class components that import these frameworks): on the minimal tier Preact, Solid, and Svelte throw, and Vue renders an empty shadow root with no error.
 - **Some components use browser-only APIs.** Components that call `getContext` without a guard are marked `client-only`. The renderer leaves them for the browser, instead of failing the whole page. `requestAnimationFrame` runs callbacks as microtasks, `localStorage` and `sessionStorage` are empty in-memory stores that reset for each render, and `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, since their callbacks do not run during a server render.
 - **Components nest other elements or read their children.** `dependencies` renders nested custom elements inside the shadow root. `needsLightDomChildren` and `needsAncestorStack` give the component its light DOM children and ancestor chain, so `this.children`, `closest()`, and `parentElement` return real values.
 - **Components have static styles.** On the minimal tier, `staticStyles` puts the CSS in the shadow template, so the first paint is styled.
@@ -141,6 +141,7 @@ Returns a renderer. Create it once at startup and reuse it for every request.
 | `state`      | `Record<string, unknown>`                                     | Default props, keyed by tag name. Applied to every instance of that element.                                                                |
 | `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional on Node, which loads the bundled module for you. Required on edge runtimes such as Cloudflare Workers. See [Edge runtimes](docs/frameworks.md#cloudflare-workers). |
 | `limits`     | `{ timeoutMs, memoryBytes }`                                  | Optional. Caps each render's time and memory. Defaults: `5000` ms and 64 MiB. Set either to `false` to turn it off.                        |
+| `onWarning`  | `(message) => void` or `false`                                | Optional. Called once per tag a render leaves for the client because the manifest doesn't list it. Defaults to `console.warn`. `false` turns it off. |
 
 ### `ssr.render(html, options?)`
 
@@ -197,7 +198,9 @@ Whichever mode you pick, load the component bundle after the markup, at the end 
 | Vue              | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `defineCustomElement`. Set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. |
 | Angular Elements | Not yet                    | None                                       | Connects without errors but renders nothing on the server. Tracked by a todo test in `tests/elements.test.mjs`. |
 
-Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies.
+Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies. Class components whose file imports Preact, Solid, Svelte, or Vue get `full` from the plugins automatically. Elements defined without a class (the Preact, Solid, and Vue fixtures) still need the entry by hand.
+
+When a manifest is given, a render that finds a custom element the manifest doesn't list logs a warning once per tag, since that element is left for the client.
 
 ### Server frameworks
 

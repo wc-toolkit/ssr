@@ -95,7 +95,7 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
   - a feature test for the API itself, such as `typeof getContext !== 'undefined'`. The operand of `typeof` is not counted as a use.
   - Lit's `isServer` flag: `if (!isServer) { ... }`, or `if (isServer) return;` before the use.
 
-  Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
+  Otherwise `full` if the file imports Preact, Solid (`solid-js`, `solid-element`), Svelte, or Vue, or if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
 
 - **tag name for FAST and Stencil**: the analyzer reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag-name", ... })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration in the Custom Elements Manifest. cem-generator 1.1.0 and later also reads the FAST form itself, so the plugin's reading only matters for earlier versions. The class must be exported, because the analyzer only documents exported classes that have no define call.
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
