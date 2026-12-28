@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { compileComponents } from "./node.js";
+import { stubBundle, tierForManifestFile } from "./stubs.js";
 
 export interface BuildArtifactOptions {
   /** The bundled component JavaScript: an IIFE that calls `customElements.define`. */
@@ -71,6 +72,10 @@ export interface BuildServerComponentsOptions {
   outDir: string;
   /** Apply `litServerPlugin()`, for Lit components built for the server. */
   lit?: boolean;
+  /** Stub the browser globals the bundle uses that the tier doesn't provide. Default `true`. */
+  stubs?: boolean;
+  /** The SSR manifest, relative to the working directory, for the tier the stubs are chosen for. */
+  manifest?: string;
 }
 
 export interface BuildServerComponentsResult {
@@ -79,6 +84,10 @@ export interface BuildServerComponentsResult {
   /** The precompiled artifact, loaded with `createSsr({ artifact })`. */
   artifact: string;
   artifactBytes: number;
+  /** Browser globals stubbed in the bundle. */
+  stubbed: string[];
+  /** Browser globals the bundle uses that have no stub. */
+  uncovered: string[];
 }
 
 interface EsbuildModule {
@@ -110,6 +119,15 @@ export async function buildServerComponents(options: BuildServerComponentsOption
     minify: true,
     plugins: options.lit ? [litServerPlugin()] : [],
   });
+  let stubbed: string[] = [];
+  let uncovered: string[] = [];
+  if (options.stubs !== false) {
+    const tier = await tierForManifestFile(options.manifest ?? "ssr-manifest.json");
+    const result = await stubBundle(await readFile(bundle, "utf8"), tier);
+    if (result.stubbed.length > 0) await writeFile(bundle, result.source);
+    stubbed = result.stubbed;
+    uncovered = result.uncovered;
+  }
   const artifactBytes = await buildArtifact({ input: bundle, output: artifact });
-  return { bundle, artifact, artifactBytes };
+  return { bundle, artifact, artifactBytes, stubbed, uncovered };
 }

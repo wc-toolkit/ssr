@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { availableGlobals, browserGlobalsReferenced } from "./globals.js";
 import { createSsr } from "./node.js";
 
 export interface DoctorOptions {
@@ -76,6 +77,19 @@ export async function runDoctor(options: DoctorOptions): Promise<Finding[]> {
       level: "info",
       message: `${full.length} element(s) need the full tier (${full.join(", ")}). Any page that renders one of them takes ${FULL_TIER_RENDER_MS} per render, and so do the other elements on that page.`,
     });
+  }
+
+  const referenced = browserGlobalsReferenced(components);
+  if (referenced.length > 0) {
+    const tier = full.length > 0 ? "full" : "minimal";
+    const available = await availableGlobals(tier);
+    const missing = referenced.filter((name) => !available.has(name));
+    if (missing.length > 0) {
+      findings.push({
+        level: "warn",
+        message: `the bundle uses ${missing.length} browser global(s) that the ${tier} tier does not provide: ${missing.join(", ")}. Code that reaches one of them throws during the render.`,
+      });
+    }
   }
 
   if (options.html !== undefined) {

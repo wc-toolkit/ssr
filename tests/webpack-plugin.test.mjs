@@ -76,3 +76,25 @@ test("runs the doctor on the manifest and reports its findings as webpack warnin
   assert.equal(stats.hasErrors(), false);
   assert.match(stats.toString({ all: false, warnings: true }), /<ghost-tag> is in the manifest but the bundle does not define it/);
 });
+
+test("stubs a missing browser global in the emitted bundle, and the bundle renders", async () => {
+  const context = project();
+  writeFileSync(join(context, "src/index.js"), 'customElements.define("media-card", class extends HTMLElement { connectedCallback() { const root = this.shadowRoot ?? this.attachShadow({ mode: "open" }); root.innerHTML = "<p>" + (matchMedia("(x)").matches ? "dark" : "light") + "</p>"; } });');
+  writeFileSync(join(context, "ssr-manifest.json"), JSON.stringify({ "media-card": { framework: "vanilla", domComplexity: "minimal", dependencies: [], needsLightDomChildren: false, needsAncestorStack: false } }));
+  const stats = await run({
+    mode: "production",
+    context,
+    entry: "./src/index.js",
+    output: { path: join(context, "dist5"), filename: "ssr-components.js", library: { type: "var", name: "components" } },
+    optimization: { splitChunks: false, runtimeChunk: false },
+    plugins: [new webpack.optimize.LimitChunkCountPlugin({ maxChunks: 1 }), new WcSsrWebpackPlugin()],
+  });
+  assert.equal(stats.hasErrors(), false, stats.toString({ all: false, errors: true }));
+  const { readFileSync } = await import("node:fs");
+  const components = readFileSync(join(context, "dist5/ssr-components.js"), "utf8");
+  assert.match(components, /globalThis\.matchMedia/);
+  const { createSsr } = await import("../packages/ssr/dist/index.js");
+  const { wasm } = await import("./helpers.mjs");
+  const ssr = await createSsr({ wasm, components, manifest: { "media-card": { framework: "vanilla", domComplexity: "minimal", dependencies: [], needsLightDomChildren: false, needsAncestorStack: false } }, onWarning: false });
+  assert.match(ssr.render("<media-card></media-card>"), /<p>light<\/p>/);
+});

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileComponents } from "./node.js";
 import { runDoctor, type Finding } from "./doctor.js";
+import { stubBundle, tierForManifestFile } from "./stubs.js";
 
 export interface WcSsrWebpackPluginOptions {
   /** Replace Lit's `is-server` module with one that exports `isServer = true`. Default `true`. */
@@ -11,6 +12,8 @@ export interface WcSsrWebpackPluginOptions {
   artifact?: boolean;
   /** The SSR manifest, relative to the webpack context. The doctor runs on it when it exists. Default `ssr-manifest.json`. */
   manifest?: string;
+  /** Stub the browser globals the bundle uses that the tier doesn't provide. Default `true`. */
+  stubs?: boolean;
 }
 
 /**
@@ -21,7 +24,7 @@ interface WebpackLike {
   NormalModuleReplacementPlugin: new (test: RegExp, newResource: string) => { apply(compiler: CompilerLike): void };
   WebpackError: new (message: string) => Error;
   Compilation: { PROCESS_ASSETS_STAGE_REPORT: number };
-  sources: { RawSource: new (source: Buffer) => unknown };
+  sources: { RawSource: new (source: string | Buffer) => unknown };
 }
 
 interface AssetLike {
@@ -39,6 +42,7 @@ interface CompilationLike {
   };
   getAssets(): AssetLike[];
   emitAsset(name: string, source: unknown): void;
+  updateAsset(name: string, source: unknown): void;
 }
 
 interface CompilerLike {
@@ -65,6 +69,7 @@ export class WcSsrWebpackPlugin {
       lit: options.lit ?? true,
       artifact: options.artifact ?? true,
       manifest: options.manifest ?? "ssr-manifest.json",
+      stubs: options.stubs ?? true,
     };
   }
 
@@ -95,7 +100,20 @@ export class WcSsrWebpackPlugin {
     }
 
     const [script] = scripts;
-    const components = String(script.source.source());
+    let components = String(script.source.source());
+    if (this.options.stubs) {
+      const tier = await tierForManifestFile(resolve(compiler.context, this.options.manifest));
+      const result = await stubBundle(components, tier);
+      if (result.stubbed.length > 0) {
+        components = result.source;
+        compilation.updateAsset(script.name, new webpack.sources.RawSource(components));
+      }
+      for (const name of result.uncovered) {
+        compilation.warnings.push(
+          new webpack.WebpackError(`${NAME}: ${name} is used but has no stub, so code that reaches it throws during the render`),
+        );
+      }
+    }
     if (this.options.artifact) {
       try {
         const bytes = await compileComponents({ components });

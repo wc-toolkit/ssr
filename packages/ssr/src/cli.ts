@@ -72,9 +72,11 @@ async function main(argv: string[]): Promise<number> {
   }
   const hasManifest = existsSync(values.manifest);
   const lit = values.lit || (hasManifest && (await manifestUses(values.manifest, "lit")));
-  const result = await buildServerComponents({ entry, outDir: values["out-dir"], lit });
+  const result = await buildServerComponents({ entry, outDir: values["out-dir"], lit, manifest: values.manifest });
   console.log(`wrote ${result.bundle}`);
   console.log(`wrote ${result.artifact} (${result.artifactBytes} bytes)${lit ? ", Lit server alias on" : ""}`);
+  if (result.stubbed.length > 0) console.log(`stubbed browser globals the tier doesn't provide: ${result.stubbed.join(", ")}`);
+  for (const name of result.uncovered) console.log(`! ${name} is used but has no stub, so code that reaches it throws during the render`);
   if (!hasManifest) return 0;
   return report(await runDoctor({ manifest: values.manifest, components: result.bundle }));
 }

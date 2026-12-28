@@ -162,6 +162,18 @@ export default {
 
 The build must emit one JavaScript file. The plugin fails it otherwise, so keep `LimitChunkCountPlugin` and avoid dynamic imports in the components entry. Options: `lit`, `artifact`, and `manifest`, as for the Vite plugin. [`examples/webpack-components`](../../examples/webpack-components) uses it.
 
+### Browser global stubs
+
+A component often uses a browser global that the renderer doesn't provide, such as `matchMedia`. Code that reaches one throws during the render. The build fixes the common cases. For each browser global the bundle uses that the tier doesn't provide, `wc-ssr build`, the Vite plugin, and the webpack plugin prepend a stub, if one exists, and report the rest:
+
+```js
+if (typeof matchMedia === "undefined") globalThis.matchMedia = (query) => ({ matches: false, ... });
+```
+
+The stubs are a short, curated list: `matchMedia`, `getComputedStyle`, `requestIdleCallback`, `cancelIdleCallback`, `scrollTo`, `scrollBy`, `alert`, `confirm`, and `prompt`. Each one returns the least misleading value, and none of them simulates browser behavior that a render can't reproduce. A stub is only set when the global is still undefined, so a polyfill that the bundle or the page defines wins. A global with no stub is reported, and it still throws when its code runs. The doctor counts a global the bundle assigns itself as defined.
+
+Turn the stubs off with `stubs: false` on `buildServerComponents` or the plugin options. Stubs apply only to globals the tier doesn't provide, so a bundle that uses none is unchanged.
+
 ### Doctor
 
 `wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:
@@ -170,7 +182,7 @@ The build must emit one JavaScript file. The plugin fails it otherwise, so keep 
 npx wc-ssr doctor --manifest ssr-manifest.json --components dist/ssr-components.js --html page.html
 ```
 
-It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
+It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It also reads the bundle for browser globals it uses, such as `matchMedia` or `IntersectionObserver`, and reports the ones that the tier doesn't provide. The tier is the full tier when the manifest has any full-tier element, and the minimal tier otherwise. The provided globals are measured from the renderer, so the report matches what a render can see. The scan reads code, so it can flag a reference on a path that never runs; it doesn't run the component. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
 
 ## Wasm path
 

@@ -29,20 +29,19 @@ test("writes the artifact next to the bundle when the build writes one chunk", a
   const plugin = wcSsrVitePlugin();
   plugin.configResolved({ root, build: { outDir: "dist" } });
   writeFileSync(join(root, "dist/ssr-components.js"), 'customElements.define("plugin-card", class extends HTMLElement {});');
-  plugin.generateBundle({}, { "ssr-components.js": { type: "chunk", fileName: "ssr-components.js" } });
+  await plugin.generateBundle({}, { "ssr-components.js": { type: "chunk", fileName: "ssr-components.js" } });
   await plugin.writeBundle();
   assert.ok(existsSync(join(root, "dist/ssr-components.wcssr")));
 });
 
-test("refuses a build that writes more than one chunk, since an artifact needs one bundle", () => {
+test("refuses a build that writes more than one chunk, since an artifact needs one bundle", async () => {
   const plugin = wcSsrVitePlugin();
   plugin.configResolved({ root: project(), build: { outDir: "dist" } });
-  assert.throws(
-    () =>
-      plugin.generateBundle({}, {
-        "a.js": { type: "chunk", fileName: "a.js" },
-        "b.js": { type: "chunk", fileName: "b.js" },
-      }),
+  await assert.rejects(
+    plugin.generateBundle({}, {
+      "a.js": { type: "chunk", fileName: "a.js" },
+      "b.js": { type: "chunk", fileName: "b.js" },
+    }),
     /must be one chunk, but this build wrote 2/,
   );
 });
@@ -50,6 +49,16 @@ test("refuses a build that writes more than one chunk, since an artifact needs o
 test("artifact: false skips the artifact and the chunk check", async () => {
   const plugin = wcSsrVitePlugin({ artifact: false });
   plugin.configResolved({ root: project(), build: { outDir: "dist" } });
-  plugin.generateBundle({}, { "a.js": { type: "chunk", fileName: "a.js" }, "b.js": { type: "chunk", fileName: "b.js" } });
+  await plugin.generateBundle({}, { "a.js": { type: "chunk", fileName: "a.js" }, "b.js": { type: "chunk", fileName: "b.js" } });
   await plugin.writeBundle();
+});
+
+test("stubs a missing browser global in the chunk, using the manifest's tier", async () => {
+  const root = project();
+  writeFileSync(join(root, "ssr-manifest.json"), JSON.stringify({ "media-card": { framework: "vanilla", domComplexity: "minimal", dependencies: [], needsLightDomChildren: false, needsAncestorStack: false } }));
+  const plugin = wcSsrVitePlugin({ artifact: false });
+  plugin.configResolved({ root, build: { outDir: "dist" } });
+  const chunk = { type: "chunk", fileName: "ssr-components.js", code: 'customElements.define("media-card", class extends HTMLElement { connectedCallback() { matchMedia("(x)"); } });' };
+  await plugin.generateBundle({}, { "ssr-components.js": chunk });
+  assert.match(chunk.code, /^if \(typeof matchMedia === "undefined"\) globalThis\.matchMedia = /);
 });
