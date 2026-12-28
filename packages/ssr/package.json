@@ -15,7 +15,8 @@
     "directory": "packages/ssr"
   },
   "files": [
-    "dist"
+    "dist",
+    "lit"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -36,6 +37,14 @@
     "./build": {
       "types": "./dist/build.d.ts",
       "default": "./dist/build.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./webpack": {
+      "types": "./dist/webpack.d.ts",
+      "default": "./dist/webpack.js"
     },
     "./wasm": "./dist/ssr_wasm.wasm"
   },
