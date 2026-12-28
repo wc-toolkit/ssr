@@ -90,6 +90,36 @@ On other runtimes, call `compileComponents({ wasm, components })` at build time 
 - Treat an artifact as build output, like the wasm itself. QuickJS trusts bytecode it loads, so never accept an artifact from a request or a user.
 - A render still runs the bundle's code in a fresh runtime. The artifact only removes the compile step.
 
+### Build command
+
+`wc-ssr build` bundles the components for the server and compiles the artifact in one step. It uses esbuild, which is an optional peer dependency, to bundle the entry as an IIFE. The entry must be JavaScript. Components written in `.svelte`, `.vue`, or another format need to be compiled first, with their framework's compiler, and the compiled JavaScript is the entry:
+
+```sh
+npx wc-ssr build wc/components.js --out-dir dist
+```
+
+It writes `dist/ssr-components.js` (the server bundle) and `dist/ssr-components.wcssr` (the artifact). If `ssr-manifest.json` is in the working directory, the build turns on Lit's `isServer` alias when the manifest lists a Lit element, and runs the doctor afterward. Pass `--lit` to turn the alias on without a manifest. The same steps are available from code as `buildServerComponents` in `@wc-toolkit/ssr/build`.
+
+### Artifact from another build
+
+If your build tool already writes the server bundle, use `wc-ssr artifact` to compile it, without esbuild:
+
+```sh
+npx wc-ssr artifact dist/ssr-components.js --out-dir dist
+```
+
+The bundle must be a single IIFE that calls `customElements.define`. Vite's library mode produces that with `build.lib.formats: ["iife"]`, a `build.lib.name`, and a `fileName` function that returns the output name. [`examples/vite-components`](../../examples/vite-components) shows the full setup, with the Lit `isServer` alias written as a Vite plugin. The command writes `ssr-components.wcssr` to `--out-dir` and runs the doctor if a manifest is in the working directory.
+
+### Doctor
+
+`wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:
+
+```sh
+npx wc-ssr doctor --manifest ssr-manifest.json --components dist/ssr-components.js --html page.html
+```
+
+It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
+
 ## Wasm path
 
 Node loads `ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
@@ -98,7 +128,9 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 ## Component bundles
 
-Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`. Replace the `lit-html/is-server.js` module with one that contains `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this.
+Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render.
+
+For a Lit server bundle, use `wc-ssr build --lit` (below), or add `litServerPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 
@@ -239,7 +271,7 @@ import { createEdgePreset } from "my-lib/ssr-edge";
 const { renderPage } = createEdgePreset({ wasm: wasmModule, components });
 ```
 
-`head()` returns the hydration script. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
+`head()` returns the hydration script, or `""` when none is needed. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
 
 ## Hydration
 
@@ -270,10 +302,10 @@ Place the script before the client bundles. Load the component bundle after the 
 | FAST      | Works, full tier             | Hydrates in keep mode once the component sets `start` in its constructor. |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
-| Preact    | Works, full tier (fixture)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
-| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and set `domComplexity: "full"`.      |
-| Solid     | Works, full tier (fixture)   | Built with `solid-element`. Set `domComplexity: "full"`.                  |
-| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. Set `domComplexity: "full"`.            |
+| Preact    | Works, full tier (fixture)   | The plugins set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and declare the elements with the cem-generator Svelte plugin. The full tier is set automatically. |
+| Solid     | Works, full tier (fixture)   | Built with `solid-element`. The plugins set `domComplexity: "full"`.                  |
+| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`.            |
 | Angular Elements | Not yet               | Connects without errors, but renders nothing on the server.               |
 
 ## Rendering tiers and metadata

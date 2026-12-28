@@ -687,6 +687,10 @@ importers:
         version: typescript@5.4.5
 
   packages/ssr:
+    dependencies:
+      esbuild:
+        specifier: ^0.25.0
+        version: 0.25.12
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
