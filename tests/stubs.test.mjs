@@ -56,3 +56,11 @@ test("tierForManifest picks the full tier only when an element needs it", () => 
   assert.equal(tierForManifest({ a: { ...card, domComplexity: "full" } }), "full");
   assert.equal(tierForManifest(undefined), "minimal");
 });
+
+test("a stubbed component renders the same on the minimal and full tiers", async () => {
+  const result = await stubBundle(media, "minimal");
+  const manifest = (domComplexity) => ({ "media-card": { ...card, domComplexity } });
+  const minimal = await createSsr({ wasm, components: result.source, manifest: manifest("minimal"), onWarning: false });
+  const full = await createSsr({ wasm, components: result.source, manifest: manifest("full"), onWarning: false });
+  assert.equal(minimal.render("<media-card>hi</media-card>"), full.render("<media-card>hi</media-card>"));
+});
