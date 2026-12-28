@@ -3,14 +3,14 @@ import { isServer } from "lit";
 export class ServerGuarded extends HTMLElement {
   connectedCallback() {
     if (isServer) return;
-    localStorage.getItem("theme");
+    document.createElement("canvas").getContext("2d");
   }
 }
 customElements.define("server-guarded", ServerGuarded);
 
 export class FeatureGuarded extends HTMLElement {
   connectedCallback() {
-    this.theme = typeof localStorage !== "undefined" ? localStorage.getItem("theme") : null;
+    this.context = typeof getContext !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
   }
 }
 customElements.define("feature-guarded", FeatureGuarded);
@@ -18,7 +18,7 @@ customElements.define("feature-guarded", FeatureGuarded);
 export class PositiveServerGuard extends HTMLElement {
   connectedCallback() {
     if (!isServer) {
-      localStorage.getItem("theme");
+      document.createElement("canvas").getContext("2d");
     }
   }
 }

@@ -1,6 +1,6 @@
 export class MyChart extends HTMLElement {
   connectedCallback() {
-    localStorage.getItem("theme");
+    document.createElement("canvas").getContext("2d");
   }
 }
 customElements.define("my-chart", MyChart);

@@ -10,6 +10,11 @@ export type Node = any;
  * What the rules need from the host that runs them: the analyzer (TypeScript 5, single file)
  * or cem-generator (TypeScript 7, with the checker). The rules themselves are the same.
  */
+export interface JsDocTag {
+  tagName: string;
+  text: string;
+}
+
 export interface Host {
   /** The host's TypeScript binding: its `isX` predicates and `SyntaxKind`. */
   readonly ts: Record<string, any>;
@@ -19,6 +24,8 @@ export interface Host {
   sourceFile(node: Node): Node;
   /** Names of the base classes of `cls`, nearest first. The analyzer sees only its own file. */
   baseNames(cls: Node): string[];
+  /** JSDoc tags on a node, including custom tags such as `@ssr`. */
+  jsDocTags(node: Node): readonly JsDocTag[];
 }
 
 type Ancestors = readonly Node[];
@@ -26,12 +33,8 @@ type Visitor = (node: Node, ancestors: Ancestors) => void;
 
 const LIFECYCLE_METHODS = new Set(["connectedCallback", "willUpdate", "render"]);
 
-const CLIENT_ONLY_APIS = new Set([
-  "getContext",
-  "localStorage",
-  "sessionStorage",
-  "requestAnimationFrame",
-]);
+const CLIENT_ONLY_APIS = new Set(["getContext"]);
+const DOM_COMPLEXITIES = new Set<DomComplexity>(["minimal", "full", "client-only"]);
 
 const FULL_DOM_APIS = new Set([
   "createElement",
@@ -188,7 +191,7 @@ function isGuarded(h: Host, node: Node, ancestors: Ancestors, boundary: Node, ap
 
 /**
  * A positive guard: `typeof window !== 'undefined'`, a feature test for the API itself
- * (`typeof localStorage !== 'undefined'`), or the Lit `!isServer` check.
+ * (`typeof getContext !== 'undefined'`), or the Lit `!isServer` check.
  */
 function isFeatureGuard(expression: string, api: string): boolean {
   const apiTest = new RegExp(`typeof\\s+${api}\\s*(!==|!=)\\s*["']undefined["']`);
@@ -365,13 +368,23 @@ export function extractStaticStyles(h: Host, cls: Node, framework: Framework): s
   return undefined;
 }
 
+/** `@ssr <mode>` on a class overrides the detected mode. Unknown values are ignored. */
+export function manualDomComplexity(h: Host, cls: Node): DomComplexity | undefined {
+  for (const tag of h.jsDocTags(cls)) {
+    if (tag.tagName !== "ssr") continue;
+    const [mode] = tag.text.trim().toLowerCase().split(/\s+/);
+    if (DOM_COMPLEXITIES.has(mode as DomComplexity)) return mode as DomComplexity;
+  }
+  return undefined;
+}
+
 export function analyzeClass(h: Host, cls: Node): SsrMetadata {
   const framework = detectFramework(h, cls);
   const staticStyles = extractStaticStyles(h, cls, framework);
   const ancestors = needsAncestorStack(h, cls);
   return {
     framework,
-    domComplexity: classifyComplexity(h, cls, framework, ancestors),
+    domComplexity: manualDomComplexity(h, cls) ?? classifyComplexity(h, cls, framework, ancestors),
     dependencies: collectDependencies(h, cls),
     needsLightDomChildren: needsLightDomChildren(h, cls),
     needsAncestorStack: ancestors,

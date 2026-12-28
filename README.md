@@ -82,10 +82,11 @@ Each framework has its own setup. See [Frameworks](#frameworks).
 Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. A manifest adds per-element metadata that tells the renderer how to handle each component. Add one when any of these apply:
 
 - **Framework components need the full DOM.** The plugins set `domComplexity: "full"` for Lit, FAST, and Stencil components. Preact, Solid, Svelte, and Vue custom elements also need `domComplexity: "full"` in their manifest entry: on the minimal tier Preact, Solid, and Svelte throw, and Vue renders an empty shadow root with no error.
-- **Some components use browser-only APIs.** Components that call `getContext`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` without a guard are marked `client-only`. The renderer leaves them for the browser, instead of failing the whole page. `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, since their callbacks do not run during a server render.
+- **Some components use browser-only APIs.** Components that call `getContext` without a guard are marked `client-only`. The renderer leaves them for the browser, instead of failing the whole page. `requestAnimationFrame` runs callbacks as microtasks, `localStorage` and `sessionStorage` are empty in-memory stores that reset for each render, and `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, since their callbacks do not run during a server render.
 - **Components nest other elements or read their children.** `dependencies` renders nested custom elements inside the shadow root. `needsLightDomChildren` and `needsAncestorStack` give the component its light DOM children and ancestor chain, so `this.children`, `closest()`, and `parentElement` return real values.
 - **Components have static styles.** On the minimal tier, `staticStyles` puts the CSS in the shadow template, so the first paint is styled.
 - **You want an allowlist.** A manifest limits rendering to the elements it lists. Any element without an entry is left for the client.
+- **You need to override a tier.** Add `@ssr client-only`, `@ssr full`, or `@ssr minimal` to a component class's JSDoc. Both plugins read it and it overrides the detected mode.
 
 Writing these entries by hand is possible but error-prone. The plugins derive them from your source, and the CEM Generator plugin also follows base classes across files.
 

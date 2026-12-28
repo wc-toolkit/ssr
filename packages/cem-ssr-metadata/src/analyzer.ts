@@ -42,6 +42,11 @@ export function analyzerHost(ts: AnalyzerTypeScript): Host {
       }
       return names;
     },
+    jsDocTags: (node: Node) =>
+      ts.getJSDocTags(node).map((tag) => ({
+        tagName: tag.tagName.text,
+        text: typeof tag.comment === "string" ? tag.comment : (ts.getTextOfJSDocComment(tag.comment) ?? ""),
+      })),
   };
 }
 

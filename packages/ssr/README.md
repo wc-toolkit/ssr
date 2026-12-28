@@ -97,7 +97,7 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 ## Component bundles
 
-Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `localStorage` or `getContext`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`. Replace the `lit-html/is-server.js` module with one that contains `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this.
+Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`. Replace the `lit-html/is-server.js` module with one that contains `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 

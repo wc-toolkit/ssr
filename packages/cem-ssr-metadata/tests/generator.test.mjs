@@ -56,7 +56,7 @@ test("client-only component with an unguarded browser API", () => {
   assert.equal(ssrOf("MyChart").domComplexity, "client-only");
 });
 
-test("ResizeObserver and IntersectionObserver are not client-only", () => {
+test("stubbed browser APIs are not client-only", () => {
   assert.equal(ssrOf("ObserverCard").domComplexity, "minimal");
 });
 
@@ -116,6 +116,17 @@ test("a subclass that declares its own static styles keeps them", () => {
 
 test("a subclass inherits client-only use from its base across files", () => {
   assert.equal(ssrOf("ClientChild").domComplexity, "client-only");
+});
+
+test("@ssr JSDoc overrides the detected mode", () => {
+  assert.equal(ssrOf("ManualClientOnly").domComplexity, "client-only");
+  assert.equal(ssrOf("ManualFull").domComplexity, "full");
+  assert.equal(ssrOf("ManualMinimal").domComplexity, "minimal");
+});
+
+test("an @ssr tag on a base class is inherited unless the subclass overrides it", () => {
+  assert.equal(ssrOf("ManualChild").domComplexity, "client-only");
+  assert.equal(ssrOf("ManualOverride").domComplexity, "full");
 });
 
 test("a subclass inherits ancestor reads from its base in the same file", () => {

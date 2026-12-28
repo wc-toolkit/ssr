@@ -90,9 +90,9 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
 ## How the values are chosen
 
 - **framework**: `extends LitElement` → `lit`, `extends FASTElement` → `fast`, a `Component` decorator imported from `@stencil/core` → `stencil`, otherwise `vanilla`. The generator entry also follows base classes from other files.
-- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops on both tiers, so they are not `client-only`. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
+- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext` is used. `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, `localStorage` and `sessionStorage` are empty in-memory stores, and `requestAnimationFrame` runs callbacks as microtasks on both tiers, so those APIs are not `client-only`. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
   - `typeof window !== 'undefined'`
-  - a feature test for the API itself, such as `typeof localStorage !== 'undefined'`. The operand of `typeof` is not counted as a use.
+  - a feature test for the API itself, such as `typeof getContext !== 'undefined'`. The operand of `typeof` is not counted as a use.
   - Lit's `isServer` flag: `if (!isServer) { ... }`, or `if (isServer) return;` before the use.
 
   Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
@@ -102,6 +102,19 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
 - **needsLightDomChildren**: standard DOM reads of the host's children, and any component that declares slots.
 
 **Inheritance** (generator entry): a subclass takes its base class's `staticStyles`, client-only and ancestor needs, light DOM needs, and dependencies. Its own `static styles` replace the inherited ones. The base can be in another file. The analyzer entry doesn't do this yet, so a subclass there is classified from its own body alone.
+
+### Manual mode
+
+Add `@ssr client-only`, `@ssr full`, or `@ssr minimal` to the class JSDoc to override the detected `domComplexity`:
+
+```js
+/**
+ * @ssr client-only
+ */
+class MyChart extends HTMLElement {}
+```
+
+Keep the mode as the first word; trailing text is ignored. Unknown values fall back to detection. With the generator entry, a subclass inherits a base class's mode unless it declares its own `@ssr` tag.
 
 The rules live in [`src/rules.ts`](src/rules.ts), shared by both entries.
 

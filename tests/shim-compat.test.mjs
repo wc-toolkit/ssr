@@ -90,6 +90,49 @@ class ObserverWidget extends HTMLElement {
 customElements.define("observer-widget", ObserverWidget);
 `;
 
+const storageComponents = `
+class StorageWidget extends HTMLElement {
+  connectedCallback() {
+    const before = String(localStorage.getItem("theme"));
+    localStorage.setItem("theme", "dark");
+    localStorage.font = "serif";
+    sessionStorage.setItem("count", 2);
+    localStorage.removeItem("theme");
+    localStorage.setItem("theme", "light");
+    const keys = [localStorage.key(0), localStorage.key(1)].sort().join(",");
+    const hasMissing = "missing" in localStorage;
+    const deleted = delete localStorage.font;
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = "<p>" + [
+      before,
+      localStorage.getItem("theme"),
+      localStorage.length,
+      localStorage.key(0) !== null,
+      sessionStorage.getItem("count"),
+      "theme" in localStorage,
+      hasMissing,
+      deleted,
+      localStorage.font === null,
+      keys,
+    ].join("|") + "</p>";
+  }
+}
+customElements.define("storage-widget", StorageWidget);
+`;
+
+const frameComponents = `
+class FrameWidget extends HTMLElement {
+  connectedCallback() {
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = "<p>before</p>";
+    const cancelled = requestAnimationFrame(() => { this.shadowRoot.innerHTML = "<p>cancelled</p>"; });
+    cancelAnimationFrame(cancelled);
+    requestAnimationFrame(() => { this.shadowRoot.innerHTML = "<p>frame</p>"; });
+  }
+}
+customElements.define("frame-widget", FrameWidget);
+`;
+
 for (const tier of ["minimal", "full"]) {
   test(`${tier} tier: ResizeObserver and IntersectionObserver are no-op stubs`, async () => {
     const ssr = await createTestSsr({
@@ -101,6 +144,32 @@ for (const tier of ["minimal", "full"]) {
     assert.equal(
       ssr.render("<observer-widget></observer-widget>"),
       '<observer-widget><template shadowrootmode="open"><p>observed</p></template></observer-widget>',
+    );
+  });
+
+  test(`${tier} tier: localStorage and sessionStorage are in-memory stores reset per render`, async () => {
+    const ssr = await createTestSsr({
+      manifest: ssrManifest([
+        { kind: "class", name: "StorageWidget", tagName: "storage-widget", "x-ssr": { domComplexity: tier } },
+      ]),
+      components: storageComponents,
+    });
+    const expected =
+      '<storage-widget><template shadowrootmode="open"><p>null|light|1|true|2|true|false|true|true|font,theme</p></template></storage-widget>';
+    assert.equal(ssr.render("<storage-widget></storage-widget>"), expected);
+    assert.equal(ssr.render("<storage-widget></storage-widget>"), expected);
+  });
+
+  test(`${tier} tier: requestAnimationFrame runs callbacks as microtasks and supports cancelAnimationFrame`, async () => {
+    const ssr = await createTestSsr({
+      manifest: ssrManifest([
+        { kind: "class", name: "FrameWidget", tagName: "frame-widget", "x-ssr": { domComplexity: tier } },
+      ]),
+      components: frameComponents,
+    });
+    assert.equal(
+      ssr.render("<frame-widget></frame-widget>"),
+      '<frame-widget><template shadowrootmode="open"><p>frame</p></template></frame-widget>',
     );
   });
 }

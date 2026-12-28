@@ -1,5 +1,5 @@
 export class ClientBase extends HTMLElement {
   connectedCallback() {
-    localStorage.getItem("theme");
+    document.createElement("canvas").getContext("2d");
   }
 }

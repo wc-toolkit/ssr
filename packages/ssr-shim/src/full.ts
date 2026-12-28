@@ -1,6 +1,8 @@
 import "./console";
 import "./polyfills";
 import "./observers";
+import "./storage";
+import "./raf";
 import { createTreeWalker } from "./tree-walker";
 import { patchTemplateMarkup } from "./template-markup";
 import { installCustomElementLifecycle, withoutDisconnectCallbacks } from "./custom-elements";
@@ -244,15 +246,6 @@ if (typeof scope.MutationObserver !== "function") {
     takeRecords(): unknown[] {
       return [];
     }
-  };
-}
-
-// FAST batches DOM updates with requestAnimationFrame. QuickJS has no frames or
-// timers, so run the callback as a microtask, which the engine drains.
-if (typeof scope.requestAnimationFrame !== "function") {
-  scope.requestAnimationFrame = (callback: (time: number) => void): number => {
-    void Promise.resolve().then(() => callback(Date.now()));
-    return 0;
   };
 }
 

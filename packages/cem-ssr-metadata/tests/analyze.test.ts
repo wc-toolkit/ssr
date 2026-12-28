@@ -82,18 +82,22 @@ describe("the four required cases", () => {
     const metadata = analyze(`
       class MyChart extends HTMLElement {
         connectedCallback() {
-          localStorage.getItem("theme");
+          this.canvas.getContext("2d");
         }
       }`);
     expect(metadata.domComplexity).toBe("client-only");
   });
 
-  it("does not mark ResizeObserver and IntersectionObserver as client-only", () => {
+  it("does not mark stubbed browser APIs as client-only", () => {
     const metadata = analyze(`
       class ObserverCard extends HTMLElement {
         connectedCallback() {
           new ResizeObserver(() => {}).observe(this);
           new IntersectionObserver(() => {}).observe(this);
+          localStorage.getItem("theme");
+          sessionStorage.setItem("theme", "dark");
+          requestAnimationFrame(() => {});
+          cancelAnimationFrame(1);
         }
       }`);
     expect(metadata.domComplexity).toBe("minimal");
@@ -109,7 +113,7 @@ describe("domComplexity rules", () => {
       class A extends HTMLElement {
         connectedCallback() {
           if (typeof window !== 'undefined') {
-            localStorage.getItem("x");
+            this.canvas.getContext("2d");
           }
         }
       }`);
@@ -121,7 +125,7 @@ describe("domComplexity rules", () => {
       class A extends HTMLElement {
         connectedCallback() {
           if (typeof window === 'undefined') return;
-          requestAnimationFrame(() => {});
+          this.canvas.getContext("2d");
         }
       }`);
     expect(metadata.domComplexity).toBe("minimal");
@@ -132,7 +136,7 @@ describe("domComplexity rules", () => {
       class A extends LitElement {
         connectedCallback() {
           if (isServer) return;
-          localStorage.getItem("theme");
+          this.canvas.getContext("2d");
         }
       }`);
     expect(metadata.domComplexity).toBe("full");
@@ -142,7 +146,7 @@ describe("domComplexity rules", () => {
     const metadata = analyze(`
       class A extends HTMLElement {
         connectedCallback() {
-          this.theme = typeof localStorage !== "undefined" ? localStorage.getItem("theme") : null;
+          this.context = typeof getContext !== "undefined" ? this.canvas.getContext("2d") : null;
         }
       }`);
     expect(metadata.domComplexity).toBe("minimal");
@@ -152,7 +156,7 @@ describe("domComplexity rules", () => {
     const metadata = analyze(`
       class A extends LitElement {
         connectedCallback() {
-          if (!isServer) { localStorage.getItem("theme"); }
+          if (!isServer) { this.canvas.getContext("2d"); }
         }
       }`);
     expect(metadata.domComplexity).toBe("full");
@@ -186,6 +190,43 @@ describe("domComplexity rules", () => {
   it("keeps lit, fast, and stencil at full even with declarative markup", () => {
     expect(analyze("class A extends LitElement { render() { return html`<p>x</p>`; } }").domComplexity).toBe("full");
     expect(analyze("class A extends FASTElement {}").domComplexity).toBe("full");
+  });
+});
+
+describe("@ssr JSDoc override", () => {
+  it("forces client-only, full, or minimal on a class", () => {
+    expect(
+      analyze(`
+        /** @ssr client-only */
+        class A extends HTMLElement {
+          connectedCallback() { this.attachShadow({ mode: "open" }); }
+        }`).domComplexity,
+    ).toBe("client-only");
+    expect(
+      analyze(`
+        /** @ssr full */
+        class A extends HTMLElement {
+          connectedCallback() { this.attachShadow({ mode: "open" }); }
+        }`).domComplexity,
+    ).toBe("full");
+    expect(
+      analyze(`
+        /** @ssr minimal */
+        class A extends LitElement {}`).domComplexity,
+    ).toBe("minimal");
+  });
+
+  it("ignores an unknown mode and allows trailing explanation text", () => {
+    expect(
+      analyze(`
+        /** @ssr unknown */
+        class A extends HTMLElement {}`).domComplexity,
+    ).toBe("minimal");
+    expect(
+      analyze(`
+        /** @ssr client-only needs canvas for layout */
+        class A extends HTMLElement {}`).domComplexity,
+    ).toBe("client-only");
   });
 });
 

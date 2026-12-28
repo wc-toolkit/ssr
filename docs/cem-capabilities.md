@@ -49,4 +49,5 @@ needs linkedom.
 Do not ship generic no-op DOM methods such as `querySelector` or `createElement`:
 they can turn a clear incompatibility into incorrect SSR HTML. `ResizeObserver` and
 `IntersectionObserver` are stubbed as no-ops because their callbacks only run after
-layout or viewport observation, which SSR does not have.
+layout or viewport observation, which SSR does not have. Storage is an empty
+per-render in-memory store, and `requestAnimationFrame` runs callbacks as microtasks.
