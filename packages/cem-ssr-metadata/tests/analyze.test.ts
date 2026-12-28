@@ -82,11 +82,24 @@ describe("the four required cases", () => {
     const metadata = analyze(`
       class MyChart extends HTMLElement {
         connectedCallback() {
-          this.observer = new ResizeObserver(() => {});
-          this.observer.observe(this);
+          localStorage.getItem("theme");
         }
       }`);
     expect(metadata.domComplexity).toBe("client-only");
+  });
+
+  it("does not mark ResizeObserver and IntersectionObserver as client-only", () => {
+    const metadata = analyze(`
+      class ObserverCard extends HTMLElement {
+        connectedCallback() {
+          new ResizeObserver(() => {}).observe(this);
+          new IntersectionObserver(() => {}).observe(this);
+        }
+      }`);
+    expect(metadata.domComplexity).toBe("minimal");
+    expect(
+      analyze("class A extends LitElement { connectedCallback() { new ResizeObserver(() => {}); } }").domComplexity,
+    ).toBe("full");
   });
 });
 
@@ -119,7 +132,7 @@ describe("domComplexity rules", () => {
       class A extends LitElement {
         connectedCallback() {
           if (isServer) return;
-          this.observer = new ResizeObserver(() => {});
+          localStorage.getItem("theme");
         }
       }`);
     expect(metadata.domComplexity).toBe("full");
@@ -129,7 +142,7 @@ describe("domComplexity rules", () => {
     const metadata = analyze(`
       class A extends HTMLElement {
         connectedCallback() {
-          this.observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {}) : null;
+          this.theme = typeof localStorage !== "undefined" ? localStorage.getItem("theme") : null;
         }
       }`);
     expect(metadata.domComplexity).toBe("minimal");
@@ -139,7 +152,7 @@ describe("domComplexity rules", () => {
     const metadata = analyze(`
       class A extends LitElement {
         connectedCallback() {
-          if (!isServer) { this.observer = new ResizeObserver(() => {}); }
+          if (!isServer) { localStorage.getItem("theme"); }
         }
       }`);
     expect(metadata.domComplexity).toBe("full");

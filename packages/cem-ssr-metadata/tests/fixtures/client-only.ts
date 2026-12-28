@@ -1,7 +1,6 @@
 export class MyChart extends HTMLElement {
   connectedCallback() {
-    const observer = new ResizeObserver(() => {});
-    observer.observe(this);
+    localStorage.getItem("theme");
   }
 }
 customElements.define("my-chart", MyChart);

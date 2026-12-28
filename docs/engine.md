@@ -31,6 +31,7 @@ What a component can rely on during a render. Each row is pinned by `tests/lifec
 | `setTimeout` | Defined, but the callback never runs | Defined, but the callback never runs |
 | `fetch` | Not defined | Not defined |
 | `requestAnimationFrame`, `MutationObserver` | Not defined | Defined (microtask-based rAF) |
+| `ResizeObserver`, `IntersectionObserver` | Defined as no-op stubs; callbacks never run | Defined as no-op stubs; callbacks never run |
 | `addEventListener` | Accepted, listeners never fire | Accepted, listeners never fire |
 
 So a component can do synchronous work and microtask work during a render. It can't wait on the network or on a timer. Fetch data before the render and pass it in `state`.
@@ -89,8 +90,8 @@ The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ss
 ## Performance notes
 
 - `rquickjs` 0.14 builds for `wasm32-wasip1` on macOS with `wasi-libc` installed.
-- The wasm module is about 1.8 MB raw, about 0.78 MB gzipped. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
-- The shims are minified (the full shim is about 172 KB, 63 KB gzipped). Its bytecode is compiled at build time and embedded in the wasm (about 212 KB for the full shim), so no render compiles it. The component bundle is compiled on first use and cached per bundle hash, up to 16 bundles. `compileComponents` can compile it ahead of time into an artifact, and `createSsr({ artifact })` loads that instead, so the first render doesn't compile it. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders.
+- The wasm module is about 1.9 MB raw, about 0.79 MB gzipped. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
+- The shims are minified (the full shim is about 176 KB, 63 KB gzipped). Its bytecode is compiled at build time and embedded in the wasm (about 218 KB for the full shim), so no render compiles it. The component bundle is compiled on first use and cached per bundle hash, up to 16 bundles. `compileComponents` can compile it ahead of time into an artifact, and `createSsr({ artifact })` loads that instead, so the first render doesn't compile it. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders.
 - Minimal-tier renders take about 0.25 ms for one element, and each extra element adds about 0.01 ms. Full-tier renders pay about 9 to 13 ms of fixed cost per render, mostly loading the shim. See [BENCHMARKS.md](../BENCHMARKS.md) and [docs/performance-results.md](performance-results.md).
 - [CEM-guided capability selection](cem-capabilities.md) is an experiment. The [real-library pilot](real-library-pilot.md) covers four Charm UX and four Web Awesome card cases only.
 - `createSsr` returns a `ProfiledSsr`, which adds `renderProfiled(html)` with per-stage timings. `node scripts/profile.mjs <scenario-id>` prints a stage table across fresh processes.

@@ -56,6 +56,10 @@ test("client-only component with an unguarded browser API", () => {
   assert.equal(ssrOf("MyChart").domComplexity, "client-only");
 });
 
+test("ResizeObserver and IntersectionObserver are not client-only", () => {
+  assert.equal(ssrOf("ObserverCard").domComplexity, "minimal");
+});
+
 test("fast component: framework, tag from define({ name }), and full DOM", () => {
   assert.equal(declarations.get("FastCounter").tagName, "fast-counter");
   assert.equal(ssrOf("FastCounter").framework, "fast");

@@ -67,3 +67,40 @@ test("an observed attribute on a template clone reaches the component", async ()
   });
   assert.match(ssr.render("<clone-parent></clone-parent>"), /<p>plain<\/p>/);
 });
+
+// Components commonly construct observers during connection for progressive enhancement.
+// The observers must accept calls without firing callbacks during a server render.
+const observerComponents = `
+class ObserverWidget extends HTMLElement {
+  connectedCallback() {
+    const resize = new ResizeObserver(() => { throw new Error("ResizeObserver callback ran"); });
+    const intersection = new IntersectionObserver(() => { throw new Error("IntersectionObserver callback ran"); });
+    resize.observe(this);
+    resize.unobserve(this);
+    resize.takeRecords();
+    resize.disconnect();
+    intersection.observe(this);
+    intersection.unobserve(this);
+    intersection.takeRecords();
+    intersection.disconnect();
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = "<p>observed</p>";
+  }
+}
+customElements.define("observer-widget", ObserverWidget);
+`;
+
+for (const tier of ["minimal", "full"]) {
+  test(`${tier} tier: ResizeObserver and IntersectionObserver are no-op stubs`, async () => {
+    const ssr = await createTestSsr({
+      manifest: ssrManifest([
+        { kind: "class", name: "ObserverWidget", tagName: "observer-widget", "x-ssr": { domComplexity: tier } },
+      ]),
+      components: observerComponents,
+    });
+    assert.equal(
+      ssr.render("<observer-widget></observer-widget>"),
+      '<observer-widget><template shadowrootmode="open"><p>observed</p></template></observer-widget>',
+    );
+  });
+}

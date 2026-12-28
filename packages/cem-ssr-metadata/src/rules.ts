@@ -28,8 +28,6 @@ const LIFECYCLE_METHODS = new Set(["connectedCallback", "willUpdate", "render"])
 
 const CLIENT_ONLY_APIS = new Set([
   "getContext",
-  "IntersectionObserver",
-  "ResizeObserver",
   "localStorage",
   "sessionStorage",
   "requestAnimationFrame",
@@ -190,7 +188,7 @@ function isGuarded(h: Host, node: Node, ancestors: Ancestors, boundary: Node, ap
 
 /**
  * A positive guard: `typeof window !== 'undefined'`, a feature test for the API itself
- * (`typeof ResizeObserver !== 'undefined'`), or the Lit `!isServer` check.
+ * (`typeof localStorage !== 'undefined'`), or the Lit `!isServer` check.
  */
 function isFeatureGuard(expression: string, api: string): boolean {
   const apiTest = new RegExp(`typeof\\s+${api}\\s*(!==|!=)\\s*["']undefined["']`);

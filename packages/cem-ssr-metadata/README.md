@@ -90,9 +90,9 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
 ## How the values are chosen
 
 - **framework**: `extends LitElement` → `lit`, `extends FASTElement` → `fast`, a `Component` decorator imported from `@stencil/core` → `stencil`, otherwise `vanilla`. The generator entry also follows base classes from other files.
-- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
+- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops on both tiers, so they are not `client-only`. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
   - `typeof window !== 'undefined'`
-  - a feature test for the API itself, such as `typeof ResizeObserver !== 'undefined'`. The operand of `typeof` is not counted as a use.
+  - a feature test for the API itself, such as `typeof localStorage !== 'undefined'`. The operand of `typeof` is not counted as a use.
   - Lit's `isServer` flag: `if (!isServer) { ... }`, or `if (isServer) return;` before the use.
 
   Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.

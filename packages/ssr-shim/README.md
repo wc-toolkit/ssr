@@ -11,7 +11,7 @@ Your components see two tiers of DOM, chosen per page from each component's `dom
 - **Minimal**: a small DOM for components that use only the basics (attributes, shadow roots, static styles). Fast to load.
 - **Full**: linkedom with fixes for Lit, FAST, Stencil, and LWC. Used when a component needs a real DOM (queries, `closest`, ancestor reads, imperative DOM work). `<style>.sheet` is an empty sheet here, because the CSS parser is stubbed to keep the bundle small.
 
-Browser APIs that cannot run on the server are either stubbed or left to fail on purpose. Event listeners do not fire, timers never run, and `ResizeObserver` and `IntersectionObserver` are absent, so a component that needs them must be marked `client-only`.
+Browser APIs that cannot run on the server are either stubbed or left to fail on purpose. Event listeners do not fire, timers never run, and `ResizeObserver` and `IntersectionObserver` are no-op stubs whose callbacks never fire. Components that depend on those callbacks for their initial markup should guard them or set `domComplexity: "client-only"`. APIs such as `getContext`, `localStorage`, and `sessionStorage` are absent, so unguarded use is classified `client-only`.
 
 ## Using it
 

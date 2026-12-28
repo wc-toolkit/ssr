@@ -1,5 +1,6 @@
 import "./console";
 import "./polyfills";
+import "./observers";
 import { createTreeWalker } from "./tree-walker";
 import { patchTemplateMarkup } from "./template-markup";
 import { installCustomElementLifecycle, withoutDisconnectCallbacks } from "./custom-elements";

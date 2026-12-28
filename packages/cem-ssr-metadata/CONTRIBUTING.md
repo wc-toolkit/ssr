@@ -34,7 +34,7 @@ A change in a rule goes in `rules.ts`, once. A change that needs the host to beh
 ## Rules
 
 - Inheritance is generator-only. A subclass takes its base's `staticStyles` (unless it declares its own), `client-only` and ancestor needs, light DOM needs, and dependencies. The analyzer entry classifies a subclass from its own body. Changing what merges, or adding the same merge to the analyzer, needs a test and a README update.
-- A browser API is `client-only` unless it is guarded. A false `client-only` leaves a component unrendered, so when the code is unclear, prefer `full` and add a test that shows the case.
+- A browser API is `client-only` unless it is guarded. A false `client-only` leaves a component unrendered, so when the code is unclear, prefer `full` and add a test that shows the case. `ResizeObserver` and `IntersectionObserver` are stubbed in the shim, so their use is not `client-only`.
 - Keep the guard forms in one place (`isGuarded`, `isFeatureGuard`, `isServerGuard` in `rules.ts`). A new guard form needs a positive test and a negative test.
 - The `typeof` operand is a feature test, not a use. Do not count it as a use.
 - Read only the lifecycle methods the renderer runs (constructor, `connectedCallback`, `willUpdate`, `render`). Changing that scope changes which components are `client-only`, so it needs a test and a README note.
