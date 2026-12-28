@@ -45,7 +45,7 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 - pnpm only. Don't add `package-lock.json` or `yarn.lock`.
 - After adding or renaming a package, run `pnpm install`.
 - `cem-ssr-metadata` classification lives in `rules.ts` only. `analyzer.ts` and `generator.ts` are hosts. Don't copy rules into a host.
-- Don't switch the `link:` devDependencies in `packages/cem-ssr-metadata/package.json` to published versions until cem-generator ships on TypeScript 7.
+- Keep the `@wc-toolkit/cem-generator` devDependencies on published npm versions; don't reintroduce `link:` entries.
 - Pinned on purpose: `typescript5` alias at exactly 5.4.5 (analyzer tests; `SyntaxKind` changes between minors). Don't change it to `^`.
 
 ## Gotchas
@@ -54,7 +54,7 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 - zsh doesn't word-split variables. Pass file lists through `xargs` or write them out, not `$FILES`.
 - Chain build steps with `&&`. A failed build can leave a stale wasm or dist that passes tests incorrectly.
 - `crates/ssr-wasm/precompiled/*.qjsc` is built from the shim. Rebuild with `pnpm build:wasm` after any shim change. An empty `.qjsc` (the placeholder `build.rs` writes when the file is missing) makes the engine compile the shim from source, which can hide a stale build.
-- Experiments in `scripts/experiments/` need Chrome (`CHROME_PATH` overrides the default) and the sibling checkouts (`../cem-generator` via the `link:` deps, plus Web Awesome and Charm UX via `WEBAWESOME` and `CHARM_CORE`). They are not part of `pnpm test`.
+- Experiments in `scripts/experiments/` need Chrome (`CHROME_PATH` overrides the default) and the Web Awesome and Charm UX checkouts (`WEBAWESOME` and `CHARM_CORE`). They are not part of `pnpm test`.
 - The `PLUGIN_NAME` analyzer identifier is deliberately not renamed.
 - Vite+ (`vite-plus`) is the workspace toolchain. `packages/cem-ssr-metadata` tests import from `vite-plus/test`. The root `tests/` suite uses `node:test`. `vite.config.ts` lives at the root.
 - The `vite` alias override lives in `pnpm-workspace.yaml` (`overrides`), not in `package.json`. pnpm ignores the `pnpm` field. `vp migrate` may write it there again, so move it back.

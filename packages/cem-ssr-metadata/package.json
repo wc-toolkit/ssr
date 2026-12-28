@@ -43,8 +43,8 @@
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "^0.11.0",
     "@types/node": "^26.6.6",
-    "@wc-toolkit/cem-generator": "link:../../../cem-generator/packages/core",
-    "@wc-toolkit/cem-generator-utils": "link:../../../cem-generator/packages/core-utils",
+    "@wc-toolkit/cem-generator": "^1.2.0",
+    "@wc-toolkit/cem-generator-utils": "^1.0.0",
     "custom-elements-manifest": "^2.1.0",
     "typescript5": "npm:typescript@5.4.5"
   },

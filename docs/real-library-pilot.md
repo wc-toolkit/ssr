@@ -4,8 +4,7 @@ Run `node scripts/experiments/real-library-pilot.mjs` after `pnpm build`. It is 
 it builds the existing component entry points **in memory** with esbuild, takes SSR metadata from
 the cem-generator pipeline, renders each case with ssr, and compares the result with the same
 markup built in a fresh Chrome page. Neither library is built, changed, or committed here.
-Environment overrides: `CHARM_CORE`, `WEBAWESOME`, `CHROME_PATH`, plus the cem-generator path in the
-script's imports. The probe exits nonzero on any mismatch.
+Environment overrides: `CHARM_CORE`, `WEBAWESOME`, and `CHROME_PATH`. The probe exits nonzero on any mismatch.
 
 ## Results
 

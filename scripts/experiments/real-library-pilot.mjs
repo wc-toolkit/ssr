@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
 import { createSsr } from "../../packages/ssr/dist/index.js";
-import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
+import { generateCem } from "@wc-toolkit/cem-generator";
 import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
 import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
-import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
+import { litPlugin } from "@wc-toolkit/cem-generator-lit";
 
 // Read-only integration probe. Library bundles are built in memory; neither library
 // is built, changed, or committed here. Override the paths with environment variables.

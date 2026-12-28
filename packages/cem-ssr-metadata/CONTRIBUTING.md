@@ -12,7 +12,7 @@ This package writes an SSR manifest with rendering metadata for each custom elem
 - `src/analyzer.ts` writes the SSR manifest in `packageLinkPhase` and leaves `x-ssr` off the declarations.
 - `src/types.ts`: the `SsrMetadata` shape and `SsrMetadataPluginOptions`. The `SsrMetadata` shape must match the renderer's manifest reader in `crates/ssr-wasm/src/manifest.rs`.
 - `tests/analyze.test.ts`, `tests/plugin.test.ts`, `tests/reduce.test.ts`: vitest tests. `plugin.test.ts` reads the SSR manifest from a temp file and checks that the CEM has no `x-ssr`. `tests/helpers.ts` parses source with the pinned TypeScript 5.
-- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the linked cem-generator. They write the SSR manifest to a temp directory.
+- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the published cem-generator package. They write the SSR manifest to a temp directory.
 
 ## The host interface
 
@@ -26,8 +26,8 @@ A change in a rule goes in `rules.ts`, once. A change that needs the host to beh
 
 ## TypeScript versions and linked packages
 
-- **Generator entry: no compile-time TypeScript.** It takes the TypeScript 7.1 API from `context.typescript` and the checker from `context.checker`, so the package doesn't pin TypeScript. The generator tests run against the local cem-generator packages, linked in `devDependencies` with `link:../../../cem-generator/packages/core` and `.../core-utils`. Those links must point at the `ts-7.1-sync-api` branch (cem-generator PR #80), which is the cem-generator release this entry is written for. Build them first (`npx tsc -b packages/core-utils packages/core` in the cem-generator repo).
-- **Peer ranges** are `^1.0.0` for `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils`, the major release that ships PR #80. Switch the `link:` entries back to published versions only after that release.
+- **Generator entry: no compile-time TypeScript.** It takes the TypeScript 7.1 API from `context.typescript` and the checker from `context.checker`, so the package doesn't pin TypeScript. The generator tests run against the published `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils` devDependencies from npm.
+- **Peer ranges** are `^1.0.0` for `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils`, the major release line that supports this entry. Keep the devDependencies on the latest published 1.x release.
 - **Analyzer entry: no compile-time TypeScript.** At runtime the analyzer passes its own TypeScript, which is 5.4.5 in the CEM analyzer this repo uses.
 - **Tests parse with TypeScript 5.4.5** (`typescript5` alias). `SyntaxKind` numbers change between TypeScript minor versions, so the alias is pinned to the version the analyzer runs, not `^5`.
 

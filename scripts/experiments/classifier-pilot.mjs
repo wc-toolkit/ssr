@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 import { createSsr } from "../../packages/ssr/dist/index.js";
-import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
+import { generateCem } from "@wc-toolkit/cem-generator";
 import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
 import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
-import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
+import { litPlugin } from "@wc-toolkit/cem-generator-lit";
 
 // Classifier check: does `domComplexity: "client-only"` agree with whether the component
 // can render on the server at all? Read-only; the library is bundled in memory.
