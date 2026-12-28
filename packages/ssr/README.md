@@ -170,7 +170,7 @@ The build must emit one JavaScript file. The plugin fails it otherwise, so keep 
 npx wc-ssr doctor --manifest ssr-manifest.json --components dist/ssr-components.js --html page.html
 ```
 
-It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
+It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It also reads the bundle for browser globals it uses, such as `matchMedia` or `IntersectionObserver`, and reports the ones that the tier doesn't provide. The tier is the full tier when the manifest has any full-tier element, and the minimal tier otherwise. The provided globals are measured from the renderer, so the report matches what a render can see. The scan reads code, so it can flag a reference on a path that never runs; it doesn't run the component. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
 
 ## Wasm path
 
