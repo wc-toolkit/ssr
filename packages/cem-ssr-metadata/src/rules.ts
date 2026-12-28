@@ -380,3 +380,29 @@ export function analyzeClass(h: Host, cls: Node): SsrMetadata {
     ...(staticStyles !== undefined ? { staticStyles } : {}),
   };
 }
+
+/**
+ * What a subclass inherits from its base: the base's rendering needs, merged with the subclass's
+ * own. A base's `static styles`, client-only API use, or ancestor reads apply to every subclass.
+ * The subclass's own styles win when it declares them.
+ */
+export function inheritMetadata(own: SsrMetadata, base: SsrMetadata): SsrMetadata {
+  const needsAncestorStack = own.needsAncestorStack || base.needsAncestorStack;
+  const merged: SsrMetadata = {
+    ...own,
+    domComplexity: mergeComplexity(own.domComplexity, base.domComplexity, needsAncestorStack),
+    dependencies: [...new Set([...own.dependencies, ...base.dependencies])],
+    needsLightDomChildren: own.needsLightDomChildren || base.needsLightDomChildren,
+    needsAncestorStack,
+  };
+  const staticStyles = own.staticStyles ?? base.staticStyles;
+  if (staticStyles !== undefined) merged.staticStyles = staticStyles;
+  else delete merged.staticStyles;
+  return merged;
+}
+
+function mergeComplexity(own: DomComplexity, base: DomComplexity, needsAncestorStack: boolean): DomComplexity {
+  if (own === "client-only" || base === "client-only") return "client-only";
+  if (own === "full" || base === "full" || needsAncestorStack) return "full";
+  return "minimal";
+}

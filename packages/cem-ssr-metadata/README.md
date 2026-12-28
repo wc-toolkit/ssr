@@ -99,11 +99,13 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
 - **needsLightDomChildren**: standard DOM reads of the host's children, and any component that declares slots.
 
+**Inheritance** (generator entry): a subclass takes its base class's `staticStyles`, client-only and ancestor needs, light DOM needs, and dependencies. Its own `static styles` replace the inherited ones. The base can be in another file. The analyzer entry doesn't do this yet, so a subclass there is classified from its own body alone.
+
 The rules live in [`src/rules.ts`](src/rules.ts), shared by both entries.
 
 ## Limits
 
-- The analyzer entry sees one file at a time. A Lit component whose base class lives in another file is classified as `vanilla`. Use the generator entry for those.
+- The analyzer entry sees one file at a time. A Lit component whose base class lives in another file is classified as `vanilla`, and it doesn't inherit the base's styles or complexity. Use the generator entry for those.
 - Only the constructor, `connectedCallback`, `willUpdate`, and `render` are scanned for DOM use, light DOM, and ancestor use.
 - A FAST `ClassName.define({ name })` call is read only when it is in the same file as the class. A define call in another file leaves the element without a tag, so it is not in the SSR manifest.
 - `styleUrl` is not read. `static styles` and `css` template arrays are read only when they have no `${}` substitutions.

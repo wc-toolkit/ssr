@@ -8,7 +8,7 @@ import {
 } from "@wc-toolkit/cem-generator";
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
 import { reduceManifest, writeReducedManifest } from "./reduce.js";
-import { analyzeClass, isStencilComponent, stencilComponentTag, type Host, type Node } from "./rules.js";
+import { analyzeClass, inheritMetadata, isStencilComponent, stencilComponentTag, type Host, type Node } from "./rules.js";
 import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 
 export const PLUGIN_NAME = "ssr-metadata";
@@ -28,7 +28,7 @@ function generatorHost(context: FileContext): Host {
       node.forEachChild(visit);
     },
     decorators: (node: Node) => decoratorsOf(api, node),
-    sourceFile: () => context.sourceFile,
+    sourceFile: (node: Node) => node.getSourceFile(),
     baseNames: (cls: Node) => {
       const names: string[] = [];
       // The matcher records each base and returns false, so inheritsFrom walks the whole chain.
@@ -40,6 +40,45 @@ function generatorHost(context: FileContext): Host {
       return names;
     },
   };
+}
+
+/** Metadata per class declaration, so a base shared by several subclasses is analyzed once. */
+const metadataByClass = new WeakMap<Node, SsrMetadata>();
+
+/**
+ * A class's metadata with its base's merged in. The base can be declared in another file; the
+ * checker resolves it. The class's own metadata is cached before its base is read, so a cycle
+ * ends at the class's own metadata instead of recursing.
+ */
+function metadataOf(context: FileContext, host: Host, cls: Node): SsrMetadata {
+  const cached = metadataByClass.get(cls);
+  if (cached) return cached;
+  const own = analyzeClass(host, cls);
+  metadataByClass.set(cls, own);
+  const base = baseClassOf(context, cls);
+  const metadata = base ? inheritMetadata(own, metadataOf(context, host, base)) : own;
+  metadataByClass.set(cls, metadata);
+  return metadata;
+}
+
+/** The class a declaration extends, when the program declares it (in any file). */
+function baseClassOf(context: FileContext, cls: Node): Node | undefined {
+  const api = context.typescript;
+  const extendsClause = (cls.heritageClauses ?? []).find(
+    (clause: Node) => clause.token === api.SyntaxKind.ExtendsKeyword,
+  );
+  const expression = extendsClause?.types[0]?.expression;
+  if (!expression) return undefined;
+  let symbol = context.checker.getSymbolAtLocation(expression);
+  // An imported base is an alias for the class declared in another file.
+  const isImport = symbol?.declarations?.some(
+    (declaration: Node) =>
+      api.isImportSpecifier(declaration) || api.isImportClause(declaration) || api.isNamespaceImport(declaration),
+  );
+  if (isImport && symbol) symbol = context.checker.getAliasedSymbol(symbol);
+  // Declarations come back as handles; resolving one gives the node, in whichever file declares it.
+  const handle = symbol?.declarations?.find((declaration: Node) => api.isClassDeclaration(declaration));
+  return handle?.resolve();
 }
 
 /** The decorators in a node's modifiers, as `ts.getDecorators` returns them. */
@@ -109,7 +148,7 @@ export function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugi
           host.baseNames(node).some((name) => ELEMENT_BASES.has(name));
         if (!isElement) return;
 
-        const metadata: SsrMetadata = analyzeClass(host, node);
+        const metadata: SsrMetadata = metadataOf(context, host, node);
         const stencilTag = stencilComponentTag(host, node);
         const fields: Partial<ClassFragment> & Record<string, unknown> = {
           name: className,

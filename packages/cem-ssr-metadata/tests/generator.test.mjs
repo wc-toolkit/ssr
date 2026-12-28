@@ -101,3 +101,20 @@ test("a positive !isServer guard is a guard", () => {
 test("classes that do not extend an element base get no entry", () => {
   assert.equal(ssrOf("NotAnElement"), undefined);
 });
+
+test("a subclass inherits its base's static styles across files", () => {
+  assert.equal(collapse(ssrOf("StyledChild").staticStyles), ":host { display: block; }");
+});
+
+test("a subclass that declares its own static styles keeps them", () => {
+  assert.equal(collapse(ssrOf("OverrideChild").staticStyles), ":host { display: inline; }");
+});
+
+test("a subclass inherits client-only use from its base across files", () => {
+  assert.equal(ssrOf("ClientChild").domComplexity, "client-only");
+});
+
+test("a subclass inherits ancestor reads from its base in the same file", () => {
+  assert.equal(ssrOf("AncestorChild").needsAncestorStack, true);
+  assert.equal(ssrOf("AncestorChild").domComplexity, "full");
+});
