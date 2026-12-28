@@ -11,10 +11,13 @@ import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
 import { reduceManifest, writeReducedManifest } from "./reduce.js";
 import {
   analyzeClass,
+  FULL_DOM_FRAMEWORK_PACKAGES,
+  frameworkElements,
   inheritMetadata,
   isStencilComponent,
   manualDomComplexity,
   stencilComponentTag,
+  type FrameworkElements,
   type Host,
   type Node,
 } from "./rules.js";
@@ -23,6 +26,8 @@ import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 export const PLUGIN_NAME = "ssr-metadata";
 
 const ELEMENT_BASES = new Set(["HTMLElement", "LitElement", "FASTElement"]);
+
+const FRAMEWORK_IMPORT = new RegExp(`from\\s+["'](${FULL_DOM_FRAMEWORK_PACKAGES.join("|")})(/|["'])`);
 
 /**
  * The TypeScript API that built the program (`context.typescript`). Base classes are resolved
@@ -136,11 +141,16 @@ function fastDefinitions(api: TypeScriptApi, sourceFile: FileContext["sourceFile
 }
 
 export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
+  const frameworkByFile = new Map<string, FrameworkElements>();
+
   return {
     name: PLUGIN_NAME,
 
     shouldAnalyze(sourceText: string) {
-      return /extends\s+|@Component|\.define\s*\(|customElements\s*\./.test(sourceText);
+      return (
+        /extends\s+|@Component|\.define\s*\(|customElements\s*\.|\bregister\s*\(|\bcustomElement\s*\(/.test(sourceText) ||
+        FRAMEWORK_IMPORT.test(sourceText)
+      );
     },
 
     onFile(context: FileContext): ManifestFragment {
@@ -149,6 +159,16 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
       const registered = detectCustomElementRegistrations(context.sourceFile);
       const fastTags = fastDefinitions(api, context.sourceFile);
       const host = generatorHost(context);
+
+      const framework = frameworkElements(host, context.sourceFile);
+      if (framework) {
+        frameworkByFile.set(context.sourceFile.fileName, framework);
+        if (framework.unresolved > 0) {
+          console.warn(
+            `${PLUGIN_NAME}: ${context.sourceFile.fileName} defines ${framework.unresolved} custom element(s) with a tag that is not a string literal, so they get no SSR entry. Add their entries by hand.`,
+          );
+        }
+      }
 
       context.sourceFile.forEachChild((node) => {
         if (!api.isClassDeclaration(node) || !node.name || isAmbient(api, node)) return;
@@ -203,7 +223,24 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
     },
 
     afterGenerate(cem) {
-      writeReducedManifest(options.output, reduceManifest(cem));
+      const manifest = reduceManifest(cem);
+      const definedTags = new Set<string>();
+      for (const module of cem.modules) {
+        for (const declaration of module.declarations ?? []) {
+          if (declaration.tagName) definedTags.add(declaration.tagName);
+        }
+      }
+      for (const { tags } of frameworkByFile.values()) for (const tag of tags) definedTags.add(tag);
+      for (const { tags, metadata } of frameworkByFile.values()) {
+        for (const tag of tags) {
+          if (Object.hasOwn(manifest, tag)) continue;
+          manifest[tag] = {
+            ...metadata,
+            dependencies: metadata.dependencies.filter((dependency) => dependency !== tag && definedTags.has(dependency)),
+          };
+        }
+      }
+      writeReducedManifest(options.output, manifest);
       for (const module of cem.modules) {
         for (const declaration of module.declarations ?? []) {
           delete (declaration as Record<string, unknown>)["x-ssr"];

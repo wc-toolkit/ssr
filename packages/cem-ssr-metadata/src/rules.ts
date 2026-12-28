@@ -46,7 +46,7 @@ const FULL_DOM_APIS = new Set([
 ]);
 
 /** Packages whose runtime needs a real DOM tree, so their components can't run on the minimal tier. */
-const FULL_DOM_FRAMEWORK_PACKAGES = ["preact", "preact-custom-element", "solid-js", "solid-element", "svelte", "vue"];
+export const FULL_DOM_FRAMEWORK_PACKAGES = ["preact", "preact-custom-element", "solid-js", "solid-element", "svelte", "vue"];
 
 const LIGHT_DOM_ON_THIS = new Set(["children", "childNodes", "querySelector"]);
 const LIGHT_DOM_ANYWHERE = new Set(["assignedElements", "assignedNodes"]);
@@ -221,10 +221,10 @@ function earlyReturnBefore(h: Host, container: Node, child: Node): boolean {
   return false;
 }
 
-/** True when the class's file imports a framework that needs the full DOM tier (Preact, Solid, Svelte, Vue). */
-function importsFullDomFramework(h: Host, cls: Node): boolean {
+/** True when the file imports a framework that needs the full DOM tier (Preact, Solid, Svelte, Vue). */
+function importsFullDomFramework(h: Host, sourceFile: Node): boolean {
   const t = h.ts;
-  return h.sourceFile(cls).statements.some((statement: Node) => {
+  return sourceFile.statements.some((statement: Node) => {
     if (!t.isImportDeclaration(statement) || !t.isStringLiteral(statement.moduleSpecifier)) return false;
     const specifier = statement.moduleSpecifier.text;
     return FULL_DOM_FRAMEWORK_PACKAGES.some((name) => specifier === name || specifier.startsWith(`${name}/`));
@@ -234,7 +234,7 @@ function importsFullDomFramework(h: Host, cls: Node): boolean {
 export function classifyComplexity(h: Host, cls: Node, framework: Framework, needsAncestors: boolean): DomComplexity {
   const t = h.ts;
   let clientOnly = false;
-  let fullDom = importsFullDomFramework(h, cls);
+  let fullDom = importsFullDomFramework(h, h.sourceFile(cls));
 
   for (const member of scannedMembers(h, cls)) {
     walk(h, member, (node, ancestors) => {
@@ -389,6 +389,67 @@ export function manualDomComplexity(h: Host, cls: Node): DomComplexity | undefin
     if (DOM_COMPLEXITIES.has(mode as DomComplexity)) return mode as DomComplexity;
   }
   return undefined;
+}
+
+/** Elements a file defines without a class the class scan can see. See `frameworkElements`. */
+export interface FrameworkElements {
+  /** Tags from string-literal define calls, for the file's non-class elements. */
+  tags: string[];
+  /** `customElements.define` calls in the file whose tag is not a string literal, so the tag is unknown. */
+  unresolved: number;
+  /** The metadata every tag in `tags` gets. */
+  metadata: SsrMetadata;
+}
+
+/**
+ * Elements defined without a class, in a file that imports Preact, Solid, Svelte, or Vue. These
+ * are `customElements.define(tag, value)`, Preact's `register(Component, tag)`, and solid-element's
+ * `customElement(tag, ...)`. The class scan misses them, since they have no class declaration. A
+ * define whose second argument names a class in the file is left to the class scan. Returns
+ * `undefined` when the file defines none.
+ */
+export function frameworkElements(h: Host, sourceFile: Node): FrameworkElements | undefined {
+  if (!importsFullDomFramework(h, sourceFile)) return undefined;
+  const t = h.ts;
+  const classNames = new Set<string>();
+  for (const statement of sourceFile.statements) {
+    if (t.isClassDeclaration(statement) && statement.name) classNames.add(statement.name.text);
+  }
+  const tags = new Set<string>();
+  let unresolved = 0;
+  walk(h, sourceFile, (node) => {
+    if (!t.isCallExpression(node)) return;
+    const callee = node.expression;
+    const [first, second] = node.arguments;
+    const isDefine =
+      t.isPropertyAccessExpression(callee) &&
+      callee.name.text === "define" &&
+      t.isIdentifier(callee.expression) &&
+      callee.expression.text === "customElements";
+    if (isDefine) {
+      if (second && t.isIdentifier(second) && classNames.has(second.text)) return;
+      if (t.isStringLiteral(first) || t.isNoSubstitutionTemplateLiteral(first)) tags.add(first.text);
+      else unresolved++;
+      return;
+    }
+    if (!t.isIdentifier(callee)) return;
+    const literal = callee.text === "register" ? second : callee.text === "customElement" ? first : undefined;
+    if (!literal || !(t.isStringLiteral(literal) || t.isNoSubstitutionTemplateLiteral(literal))) return;
+    if (callee.text === "register" && first && t.isIdentifier(first) && classNames.has(first.text)) return;
+    tags.add(literal.text);
+  });
+  if (tags.size === 0 && unresolved === 0) return undefined;
+  return {
+    tags: [...tags],
+    unresolved,
+    metadata: {
+      framework: "vanilla",
+      domComplexity: "full",
+      dependencies: collectDependencies(h, sourceFile),
+      needsLightDomChildren: false,
+      needsAncestorStack: false,
+    },
+  };
 }
 
 export function analyzeClass(h: Host, cls: Node): SsrMetadata {

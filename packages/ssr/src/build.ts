@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { compileComponents } from "./node.js";
 
 export interface BuildArtifactOptions {
@@ -19,4 +19,96 @@ export async function buildArtifact(options: BuildArtifactOptions): Promise<numb
   await mkdir(dirname(options.output), { recursive: true });
   await writeFile(options.output, artifact);
   return artifact.byteLength;
+}
+
+/**
+ * The structural shape of an esbuild plugin. This module doesn't import esbuild, so esbuild stays
+ * optional for consumers that bundle with something else.
+ */
+export interface EsbuildPlugin {
+  name: string;
+  setup(build: EsbuildPluginBuild): void;
+}
+
+interface EsbuildPluginBuild {
+  onResolve(
+    options: { filter: RegExp },
+    callback: (args: { path: string }) => { path: string; namespace: string },
+  ): void;
+  onLoad(
+    options: { filter: RegExp; namespace: string },
+    callback: () => { contents: string; loader: "js" },
+  ): void;
+}
+
+const LIT_IS_SERVER_NAMESPACE = "wc-ssr-lit-is-server";
+
+/**
+ * An esbuild plugin for a Lit server bundle. It replaces `lit-html/is-server.js` (and the `lit` and
+ * `@lit/*` copies of it) with a module that exports `isServer = true`, so components that guard
+ * browser-only code with `isServer` take the server branch. Use it in the server build only.
+ */
+export function litServerPlugin(): EsbuildPlugin {
+  return {
+    name: "wc-ssr-lit-server",
+    setup(build) {
+      build.onResolve({ filter: /^(lit|lit-html|@lit\/[^/]+)\/is-server\.js$/ }, () => ({
+        path: "is-server",
+        namespace: LIT_IS_SERVER_NAMESPACE,
+      }));
+      build.onLoad({ filter: /.*/, namespace: LIT_IS_SERVER_NAMESPACE }, () => ({
+        contents: "export const isServer = true;",
+        loader: "js",
+      }));
+    },
+  };
+}
+
+export interface BuildServerComponentsOptions {
+  /** The component entry file, which calls `customElements.define`. */
+  entry: string;
+  /** Directory for the outputs: `ssr-components.js` and `ssr-components.wcssr`. Created when missing. */
+  outDir: string;
+  /** Apply `litServerPlugin()`, for Lit components built for the server. */
+  lit?: boolean;
+}
+
+export interface BuildServerComponentsResult {
+  /** The server bundle, an IIFE that the renderer loads as its source. */
+  bundle: string;
+  /** The precompiled artifact, loaded with `createSsr({ artifact })`. */
+  artifact: string;
+  artifactBytes: number;
+}
+
+interface EsbuildModule {
+  build(options: Record<string, unknown>): Promise<unknown>;
+}
+
+/**
+ * Bundles components for the server as one IIFE, with the Lit `isServer` alias when `lit` is set,
+ * then compiles the bundle to an artifact. Needs `esbuild`, which is an optional peer dependency.
+ * Node only.
+ */
+export async function buildServerComponents(options: BuildServerComponentsOptions): Promise<BuildServerComponentsResult> {
+  const specifier = "esbuild";
+  let esbuild: EsbuildModule;
+  try {
+    esbuild = (await import(specifier)) as EsbuildModule;
+  } catch {
+    throw new Error("buildServerComponents needs esbuild. Install it with `npm install -D esbuild`.");
+  }
+  const bundle = join(options.outDir, "ssr-components.js");
+  const artifact = join(options.outDir, "ssr-components.wcssr");
+  await mkdir(options.outDir, { recursive: true });
+  await esbuild.build({
+    entryPoints: [options.entry],
+    bundle: true,
+    format: "iife",
+    outfile: bundle,
+    logLevel: "warning",
+    plugins: options.lit ? [litServerPlugin()] : [],
+  });
+  const artifactBytes = await buildArtifact({ input: bundle, output: artifact });
+  return { bundle, artifact, artifactBytes };
 }

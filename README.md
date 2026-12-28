@@ -6,6 +6,16 @@ It works with Vanilla, Lit, FAST, Stencil, and LWC components. The renderer is a
 
 > **Alpha.** The API may change before 1.0. Please report problems in the issue tracker.
 
+## Which setup do I need?
+
+| You are | Start here |
+| --- | --- |
+| Rendering plain custom elements | [Quick start](#quick-start) |
+| Rendering Lit, FAST, Stencil, LWC, or Preact, Solid, Svelte, or Vue elements | [Frameworks](#frameworks). Lit needs a server bundle: `wc-ssr build --lit` |
+| Writing the manifest | [Add a manifest](#add-a-manifest-optional) |
+| Building a component library | [Component library presets](packages/ssr/README.md#component-library-presets) |
+| Running on Cloudflare Workers or Vercel Edge | [Edge runtimes](packages/ssr/README.md#edge-runtimes) |
+
 ## Quick start
 
 This takes about five minutes and needs Node 24 or later.
@@ -81,7 +91,7 @@ Each framework has its own setup. See [Frameworks](#frameworks).
 
 Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. A manifest adds per-element metadata that tells the renderer how to handle each component. Add one when any of these apply:
 
-- **Framework components need the full DOM.** The plugins set `domComplexity: "full"` for Lit, FAST, and Stencil components. Preact, Solid, Svelte, and Vue custom elements also need `domComplexity: "full"` in their manifest entry (the plugins set it for class components that import these frameworks): on the minimal tier Preact, Solid, and Svelte throw, and Vue renders an empty shadow root with no error.
+- **Framework components need the full DOM.** The plugins set `domComplexity: "full"` for Lit, FAST, and Stencil components. Preact, Solid, Svelte, and Vue custom elements need `domComplexity: "full"` in their manifest entry. The plugins set it when they can see the framework import (the table notes where that applies). On the minimal tier Preact, Solid, and Svelte throw, and Vue renders an empty shadow root with no error.
 - **Some components use browser-only APIs.** Components that call `getContext` without a guard are marked `client-only`. The renderer leaves them for the browser, instead of failing the whole page. `requestAnimationFrame` runs callbacks as microtasks, `localStorage` and `sessionStorage` are empty in-memory stores that reset for each render, and `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, since their callbacks do not run during a server render.
 - **Components nest other elements or read their children.** `dependencies` renders nested custom elements inside the shadow root. `needsLightDomChildren` and `needsAncestorStack` give the component its light DOM children and ancestor chain, so `this.children`, `closest()`, and `parentElement` return real values.
 - **Components have static styles.** On the minimal tier, `staticStyles` puts the CSS in the shadow template, so the first paint is styled.
@@ -188,17 +198,17 @@ Whichever mode you pick, load the component bundle after the markup, at the end 
 | Framework        | Status                     | Example                                    | Notes                                                                                                      |
 | ---------------- | -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | Vanilla          | Works, minimal and full    | [Quick start](#quick-start)                | Plain custom elements. Minimal tier by default.                                                            |
-| Lit              | Works, full tier           | [Guide](docs/frameworks.md#lit)            | Build the server bundle with `isServer` set to `true`. Use replace mode.                                   |
+| Lit              | Works, full tier           | [Guide](docs/frameworks.md#lit)            | Build the server bundle with `wc-ssr build --lit`, which sets `isServer` to `true`. Use replace mode.                                   |
 | FAST             | Works, full tier           | [Guide](docs/frameworks.md#fast)           | Set `start` in the constructor. Keep mode.                                                                 |
 | Stencil          | Works, full tier           | [Guide](docs/frameworks.md#stencil)        | Build with Stencil's `dist-custom-elements` target. Replace mode.                                          |
 | LWC              | Works, full tier           | [Guide](docs/frameworks.md#lwc)            | Build with `@lwc/rollup-plugin`, synthetic shadow disabled. Keep mode.                                     |
-| Preact           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.                                         |
-| Svelte           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Compile with `customElement: true`, and set `domComplexity: "full"`.                                       |
-| Solid            | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `solid-element`. Set `domComplexity: "full"`.                                                   |
-| Vue              | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `defineCustomElement`. Set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. |
+| Preact           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | The plugins set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.                                         |
+| Svelte           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Compile with `customElement: true`, and the plugins set `domComplexity: "full"`.                                       |
+| Solid            | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `solid-element`. The plugins set `domComplexity: "full"`.                                                   |
+| Vue              | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. |
 | Angular Elements | Not yet                    | None                                       | Connects without errors but renders nothing on the server. Tracked by a todo test in `tests/elements.test.mjs`. |
 
-Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies. Class components whose file imports Preact, Solid, Svelte, or Vue get `full` from the plugins automatically. Elements defined without a class (the Preact, Solid, and Vue fixtures) still need the entry by hand.
+Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies. The plugins set it automatically for components whose file imports Preact, Solid, Svelte, or Vue, including elements defined without a class.
 
 When a manifest is given, a render that finds a custom element the manifest doesn't list logs a warning once per tag, since that element is left for the client.
 

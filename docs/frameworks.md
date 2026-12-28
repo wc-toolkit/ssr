@@ -772,7 +772,7 @@ import "@acme/lit-ui";
 The build needs two outputs from the same entry:
 
 - **Client bundle** (`public/client.js`): a normal IIFE build, with `format: "iife"` and `target: "es2020"`.
-- **Server bundle** (`dist/server.js`): the same entry, but with the `lit-html/is-server.js` module replaced by one line: `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this. Without the flag, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render.
+- **Server bundle** (`dist/server.js`): the same entry, but with `isServer` set to `true`. Run `npx wc-ssr build wc/components.js --out-dir dist --lit`, which writes `dist/ssr-components.js` and a precompiled artifact. With esbuild, add `litServerPlugin()` from `@wc-toolkit/ssr/build` to the build instead. Other bundlers can alias `lit-html/is-server.js` to a module that exports `export const isServer = true;`. Without the flag, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render.
 
 The server renders with the server bundle and the package's manifest. The clearing script runs before the client bundle, so Lit renders into empty shadow roots instead of appending after the server markup:
 

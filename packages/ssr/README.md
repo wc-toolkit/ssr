@@ -90,6 +90,16 @@ On other runtimes, call `compileComponents({ wasm, components })` at build time 
 - Treat an artifact as build output, like the wasm itself. QuickJS trusts bytecode it loads, so never accept an artifact from a request or a user.
 - A render still runs the bundle's code in a fresh runtime. The artifact only removes the compile step.
 
+### Build command
+
+`wc-ssr build` bundles the components for the server and compiles the artifact in one step. It needs `esbuild` in the project, which is an optional peer dependency:
+
+```sh
+npx wc-ssr build wc/components.js --out-dir dist --lit
+```
+
+It writes `dist/ssr-components.js` (the server bundle) and `dist/ssr-components.wcssr` (the artifact). Pass `--lit` for Lit components, and leave it off otherwise. The same steps are available from code as `buildServerComponents` in `@wc-toolkit/ssr/build`.
+
 ## Wasm path
 
 Node loads `ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
@@ -98,7 +108,9 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 ## Component bundles
 
-Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`. Replace the `lit-html/is-server.js` module with one that contains `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this.
+Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render.
+
+For a Lit server bundle, use `wc-ssr build --lit` (below), or add `litServerPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 
@@ -261,10 +273,10 @@ Load the component bundle after the markup, at the end of `<body>`. If it runs f
 | FAST      | Works, full tier             | Hydrates in keep mode once the component sets `start` in its constructor. |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
-| Preact    | Works, full tier (fixture)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
-| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and set `domComplexity: "full"`.      |
-| Solid     | Works, full tier (fixture)   | Built with `solid-element`. Set `domComplexity: "full"`.                  |
-| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. Set `domComplexity: "full"`.            |
+| Preact    | Works, full tier (fixture)   | The plugins set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and the plugins set `domComplexity: "full"`.      |
+| Solid     | Works, full tier (fixture)   | Built with `solid-element`. The plugins set `domComplexity: "full"`.                  |
+| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`.            |
 | Angular Elements | Not yet               | Connects without errors, but renders nothing on the server.               |
 
 ## Rendering tiers and metadata
