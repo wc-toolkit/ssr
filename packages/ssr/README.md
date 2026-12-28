@@ -136,6 +136,32 @@ export default defineConfig({
 
 Use it in a config that builds only the server bundle. The plugin needs one output chunk, so the components entry must not use dynamic imports, and the build must write only the IIFE format. Options: `lit` (default `true`), `artifact` (default `true`), and `manifest` (default `"ssr-manifest.json"`). The doctor's errors fail the build. [`examples/vite-components`](../../examples/vite-components) uses the plugin.
 
+### webpack
+
+`WcSsrWebpackPlugin` from `@wc-toolkit/ssr/webpack` does the same server-build steps in a webpack config. It replaces Lit's `is-server` module, and after the build it emits `ssr-components.wcssr` and reports the doctor's findings:
+
+```js
+// webpack.server.config.mjs
+import { resolve } from "node:path";
+import webpack from "webpack";
+import { WcSsrWebpackPlugin } from "@wc-toolkit/ssr/webpack";
+
+export default {
+  mode: "production",
+  target: "web",
+  entry: resolve(import.meta.dirname, "wc/components.js"),
+  output: {
+    path: resolve(import.meta.dirname, "dist"),
+    filename: "ssr-components.js",
+    library: { type: "var", name: "components" },
+  },
+  optimization: { splitChunks: false, runtimeChunk: false },
+  plugins: [new webpack.optimize.LimitChunkCountPlugin({ maxChunks: 1 }), new WcSsrWebpackPlugin()],
+};
+```
+
+The build must emit one JavaScript file. The plugin fails it otherwise, so keep `LimitChunkCountPlugin` and avoid dynamic imports in the components entry. Options: `lit`, `artifact`, and `manifest`, as for the Vite plugin. [`examples/webpack-components`](../../examples/webpack-components) uses it.
+
 ### Doctor
 
 `wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:

@@ -4,8 +4,10 @@ import { createSsr } from "./node.js";
 export interface DoctorOptions {
   /** The SSR manifest, `ssr-manifest.json`. */
   manifest: string;
-  /** The server bundle, as built by `wc-ssr build`. */
+  /** The server bundle's path, as built by `wc-ssr build`. Ignored when `componentsSource` is given. */
   components: string;
+  /** The server bundle's text, for a build tool that has it in memory. */
+  componentsSource?: string;
   /** A page to render as a check. Optional. */
   html?: string;
 }
@@ -15,7 +17,8 @@ export interface Finding {
   message: string;
 }
 
-const DEFINE_CALL = /customElements\.define\(\s*["']([a-z][a-z0-9]*-[a-z0-9-]*)["']/g;
+// Minifiers may write the tag in backticks (webpack does), so all three quote styles count.
+const DEFINE_CALL = /customElements\.define\(\s*["'`]([a-z][a-z0-9]*-[a-z0-9-]*)["'`]/g;
 const FULL_TIER_RENDER_MS = "about 9 ms";
 
 /**
@@ -42,10 +45,14 @@ export async function runDoctor(options: DoctorOptions): Promise<Finding[]> {
   findings.push({ level: "ok", message: `manifest lists ${manifestTags.length} element(s)` });
 
   let components: string;
-  try {
-    components = await readFile(options.components, "utf8");
-  } catch {
-    return [...findings, { level: "error", message: `server bundle not found: ${options.components}. Run wc-ssr build.` }];
+  if (options.componentsSource !== undefined) {
+    components = options.componentsSource;
+  } else {
+    try {
+      components = await readFile(options.components, "utf8");
+    } catch {
+      return [...findings, { level: "error", message: `server bundle not found: ${options.components}. Run wc-ssr build.` }];
+    }
   }
   const bundleTags = new Set([...components.matchAll(DEFINE_CALL)].map((match) => match[1]));
   if (bundleTags.size === 0) {

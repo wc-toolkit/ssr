@@ -17,6 +17,7 @@ packages/cem-ssr-metadata/dist/
 examples/manifest/
 examples/ui-components/dist/
 examples/vite-components/dist/
+examples/webpack-components/dist/
 examples/worker/src/components.txt
 examples/worker/src/ssr_wasm.wasm
 examples/worker/.wrangler/
