@@ -1,14 +1,30 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { buildServerComponents } from "./build.js";
+import { runDoctor, type Finding } from "./doctor.js";
 
-const USAGE = `Usage: wc-ssr build <entry> [--out-dir dist] [--lit]
+const USAGE = `Usage:
+  wc-ssr build <entry> [--out-dir dist] [--manifest ssr-manifest.json] [--lit]
+  wc-ssr doctor [--manifest ssr-manifest.json] [--components dist/ssr-components.js] [--html page.html]
 
-  <entry>        The component entry file, which calls customElements.define.
-  --out-dir      Where to write ssr-components.js and ssr-components.wcssr. Default: dist.
-  --lit          Alias Lit's isServer flag to true for the server bundle.
+build      Bundles the components for the server and writes ssr-components.js and ssr-components.wcssr.
+           Uses the manifest in the working directory when there is one. Lit is detected from the manifest.
+doctor     Checks the manifest, the server bundle, and optionally a page, and reports problems.
+           Exits 1 when it finds an error.`;
 
-Needs esbuild installed in the project.`;
+const MARKS: Record<Finding["level"], string> = { ok: "✓", info: "·", warn: "!", error: "✗" };
+
+function report(findings: Finding[]): number {
+  for (const finding of findings) console.log(`${MARKS[finding.level]} ${finding.message}`);
+  return findings.some((finding) => finding.level === "error") ? 1 : 0;
+}
+
+async function manifestUses(path: string, framework: string): Promise<boolean> {
+  const manifest = JSON.parse(await readFile(path, "utf8")) as Record<string, { framework?: string }>;
+  return Object.values(manifest).some((entry) => entry.framework === framework);
+}
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -16,6 +32,9 @@ async function main(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       "out-dir": { type: "string", default: "dist" },
+      manifest: { type: "string", default: "ssr-manifest.json" },
+      components: { type: "string" },
+      html: { type: "string" },
       lit: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -25,14 +44,23 @@ async function main(argv: string[]): Promise<number> {
     console.log(USAGE);
     return values.help ? 0 : 1;
   }
+
+  if (command === "doctor") {
+    const components = values.components ?? `${values["out-dir"]}/ssr-components.js`;
+    return report(await runDoctor({ manifest: values.manifest, components, html: values.html }));
+  }
+
   if (command !== "build" || entry === undefined) {
     console.error(`wc-ssr: unknown command or missing entry.\n\n${USAGE}`);
     return 1;
   }
-  const result = await buildServerComponents({ entry, outDir: values["out-dir"], lit: values.lit });
+  const hasManifest = existsSync(values.manifest);
+  const lit = values.lit || (hasManifest && (await manifestUses(values.manifest, "lit")));
+  const result = await buildServerComponents({ entry, outDir: values["out-dir"], lit });
   console.log(`wrote ${result.bundle}`);
-  console.log(`wrote ${result.artifact} (${result.artifactBytes} bytes)`);
-  return 0;
+  console.log(`wrote ${result.artifact} (${result.artifactBytes} bytes)${lit ? ", Lit server alias on" : ""}`);
+  if (!hasManifest) return 0;
+  return report(await runDoctor({ manifest: values.manifest, components: result.bundle }));
 }
 
 main(process.argv.slice(2)).then(

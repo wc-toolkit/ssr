@@ -46,6 +46,6 @@ test("the wc-ssr build command writes the bundle and the artifact", async () => 
 
 test("the wc-ssr command prints usage for --help and fails without a command", async () => {
   const help = await execFileAsync(process.execPath, [cli, "--help"]);
-  assert.match(help.stdout, /Usage: wc-ssr build/);
+  assert.match(help.stdout, /wc-ssr build <entry>/);
   await assert.rejects(execFileAsync(process.execPath, [cli]), (error) => error.code === 1);
 });
