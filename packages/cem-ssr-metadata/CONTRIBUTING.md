@@ -1,6 +1,6 @@
 # Contributing to @wc-toolkit/cem-ssr-metadata
 
-This package writes an SSR manifest, which holds `x-ssr` metadata for each custom element. It keeps that metadata out of the Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
+This package writes an SSR manifest with rendering metadata for each custom element. It keeps that metadata out of the Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
 
 ## Layout
 

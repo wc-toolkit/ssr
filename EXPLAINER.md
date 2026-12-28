@@ -20,8 +20,8 @@ ssr runs the real component code in a sandbox that provides a browser-like envir
 | HTML rewriter | `lol_html` 3 (Rust, from Cloudflare) | Streams HTML, finds custom element tags, splices in output |
 | DOM shim | TypeScript (`packages/ssr-shim`), linkedom for the full tier | Browser globals and DOM APIs for the components |
 | Component bundles | esbuild (IIFE) | Your components, bundled so they can run in QuickJS |
-| Metadata | SSR manifest from `cem-ssr-metadata` | Per-component rendering hints (`x-ssr`) |
-| Packaging | pnpm monorepo, Vite+ (`vp pack`) | Builds the shim, host, and examples |
+| Metadata | SSR manifest from `cem-ssr-metadata` | Per-component rendering hints |
+| Packaging | pnpm monorepo, Vite+ (`vp pack`), `tsc` | Builds the shim, host, and examples |
 | Verification | Node test runner, `puppeteer-core` with Chrome, `wrangler dev` (workerd) | Tests and browser checks |
 
 Why QuickJS and not V8? V8 can't easily be compiled to wasm for a server runtime. QuickJS is a small, embeddable engine that builds to wasm, so the same renderer runs anywhere wasm does.
@@ -63,14 +63,14 @@ flowchart TB
 - `lib.rs` is the entry point. It parses the manifest, decides the tier, creates an engine, and runs the rewrite pass.
 - `rewrite.rs` uses `lol_html` to walk the page HTML. For each custom element that has a manifest entry (or any element, when there's no manifest), it asks the engine to render it and splices the result into the output.
 - `engine.rs` creates a QuickJS runtime, loads the shim and the component bundle, and calls into the shim to render each element.
-- `manifest.rs` reads the `x-ssr` metadata from the SSR manifest, which `cem-ssr-metadata` writes next to the Custom Elements Manifest.
+- `manifest.rs` reads the per-element metadata from the SSR manifest, which `cem-ssr-metadata` writes next to the Custom Elements Manifest.
 - `light_dom.rs` rebuilds light DOM children from the token stream when a component needs them.
 - `profile.rs` collects per-stage timings, used by `renderProfiled`.
 
 **The DOM shim** (`packages/ssr-shim/src/`) is the browser that the components see. It's written in TypeScript, built with `vp pack`, and embedded into the wasm at compile time with `include_str!`. There are two versions:
 
 - **Minimal** (`index.ts`): a small hand-written DOM with elements, attributes, shadow roots, and custom element lifecycle. It loads quickly: about 0.25 ms per render for one element.
-- **Full** (`full.ts`): built on linkedom, which provides a real DOM tree, plus fixes for Lit, FAST, Stencil, and LWC. The fixes are listed in [docs/engine.md](docs/engine.md). Examples include a `TreeWalker` that honors `currentNode` and a microtask-based `requestAnimationFrame`. The full shim costs about 13 ms per render, mostly loading the shim.
+- **Full** (`full.ts`): built on linkedom, which provides a real DOM tree, plus fixes for Lit, FAST, Stencil, and LWC. The fixes are listed in [docs/engine.md](docs/engine.md). Examples include a `TreeWalker` that honors `currentNode` and a microtask-based `requestAnimationFrame`. Full-tier renders cost about 9 to 13 ms per render, mostly loading the shim.
 
 ## The render pipeline
 
@@ -117,7 +117,7 @@ The tier decides which shim runs. It's chosen per document, not per element.
 ```mermaid
 flowchart TD
   start["Manifest parsed"] --> any{"Any rendered component<br/>domComplexity = full<br/>or needsAncestorStack?"}
-  any -- yes --> full["Full tier for every component<br/>(linkedom shim, about 13 ms per render)"]
+  any -- yes --> full["Full tier for every component<br/>(linkedom shim, about 9–13 ms per render)"]
   any -- no --> min["Minimal tier for every component<br/>(hand-written shim, about 0.25 ms)"]
   client{"domComplexity = client-only?"} -.-> skip["Left untouched in the output"]
 ```
@@ -135,13 +135,13 @@ The engine doesn't emit framework-specific hydration markers, so full hydration 
 
 ## Shipping the wasm
 
-The wasm is built by `pnpm build:wasm` into `packages/ssr/dist/`. That directory is git-ignored and included in the package tarball (`"files": ["dist"]`). The package's `prepack` script rebuilds the shim, wasm, and host before packing, so the tarball always contains a fresh module. Users get a precompiled module and never need a Rust toolchain. The `./wasm` export exposes the file for runtimes that need to load it explicitly, such as Workers.
+`pnpm build:wasm` builds the module in `target/`; `pnpm -C packages/ssr build` copies it into `packages/ssr/dist/`. That directory is git-ignored and included in the package tarball (`"files": ["dist"]`). The package's `prepack` script rebuilds the shim, wasm, and host before packing, so the tarball always contains a fresh module. Users get a precompiled module and never need a Rust toolchain. The `./wasm` export exposes the file for runtimes that need to load it explicitly, such as Workers.
 
 ## Why it's built this way
 
 - **The real component code runs.** The renderer doesn't reimplement components, so there's no per-framework logic in the renderer. The only framework-specific work is generic DOM and custom-element fixes in the shim.
 - **Wasm is the portability layer.** One artifact runs everywhere wasm does, so the same renderer works in Node, Bun, Deno, and Workers. The host has only a small WASI surface to implement.
-- **Costs follow from the design.** A full-tier render pays for loading a DOM shim into a fresh runtime. Profiling shows about 11 ms of a 14 ms render goes to loading the shim. This is why the minimal tier exists.
+- **Costs follow from the design.** A full-tier render pays for loading a DOM shim into a fresh runtime. Profiling shows most of a full-tier render (about 9 to 11 ms) goes to loading the shim. This is why the minimal tier exists.
 - **Isolation over speed.** Reusing one runtime would be faster, but it leaks state between renders and after failures. That path was tried and rejected; see [docs/performance-results.md](docs/performance-results.md).
 
 ## Files to read first

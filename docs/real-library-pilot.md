@@ -46,7 +46,7 @@ Comparison rules: for every shadow root on the page (in document order), element
 
 ## Metadata: why the generator, not the analyzer
 
-The metadata is produced by the cem-generator pipeline with `ssrMetadataPlugin()`, which resolves
+The metadata is produced by the cem-generator pipeline with `ssrMetadataGeneratorPlugin()`, which resolves
 inheritance across files. For both cards it reports `framework: lit`, `domComplexity: full`. The
 single-file analyzer plugin reports `vanilla` / `minimal` for the same classes, because their `LitElement`
 base lives in another file. A minimal-tier Lit component fails to render, so analyzer output is not

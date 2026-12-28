@@ -2,7 +2,7 @@
 
 Server-side rendering for Web Components. It renders each declared custom element to Declarative Shadow DOM (`<template shadowrootmode="open">`), so the page shows the component's markup before any JavaScript runs.
 
-The renderer is framework-agnostic. It runs your component bundle in a sandboxed JavaScript engine compiled to WebAssembly, and it reads a [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) to decide how each component is rendered. It works with Lit, FAST, Stencil, LWC, and plain custom elements. The package has no runtime dependencies and runs on Node, Bun, Deno, and edge runtimes such as Cloudflare Workers.
+The renderer is framework-agnostic. It runs your component bundle in a sandboxed JavaScript engine compiled to WebAssembly, and it reads an optional SSR manifest to decide how each component is rendered. It works with Lit, FAST, Stencil, LWC, and plain custom elements. The package has no runtime dependencies and runs on Node, Bun, Deno, and edge runtimes such as Cloudflare Workers.
 
 ## Install
 
@@ -10,9 +10,9 @@ The renderer is framework-agnostic. It runs your component bundle in a sandboxed
 npm install @wc-toolkit/ssr
 ```
 
-You also need your components, bundled as one IIFE script that calls `customElements.define`. Any bundler works (esbuild, Rollup, Vite).
+You also need your components, bundled as one IIFE script that calls `customElements.define`. Any bundler that can emit an IIFE works.
 
-An SSR manifest (`ssr-manifest.json`) is optional. It is a JSON object from tag name to that element's metadata. Without one, every element the components define renders as `minimal`. A manifest adds `x-ssr` metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand. A Custom Elements Manifest carries no SSR metadata, so it can't be passed here.
+An SSR manifest (`ssr-manifest.json`) is optional. It is a JSON object from tag name to that element's metadata. Without one, every element the components define renders as `minimal`. A manifest adds per-element metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand. A Custom Elements Manifest carries no SSR metadata, so it can't be passed here.
 
 ## Render a page
 
@@ -40,6 +40,7 @@ const html = ssr.render(pageHtml);
 | `artifact`   | `Uint8Array`                                                  | A bundle from `compileComponents`. Skips compiling the source on the first render. See [Precompiled components](#precompiled-components).                                                                          |
 | `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered.                                                                                   |
 | `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                                                                                                                 |
+| `limits`     | `{ timeoutMs, memoryBytes }`                                  | Optional. Caps each render's time and memory. Defaults: `5000` ms and 64 MiB; set either to `false` to disable it. See [Resource limits](#resource-limits).                                                         |
 | `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
 
 Errors from the renderer are thrown as `SsrError`. The manifest is parsed once, when `createSsr` is called, so a manifest that doesn't parse makes `createSsr` throw. Later changes to the manifest object have no effect; call `createSsr` again to use a new one.
@@ -96,21 +97,7 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 ## Component bundles
 
-Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `ResizeObserver`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`:
-
-```js
-// esbuild plugin for the server bundle
-const isServerFlag = {
-  name: "server-flag",
-  setup(build) {
-    build.onResolve({ filter: /lit-html\/is-server\.js$/ }, () => ({ path: "server-flag", namespace: "server-flag" }));
-    build.onLoad({ filter: /.*/, namespace: "server-flag" }, () => ({
-      contents: "export const isServer = true;",
-      loader: "js",
-    }));
-  },
-};
-```
+Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `ResizeObserver`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`. Replace the `lit-html/is-server.js` module with one that contains `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 
@@ -260,7 +247,7 @@ The server markup is correct, but what the client bundle does with it is a page 
 - **Keep** (default, no extra code). The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
 - **Replace**. Include `clearServerShadowRootsScript`, exported from this package, before the client bundles. It empties each declarative shadow root so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
 
-Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for vanilla components, depending on whether they re-render on connect. Lit and Stencil also have their own hydration builds, which this engine does not emit markers for.
+Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for vanilla components, depending on whether they re-render on connect. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
 
 Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
 
@@ -273,10 +260,15 @@ Load the component bundle after the markup, at the end of `<body>`. If it runs f
 | FAST      | Works, full tier             | Hydrates in keep mode once the component sets `start` in its constructor. |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
+| Preact    | Works, full tier (fixture)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and set `domComplexity: "full"`.      |
+| Solid     | Works, full tier (fixture)   | Built with `solid-element`. Set `domComplexity: "full"`.                  |
+| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. Set `domComplexity: "full"`.            |
+| Angular Elements | Not yet               | Connects without errors, but renders nothing on the server.               |
 
 ## Rendering tiers and metadata
 
-Each component's `x-ssr` metadata chooses its rendering tier:
+Each component's SSR metadata chooses its rendering tier:
 
 - `client-only`: left untouched.
 - `minimal` (default): rendered with the minimal shim.
@@ -289,14 +281,14 @@ Other fields:
 - `needsAncestorStack`: the component sees a real DOM ancestor chain (`closest`, `parentElement`).
 - `staticStyles`: CSS emitted inside the shadow template (minimal tier only).
 
-Nesting depth is limited to 15.
+Dependency nesting depth is limited to 15.
 
 ## Limits
 
 - Listeners never fire. Microtasks run, but timers, `fetch`, and network work can't complete during a render. Fetch the data first and pass it in `state`. See [docs/engine.md](../../docs/engine.md#server-lifecycle-and-async-work) for the full table.
 - `setTimeout` and `setInterval` accept calls but never fire, on both tiers.
 - `@consume` context is not supported.
-- Some framework behavior differs from browsers. The repository [README](../../README.md) lists the full-tier differences.
+- Some framework behavior differs from browsers. See [full-tier differences](../../docs/engine.md#full-tier-linkedom-gaps-and-workarounds).
 - `Intl` is limited to `NumberFormat`. Date and time formatting is not available yet.
 - A render stops at the [time and memory limits](#resource-limits), which are on by default.
 

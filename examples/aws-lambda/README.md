@@ -13,7 +13,6 @@ From the repository root:
 
 ```sh
 pnpm build                                  # builds the packages and this example's bundle
-pnpm -C examples/aws-lambda build:components
 ```
 
 The handler is a plain function, so call it from Node:

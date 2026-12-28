@@ -15,9 +15,8 @@ Details for contributors and anyone debugging render output. For usage, see the 
   - `@consume` context is not supported. The context protocol needs event propagation, which the shims do not implement.
 - `needsLightDomChildren`: the light DOM children of each host are captured before rendering and passed to the component as `this.innerHTML`. `lol_html` cannot return raw inner HTML, so `light_dom.rs` rebuilds it from the token stream. The output is the same as the DOM serialization for well-formed markup. The page output still contains the light DOM as written.
 - `state` is keyed by tag name: `{ "my-card": { "items": ["a"] } }` sets `items` on every `<my-card>`.
-- Nesting depth is limited to 15.
-- Each render has a time limit (5 s by default) and a memory limit (64 MiB). QuickJS's interrupt handler and memory limit enforce them. A render that hits one fails with an `SsrError`. The benchmark pages use about 4 to 8 MiB. See the README's resource limits.
-- Tiers are chosen per document. A document with any full-tier component (or any component with `needsAncestorStack`) runs every component on the full tier. A self-rendering component on the full tier overflows the JS stack before the depth limit applies.
+- Nesting depth is limited to 15. This applies to `dependencies` recursion; a component that renders itself on the full tier recurses until the JS stack overflows, as in a browser.
+- Each render has a time limit (5 s by default) and a memory limit (64 MiB). QuickJS's interrupt handler and memory limit enforce them. A render that hits one fails with an `SsrError`. The benchmark pages use about 4 to 8 MiB. See the [resource limits](../packages/ssr/README.md#resource-limits).
 
 ## Server lifecycle and async work
 
@@ -26,7 +25,7 @@ What a component can rely on during a render. Each row is pinned by `tests/lifec
 | Feature | Minimal tier | Full tier |
 | --- | --- | --- |
 | Constructor, `connectedCallback` | Runs | Runs |
-| `attributeChangedCallback` (observed attributes) | Before `connectedCallback` | Before `connectedCallback` (FAST components: after, see above) |
+| `attributeChangedCallback` (observed attributes) | Before `connectedCallback` | Before `connectedCallback` (FAST components: after, see below) |
 | `disconnectedCallback` | Never runs | Never runs |
 | Microtasks (`Promise.then`, `queueMicrotask`) | Run before the render returns | Run before the render returns |
 | `setTimeout` | Defined, but the callback never runs | Defined, but the callback never runs |
@@ -51,7 +50,7 @@ FAST needed three more, all generic DOM gaps rather than FAST-specific code:
 6. `document.adoptNode` is missing. `template-markup.ts` provides an identity version.
 7. The engine drains pending jobs after loading the component bundle, not only after each render. FAST registers elements in a microtask, so without this the element isn't defined when rendering starts.
 
-One known difference: FAST ignores attribute changes made before an element is connected, so for FAST components on the full tier `attributeChangedCallback` runs after `connectedCallback`. Browsers run it first. For vanilla components, both tiers run it before `connectedCallback` for observed attributes, as browsers do (`tests/lifecycle.test.mjs`).
+Known difference: for FAST components on the full tier, `attributeChangedCallback` runs after `connectedCallback` for every attribute, not only observed ones. Browsers run it first. (`linkedom` reports no `observedAttributes` for Stencil components, so filtering by it would drop their attributes.) For vanilla components, both tiers run it before `connectedCallback` for observed attributes, as browsers do (`tests/lifecycle.test.mjs`).
 
 Stencil needed these, also generic:
 
@@ -62,8 +61,6 @@ Stencil needed these, also generic:
 12. Lifecycle callbacks are captured when `customElements.define` runs and bound to each element as own properties (`custom-elements.ts`), as browsers do. linkedom looked them up on the element at call time, and LWC swaps the element's prototype during construction, so the callbacks were lost. This is the one fix that is about the custom element protocol rather than a single DOM API.
 13. QuickJS has no `process`. The full shim provides `process.env.NODE_ENV = "production"`, which LWC's dev build reads at load.
 14. linkedom parses `<style>.sheet` with `cssomnom`, which is most of the full shim's size. The full shim replaces it with `css-parse.ts`, which returns an empty sheet. Components that read `sheet.cssRules` on the server get zero rules. The full-tier shim went from 113 KB to 63 KB gzipped, and the wasm from 897 KB to 777 KB.
-
-Known difference, expanded: for FAST components on the full tier, `attributeChangedCallback` runs after `connectedCallback` for every attribute, not only observed ones. linkedom reports no `observedAttributes` for Stencil components, so filtering by it would drop their attributes.
 
 Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate on the client, so the tests match them by pattern instead of exact text.
 
@@ -92,10 +89,10 @@ The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ss
 ## Performance notes
 
 - `rquickjs` 0.14 builds for `wasm32-wasip1` on macOS with `wasi-libc` installed.
-- The wasm module is about 2 MB. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
-- The shims are minified (about 450 KB for the full shim). The shim's bytecode is compiled at build time and embedded in the wasm, so no render compiles it. The component bundle is compiled on first use and cached per bundle hash, up to 16 bundles. `compileComponents` can compile it ahead of time into an artifact, and `createSsr({ artifact })` loads that instead, so the first render doesn't compile it. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders. Debug information is stripped from the embedded shim bytecode (about 408 KB, against 1.27 MB with it). The wasm is about 2.9 MB raw and 1.07 MB gzipped.
-- Minimal-tier renders take about 0.25 ms for one element, and each extra element adds about 0.01 ms. Full-tier renders pay about 13 ms of shim loading per render. See [BENCHMARKS.md](../BENCHMARKS.md) and [docs/performance-results.md](performance-results.md).
-- [CEM-guided capability selection](cem-capabilities.md) is an experiment. The [real-library pilot](real-library-pilot.md) covers four Charm UX and Web Awesome card cases only.
+- The wasm module is about 1.8 MB raw, about 0.78 MB gzipped. It has no `_start` or `_initialize`, so hosts instantiate it with WASI imports and call the exports.
+- The shims are minified (the full shim is about 172 KB, 63 KB gzipped). Its bytecode is compiled at build time and embedded in the wasm (about 212 KB for the full shim), so no render compiles it. The component bundle is compiled on first use and cached per bundle hash, up to 16 bundles. `compileComponents` can compile it ahead of time into an artifact, and `createSsr({ artifact })` loads that instead, so the first render doesn't compile it. Each render still runs in a fresh QuickJS runtime, so no module state carries over between renders.
+- Minimal-tier renders take about 0.25 ms for one element, and each extra element adds about 0.01 ms. Full-tier renders pay about 9 to 13 ms of fixed cost per render, mostly loading the shim. See [BENCHMARKS.md](../BENCHMARKS.md) and [docs/performance-results.md](performance-results.md).
+- [CEM-guided capability selection](cem-capabilities.md) is an experiment. The [real-library pilot](real-library-pilot.md) covers four Charm UX and four Web Awesome card cases only.
 - `createSsr` returns a `ProfiledSsr`, which adds `renderProfiled(html)` with per-stage timings. `node scripts/profile.mjs <scenario-id>` prints a stage table across fresh processes.
 - Comparison with Lit SSR and FAST SSR: [packages/ssr-comparison/COMPARISON.md](../packages/ssr-comparison/COMPARISON.md). Native Lit and FAST renders are much faster, but they can't render Vanilla, Stencil, or LWC components.
 
@@ -104,7 +101,6 @@ The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ss
 - The host has been smoke-tested on Node 24, Bun 1.3, and Deno 2.9 (`pnpm smoke:runtimes`), and on `workerd` via `wrangler dev` in `examples/worker`.
 - Lit on the minimal tier fails at import: `document is not defined`.
 - Lit's `node` export condition loads an SSR build with a different DOM path. Test Lit through the browser build (what esbuild produces here), not by importing it directly in Node.
-- Components that render themselves in the full tier recurse until the stack overflows, as they would in a browser. The depth limit only applies to `dependencies` recursion.
 - pnpm blocks esbuild's install script unless allowed (`allowBuilds` in `pnpm-workspace.yaml`).
 - Component and shim bundles are evaluated as ES modules, so they run in strict mode. This is required for bytecode caching. A bundle that depends on sloppy-mode behavior (for example, assigning to an undeclared variable) will fail.
 
@@ -112,7 +108,6 @@ The alternative for Lit and Stencil is their own hydration builds (`@lit-labs/ss
 
 - `staticStyles` deduplication across instances. Shadow roots cannot share document styles, so each instance gets its own `<style>`.
 - Streaming output. The middleware reads the whole response body, and the renderer works on the whole document.
-- SvelteKit. The `sveltekitHandle` helper is only tested with stubs.
 - Vercel Edge, Deno Deploy, and other edge hosts. `workerd` has been run. Vercel Edge is checked only with a local bundle and handler run (`tests/vercel-edge.test.mjs`), not with `vercel build` or a deployed function.
 - FAST's before-connect attribute handling (see the attribute ordering note above).
-- FAST registration with `FastCounter.define({ name })` is read by `cem-ssr-metadata` when the define call is in the class's file. A registration in another file needs a hand-written `x-ssr` entry.
+- FAST registration with `FastCounter.define({ name })` is read by `cem-ssr-metadata` when the define call is in the class's file. A registration in another file needs a hand-written SSR manifest entry.

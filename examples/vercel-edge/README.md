@@ -13,8 +13,7 @@ A Vercel Edge Function that server-renders Web Components with `@wc-toolkit/ssr`
 From the repository root:
 
 ```sh
-pnpm build                                   # builds the wasm and host
-pnpm -C examples/vercel-edge build:components # writes lib/components.js and lib/ssr_wasm.wasm
+pnpm build                                   # builds the wasm, host, and this example
 pnpm -C examples/vercel-edge dev              # vercel dev
 ```
 

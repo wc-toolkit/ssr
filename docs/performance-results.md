@@ -240,9 +240,9 @@ built.
 
 ## Tests
 
-Final tree, `pnpm test`: **51 host tests** (37 existing, 11 in `tests/performance.test.mjs`, 3 in
-`tests/api.test.mjs`), a compile-time API check (`pnpm -C packages/ssr typecheck`), and **32 metadata
-plugin tests**. All pass.
+At the time of this measurement, `pnpm test` ran **51 host tests** (37 existing, 11 in
+`tests/performance.test.mjs`, 3 in `tests/api.test.mjs`), a compile-time API check
+(`pnpm -C packages/ssr typecheck`), and **32 metadata plugin tests**. All passed.
 
 - `tests/performance.test.mjs`: `renderProfiled` matches `render`; stage counts; plain `render` has no profile;
   a page with no eligible element is returned unchanged; a broken bundle fails every page with the compile
@@ -282,8 +282,8 @@ plugin tests**. All pass.
 ## Reproduce
 
 ```sh
-pnpm build                                   # shims, examples, wasm, host
-pnpm test                                    # typecheck, 51 host tests, 32 plugin tests
+pnpm build                                   # shims, manifest, wasm, host, and examples
+pnpm test                                    # typecheck, host tests, plugin tests
 cargo test -p ssr-wasm                    # builds natively (no unit tests remain)
 BENCH_LABEL=final BENCH_PROCESSES=5 node scripts/bench.mjs   # writes BENCHMARKS.md and tmp/bench/final.json
 node scripts/profile.mjs lit-1               # stage breakdown, also: minimal-200, lit-50

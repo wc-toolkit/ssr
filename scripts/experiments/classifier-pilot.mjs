@@ -4,7 +4,7 @@ import { build } from "esbuild";
 import { createSsr } from "../../packages/ssr/dist/index.js";
 import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
 import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
-import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
+import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
 
 // Classifier check: does `domComplexity: "client-only"` agree with whether the component
@@ -20,7 +20,7 @@ const componentModules = readdirSync(componentsDir, { withFileTypes: true })
 assert.ok(existsSync(tsconfig) && componentModules.length > 20, "webawesome checkout not found");
 
 const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
-const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
+const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataGeneratorPlugin({ output: false })] }));
 const declarations = Object.entries(manifest).map(([tagName, metadata]) => ({ tagName, "x-ssr": metadata }));
 assert.ok(declarations.length > 20, `expected many elements, got ${declarations.length}`);
 

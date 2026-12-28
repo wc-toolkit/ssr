@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { generateCem } from "@wc-toolkit/cem-generator";
-import { ssrMetadataPlugin } from "../dist/generator.js";
+import { ssrMetadataGeneratorPlugin } from "../dist/generator.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tsConfigPath = path.resolve(__dirname, "fixtures/tsconfig.json");
@@ -15,7 +15,7 @@ const tsConfigPath = path.resolve(__dirname, "fixtures/tsconfig.json");
 const collapse = (css) => css.replace(/\s+/g, " ").trim();
 
 const output = path.join(mkdtempSync(path.join(tmpdir(), "ssr-manifest-")), "ssr-manifest.json");
-const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataPlugin({ output })] });
+const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataGeneratorPlugin({ output })] });
 const declarations = new Map(
   manifest.modules.flatMap((module) =>
     module.declarations.map((declaration) => [declaration.name, { module: module.path, ...declaration }]),

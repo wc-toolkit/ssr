@@ -13,8 +13,7 @@ A Cloudflare Worker that server-renders Web Components with `@wc-toolkit/ssr`. U
 From the repository root:
 
 ```sh
-pnpm build                                   # builds the wasm and host
-pnpm -C examples/worker build:components     # writes src/components.txt and src/ssr_wasm.wasm
+pnpm build                                   # builds the wasm, host, and this example
 pnpm -C examples/worker dev                  # wrangler dev --local --port 8787
 ```
 

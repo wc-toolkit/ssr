@@ -123,7 +123,7 @@ function fastDefinitions(api: TypeScriptApi, sourceFile: FileContext["sourceFile
   return tags;
 }
 
-export function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
+export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
   return {
     name: PLUGIN_NAME,
 
@@ -201,4 +201,5 @@ export function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugi
   };
 }
 
-export default ssrMetadataPlugin;
+export default ssrMetadataGeneratorPlugin;
+export { ssrMetadataGeneratorPlugin as ssrMetadataPlugin };

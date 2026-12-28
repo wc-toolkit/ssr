@@ -1,15 +1,48 @@
 # @wc-toolkit/cem-ssr-metadata
 
-Writes an SSR manifest with `x-ssr` metadata for each custom element. The [ssr](../../README.md) renderer reads that manifest to choose how to render each component. The Custom Elements Manifest gets no SSR metadata.
+Writes an SSR manifest with rendering metadata for each custom element. The [ssr](../../README.md) renderer reads that manifest to choose how to render each component. The Custom Elements Manifest gets no SSR metadata.
 
 The package has two entry points, one for each manifest tool:
 
-| Tool                                                                                     | Import                                   | TypeScript                               |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
-| [CEM Generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | Uses the generator's TypeScript          |
-| [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata`           | Uses the analyzer's own TypeScript (5.x) |
+| Tool                                                                                     | Import                                   | Named export                | TypeScript                               |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------- | ---------------------------------------- |
+| [CEM Generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | `ssrMetadataGeneratorPlugin` | Uses the generator's TypeScript          |
+| [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata`           | `ssrMetadataAnalyzerPlugin` | Uses the analyzer's own TypeScript (5.x) |
 
 Both entries apply the same classification rules. The generator entry also resolves base classes across files, so a component that extends a base class in another file is classified from its real base.
+
+## cem-generator
+
+```js
+import { generateCem } from "@wc-toolkit/cem-generator";
+import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
+
+const manifest = generateCem({
+  tsConfigPath: "tsconfig.json",
+  plugins: [ssrMetadataGeneratorPlugin({ output: "dist/ssr-manifest.json" })],
+});
+```
+
+The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
+
+The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
+
+## Custom Elements Manifest Analyzer
+
+```js
+// custom-elements-manifest.config.mjs
+import { ssrMetadataAnalyzerPlugin } from "@wc-toolkit/cem-ssr-metadata";
+
+export default {
+  globs: ["src/**/*.{js,ts}"],
+  outdir: ".",
+  plugins: [ssrMetadataAnalyzerPlugin({ output: "dist/ssr-manifest.json" })],
+};
+```
+
+Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
+
+The default export and `ssrMetadataPlugin` from the same entry are the same plugin, kept for existing configs.
 
 ## Metadata
 
@@ -45,37 +78,6 @@ The plugin writes one JSON file, the SSR manifest. It is an object keyed by tag 
 The renderer renders only the elements a manifest lists, so an element without an entry is left for the client. Pass the file to `createSsr` as its `manifest`.
 
 The option `output` sets where the file is written, relative to the working directory. The default is `./ssr-manifest.json`. Pass `false` to write no file.
-
-## Custom Elements Manifest Analyzer
-
-```js
-// custom-elements-manifest.config.mjs
-import ssrMetadata from "@wc-toolkit/cem-ssr-metadata";
-
-export default {
-  globs: ["src/**/*.{js,ts}"],
-  outdir: ".",
-  plugins: [ssrMetadata({ output: "dist/ssr-manifest.json" })],
-};
-```
-
-Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
-
-## cem-generator
-
-```js
-import { generateCem } from "@wc-toolkit/cem-generator";
-import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
-
-const manifest = generateCem({
-  tsConfigPath: "tsconfig.json",
-  plugins: [ssrMetadataPlugin({ output: "dist/ssr-manifest.json" })],
-});
-```
-
-The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
-
-The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
 
 `reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest. It returns the object that `writeReducedManifest` writes:
 

@@ -23,10 +23,10 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 | `x-ssr` classification rules                        | `packages/cem-ssr-metadata/src/rules.ts`        | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Analyzer plugin host (`.`)                          | `packages/cem-ssr-metadata/src/analyzer.ts`     | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Generator plugin host (`./generator`)               | `packages/cem-ssr-metadata/src/generator.ts`    | `pnpm -C packages/cem-ssr-metadata test`                                      |
-| Wasm ABI (`wc_alloc`, `wc_free`, `wc_render`) or render reply shape | `crates/ssr-wasm` and `packages/ssr/src` | Change both sides together. Cover in `tests/api.test.mjs`, then `pnpm test` |
+| Wasm ABI (`wc_alloc`, `wc_free`, `wc_load_manifest`, `wc_load_artifact`, `wc_compile_artifact`, `wc_render`) or render reply shape | `crates/ssr-wasm` and `packages/ssr/src` | Change both sides together. Cover in `tests/api.test.mjs`, then `pnpm test` |
 | Manifest contract (`x-ssr` fields)                  | `packages/cem-ssr-metadata/src/types.ts`, `crates/ssr-wasm/src/manifest.rs` | Change both. Cover in `tests/manifest-render.test.mjs`, then `pnpm test`     |
 | Benchmarks (temporary, see Docs)                    | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench`                                       |
-| Examples (astro, worker, vercel-edge, aws-lambda, stencil, eleventy, nuxt, react-router, tanstack-start, solid-start, analog, sveltekit, nextjs, elements) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
+| Examples (all `examples/*` apps, `elements`, and `ui-components`) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
 
 Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package check, then run `pnpm test` once before handing off.
 
@@ -65,6 +65,8 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 Read the relevant doc before you change its area. Each is a few minutes of reading.
 
 - `CONTRIBUTING.md` (root and per package): setup, layout, and rules for each package.
+- `EXPLAINER.md`: design, render pipeline, and tier selection.
+- `docs/frameworks.md`: framework and component-library setup guides.
 - `docs/engine.md`: how the renderer works, for debugging render output.
 - `docs/ssr-comparison.md`: what ssr, Lit SSR, FAST, WebUI, and Stencil do differently.
 - `docs/cem-capabilities.md`: prototype for CEM-guided capability selection.
