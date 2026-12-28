@@ -8,6 +8,8 @@ import {
   type TypeScriptApi,
 } from "@wc-toolkit/cem-generator";
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { reduceManifest, writeReducedManifest } from "./reduce.js";
 import {
   analyzeClass,
@@ -231,14 +233,36 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
         }
       }
       for (const { tags } of frameworkByFile.values()) for (const tag of tags) definedTags.add(tag);
+
+      // A Svelte component compiled as a custom element is declared by the Svelte plugin, with its
+      // tag and its .svelte path. The source is not read by this plugin, so its markup supplies the
+      // dependencies.
+      const pending: { tag: string; metadata: SsrMetadata }[] = [];
       for (const { tags, metadata } of frameworkByFile.values()) {
-        for (const tag of tags) {
-          if (Object.hasOwn(manifest, tag)) continue;
-          manifest[tag] = {
-            ...metadata,
-            dependencies: metadata.dependencies.filter((dependency) => dependency !== tag && definedTags.has(dependency)),
-          };
+        for (const tag of tags) pending.push({ tag, metadata });
+      }
+      for (const module of cem.modules) {
+        if (!module.path.endsWith(".svelte")) continue;
+        for (const declaration of module.declarations ?? []) {
+          if (!declaration.tagName) continue;
+          pending.push({
+            tag: declaration.tagName,
+            metadata: {
+              framework: "vanilla",
+              domComplexity: "full",
+              dependencies: markupTags(readSource(module.path)),
+              needsLightDomChildren: false,
+              needsAncestorStack: false,
+            },
+          });
         }
+      }
+      for (const { tag, metadata } of pending) {
+        if (Object.hasOwn(manifest, tag)) continue;
+        manifest[tag] = {
+          ...metadata,
+          dependencies: metadata.dependencies.filter((dependency) => dependency !== tag && definedTags.has(dependency)),
+        };
       }
       writeReducedManifest(options.output, manifest);
       for (const module of cem.modules) {
@@ -248,6 +272,20 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
       }
     },
   };
+}
+
+/** Custom element tags in markup, such as a Svelte template. */
+function markupTags(source: string): string[] {
+  return [...new Set([...source.matchAll(/<([a-z][a-z0-9]*-[a-z0-9-]*)/g)].map((match) => match[1]))];
+}
+
+/** A file's text, relative to the working directory, or "" when it can't be read. */
+function readSource(path: string): string {
+  try {
+    return readFileSync(resolve(path), "utf8");
+  } catch {
+    return "";
+  }
 }
 
 export default ssrMetadataGeneratorPlugin;
