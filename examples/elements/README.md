@@ -8,7 +8,7 @@ These are integration fixtures, not runnable apps. They show the tooling each fr
 - **Svelte**: `<svelte:options customElement="svelte-counter" />`, compiled with `customElement: true`
 - **Solid**: `solid-element`
 - **Vue**: `defineCustomElement`
-- **Angular Elements**: `createCustomElement` (connects, but does not render on the server yet; tracked as a todo test)
+- **Angular Elements**: `createCustomElement` (connects, but does not render on the server yet; tracked as a skipped test)
 
 Each manifest entry sets `domComplexity: "full"`, which these runtimes need.
 
