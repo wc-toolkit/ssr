@@ -208,7 +208,7 @@ Whichever mode you pick, load the component bundle after the markup, at the end 
 | Vue              | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. |
 | Angular Elements | Not yet                    | None                                       | Connects without errors but renders nothing on the server. Tracked by a todo test in `tests/elements.test.mjs`. |
 
-Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies. The plugins set it automatically for components whose file imports Preact, Solid, Svelte, or Vue, including elements defined without a class.
+Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies. The plugins set it automatically for components whose file imports Preact, Solid, Svelte, or Vue, including elements defined without a class. The tier applies to the whole document, so one such element makes every element on that page render on the full tier, at about 9 ms per render instead of about 0.25 ms. See [performance results](docs/performance-results.md#mixed-pages-one-full-tier-element).
 
 When a manifest is given, a render that finds a custom element the manifest doesn't list logs a warning once per tag, since that element is left for the client.
 
