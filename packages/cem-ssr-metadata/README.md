@@ -77,6 +77,8 @@ The plugin writes one JSON file, the SSR manifest. It is an object keyed by tag 
 
 The renderer renders only the elements a manifest lists, so an element without an entry is left for the client. Pass the file to `createSsr` as its `manifest`.
 
+The schema for this file ships with the package, at `@wc-toolkit/cem-ssr-metadata/ssr-manifest.schema.json`. Point your editor at it for completion and validation. In VS Code, add it under `json.schemas` for `ssr-manifest.json`.
+
 The option `output` sets where the file is written, relative to the working directory. The default is `./ssr-manifest.json`. Pass `false` to write no file.
 
 `reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest. It returns the object that `writeReducedManifest` writes:
@@ -98,6 +100,7 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
   Otherwise `full` if the file imports Preact, Solid (`solid-js`, `solid-element`), Svelte, or Vue, or if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
 
 - **Elements defined without a class**: in a file that imports Preact, Solid (`solid-js`, `solid-element`), Svelte, or Vue, a `customElements.define("tag", value)` call, Preact's `register(Component, "tag")`, and solid-element's `customElement("tag", ...)` each get an entry with `domComplexity: "full"`. Their dependencies come from the whole file. A define whose second argument names a class in the same file is left to the class rules. A tag that isn't a string literal gets no entry, and the plugin prints a warning that names the file.
+- **Declarations from other file types** (generator entry): a declaration with a tag from a file that isn't JavaScript or TypeScript, such as a `.svelte` or `.vue` file, gets `domComplexity: "full"`. Another cem-generator plugin, such as the Svelte plugin, declares these components with their tag and path, and their markup supplies the dependencies. This plugin doesn't read those sources.
 - **tag name for FAST and Stencil**: the analyzer reads `customElements.define()`. The plugin also reads `ClassName.define({ name: "tag-name", ... })` (FAST) and `@Component({ tag: "tag" })` (Stencil), and sets `tagName` on the declaration in the Custom Elements Manifest. cem-generator 1.1.0 and later also reads the FAST form itself, so the plugin's reading only matters for earlier versions. The class must be exported, because the analyzer only documents exported classes that have no define call.
 - **dependencies**: hyphenated tags in `html` tagged templates, in `document.createElement` string arguments, and in `innerHTML` assignments. Self-references are removed, and so are tags not defined in the manifest.
 - **needsLightDomChildren**: standard DOM reads of the host's children, and any component that declares slots.

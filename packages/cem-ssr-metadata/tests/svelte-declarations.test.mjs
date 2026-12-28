@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { ssrMetadataGeneratorPlugin } from "../dist/generator.js";
 
-test("a Svelte element declared by the CEM gets a full-tier entry with its markup's dependencies", () => {
+test("an element declared from a non-script file gets a full-tier entry; script files are left to the class rules", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "ssr-svelte-"));
   mkdirSync(path.join(dir, "src"));
   writeFileSync(path.join(dir, "src/counter.svelte"), "<my-child></my-child><p>count</p>");
@@ -24,6 +24,14 @@ test("a Svelte element declared by the CEM gets a full-tier entry with its marku
           path: "src/counter.svelte",
           declarations: [{ kind: "class", name: "Counter", tagName: "svelte-counter" }],
         },
+        {
+          path: "src/card.vue",
+          declarations: [{ kind: "class", name: "Card", tagName: "vue-card" }],
+        },
+        {
+          path: "src/plain.js",
+          declarations: [{ kind: "class", name: "Plain", tagName: "js-plain" }],
+        },
       ],
     });
     const manifest = JSON.parse(readFileSync(output, "utf8"));
@@ -35,6 +43,8 @@ test("a Svelte element declared by the CEM gets a full-tier entry with its marku
       needsAncestorStack: false,
     });
     assert.equal(manifest["my-child"].domComplexity, "minimal");
+    assert.equal(manifest["vue-card"].domComplexity, "full");
+    assert.equal(manifest["js-plain"], undefined);
   } finally {
     process.chdir(previous);
   }

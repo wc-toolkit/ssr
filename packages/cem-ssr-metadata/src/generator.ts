@@ -29,6 +29,8 @@ export const PLUGIN_NAME = "ssr-metadata";
 
 const ELEMENT_BASES = new Set(["HTMLElement", "LitElement", "FASTElement"]);
 
+const SCRIPT_MODULE = /\.[cm]?[jt]sx?$/;
+
 const FRAMEWORK_IMPORT = new RegExp(`from\\s+["'](${FULL_DOM_FRAMEWORK_PACKAGES.join("|")})(/|["'])`);
 
 /**
@@ -234,15 +236,16 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
       }
       for (const { tags } of frameworkByFile.values()) for (const tag of tags) definedTags.add(tag);
 
-      // A Svelte component compiled as a custom element is declared by the Svelte plugin, with its
-      // tag and its .svelte path. The source is not read by this plugin, so its markup supplies the
-      // dependencies.
+      // A declaration from a file type this plugin doesn't parse (.svelte, .vue, and so on) comes from
+      // another cem-generator plugin, which gives it a tag and a path. Those components are compiled
+      // to custom elements by their framework's runtime, so they get the full tier. Their markup
+      // supplies the dependencies, since this plugin does not read the source.
       const pending: { tag: string; metadata: SsrMetadata }[] = [];
       for (const { tags, metadata } of frameworkByFile.values()) {
         for (const tag of tags) pending.push({ tag, metadata });
       }
       for (const module of cem.modules) {
-        if (!module.path.endsWith(".svelte")) continue;
+        if (SCRIPT_MODULE.test(module.path)) continue;
         for (const declaration of module.declarations ?? []) {
           if (!declaration.tagName) continue;
           pending.push({

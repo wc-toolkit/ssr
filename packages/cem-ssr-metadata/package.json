@@ -15,7 +15,8 @@
     "directory": "packages/cem-ssr-metadata"
   },
   "files": [
-    "dist"
+    "dist",
+    "schema"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -28,7 +29,8 @@
     "./generator": {
       "types": "./dist/generator.d.ts",
       "default": "./dist/generator.js"
-    }
+    },
+    "./ssr-manifest.schema.json": "./schema/ssr-manifest.schema.json"
   },
   "publishConfig": {
     "access": "public",

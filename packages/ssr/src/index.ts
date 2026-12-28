@@ -1,7 +1,7 @@
 import { createWasiImports } from "./wasi.js";
 import { createPresetWith } from "./preset.js";
 
-export { clearServerShadowRootsScript } from "./hydration.js";
+export { clearServerShadowRootsScript, hydrationScript, type HydrationMode } from "./hydration.js";
 export type { Preset, PresetOptions, PresetRenderOptions } from "./preset.js";
 
 export interface SsrOptions {

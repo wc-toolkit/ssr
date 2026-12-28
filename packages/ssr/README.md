@@ -92,13 +92,23 @@ On other runtimes, call `compileComponents({ wasm, components })` at build time 
 
 ### Build command
 
-`wc-ssr build` bundles the components for the server and compiles the artifact in one step. It needs `esbuild` in the project, which is an optional peer dependency:
+`wc-ssr build` bundles the components for the server and compiles the artifact in one step. It uses esbuild, which is an optional peer dependency, to bundle the entry as an IIFE. The entry must be JavaScript. Components written in `.svelte`, `.vue`, or another format need to be compiled first, with their framework's compiler, and the compiled JavaScript is the entry:
 
 ```sh
-npx wc-ssr build wc/components.js --out-dir dist --lit
+npx wc-ssr build wc/components.js --out-dir dist
 ```
 
-It writes `dist/ssr-components.js` (the server bundle) and `dist/ssr-components.wcssr` (the artifact). Pass `--lit` for Lit components, and leave it off otherwise. The same steps are available from code as `buildServerComponents` in `@wc-toolkit/ssr/build`.
+It writes `dist/ssr-components.js` (the server bundle) and `dist/ssr-components.wcssr` (the artifact). If `ssr-manifest.json` is in the working directory, the build turns on Lit's `isServer` alias when the manifest lists a Lit element, and runs the doctor afterward. Pass `--lit` to turn the alias on without a manifest. The same steps are available from code as `buildServerComponents` in `@wc-toolkit/ssr/build`.
+
+### Doctor
+
+`wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:
+
+```sh
+npx wc-ssr doctor --manifest ssr-manifest.json --components dist/ssr-components.js --html page.html
+```
+
+It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
 
 ## Wasm path
 
@@ -183,7 +193,7 @@ The preset returns:
 
 - `renderPage(html, { state, wasm })`: renders the page. `state` is per render. `wasm` overrides the preset's module for one render.
 - `getSsr(wasm?)`: the underlying `ProfiledSsr`, created on first use.
-- `head()`: the hydration script (`clearServerShadowRootsScript`) for the page head.
+- `head()`: the hydration script for the page head, chosen by the preset's `hydration` option (see [Hydration](#hydration)).
 - `middleware.response(response, { wasm })`: rewrites an HTML response, as in `renderResponse`.
 
 Renderers are cached per `wasm` module, so a second module gets its own renderer instead of reusing the first. Pass the same module object each time, or the cache will not hit. A renderer that fails to create (for example, invalid options) is not cached, so the next call tries again.
@@ -251,18 +261,27 @@ import { createEdgePreset } from "my-lib/ssr-edge";
 const { renderPage } = createEdgePreset({ wasm: wasmModule, components });
 ```
 
-`head()` returns the hydration script. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
+`head()` returns the hydration script, or `""` when none is needed. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
 
 ## Hydration
 
-The server markup is correct, but what the client bundle does with it is a page decision:
+The server markup is correct, but what the client bundle does with it is a page decision. `hydrationScript` returns the script for a page, and a preset's `head()` returns the same script:
 
-- **Keep** (default, no extra code). The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
-- **Replace**. Include `clearServerShadowRootsScript`, exported from this package, before the client bundles. It empties each declarative shadow root so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
+```js
+import { hydrationScript } from "@wc-toolkit/ssr";
 
-Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for vanilla components, depending on whether they re-render on connect. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
+const script = hydrationScript({ manifest }); // mode: "auto" by default
+```
 
-Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
+The modes:
+
+- **`auto`** (default): the replace script when the manifest lists a Lit or Stencil element, and `""` otherwise.
+- **`keep`**: `""`. The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
+- **`replace`**: `clearServerShadowRootsScript`. It empties each declarative shadow root, so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
+
+Presets take the same choice as `hydration`: `createPreset({ ..., hydration: "keep" })`. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
+
+Place the script before the client bundles. Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
 
 ## Framework status
 
@@ -274,7 +293,7 @@ Load the component bundle after the markup, at the end of `<body>`. If it runs f
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
 | Preact    | Works, full tier (fixture)   | The plugins set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
-| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`. The plugins don't read `.svelte` sources, so write the manifest entry by hand with `domComplexity: "full"`. |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and declare the elements with the cem-generator Svelte plugin. The full tier is set automatically. |
 | Solid     | Works, full tier (fixture)   | Built with `solid-element`. The plugins set `domComplexity: "full"`.                  |
 | Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`.            |
 | Angular Elements | Not yet               | Connects without errors, but renders nothing on the server.               |
