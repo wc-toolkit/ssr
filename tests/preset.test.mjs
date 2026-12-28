@@ -18,9 +18,16 @@ test("renderPage renders with the preset's wasm and per-render state", async () 
   assert.match(withState, /count: 9/);
 });
 
-test("head returns the hydration script", () => {
-  const preset = createPreset({ wasm, manifest, components });
-  assert.equal(preset.head(), clearServerShadowRootsScript);
+test("head is empty for a vanilla manifest under auto, and the replace script for a Lit manifest", () => {
+  assert.equal(createPreset({ wasm, manifest, components }).head(), "");
+  const lit = ssrManifest([{ tagName: "my-counter", "x-ssr": { framework: "lit", domComplexity: "full" } }]);
+  assert.equal(createPreset({ wasm, manifest: lit, components }).head(), clearServerShadowRootsScript);
+});
+
+test("head follows the hydration option when it is set", () => {
+  assert.equal(createPreset({ wasm, manifest, components, hydration: "replace" }).head(), clearServerShadowRootsScript);
+  const lit = ssrManifest([{ tagName: "my-counter", "x-ssr": { framework: "lit", domComplexity: "full" } }]);
+  assert.equal(createPreset({ wasm, manifest: lit, components, hydration: "keep" }).head(), "");
 });
 
 test("getSsr reuses one renderer per wasm module and creates a new one for another", async () => {

@@ -41,9 +41,10 @@ const html = ssr.render(pageHtml);
 | `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered.                                                                                   |
 | `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                                                                                                                 |
 | `limits`     | `{ timeoutMs, memoryBytes }`                                  | Optional. Caps each render's time and memory. Defaults: `5000` ms and 64 MiB; set either to `false` to disable it. See [Resource limits](#resource-limits).                                                         |
+| `onWarning`  | `(message) => void` or `false`                                | Optional. Called once per tag a render leaves for the client because the manifest doesn't list it. Defaults to `console.warn`. `false` turns it off. Has no effect without a manifest. |
 | `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
 
-Errors from the renderer are thrown as `SsrError`. The manifest is parsed once, when `createSsr` is called, so a manifest that doesn't parse makes `createSsr` throw. Later changes to the manifest object have no effect; call `createSsr` again to use a new one.
+Errors from the renderer are thrown as `SsrError`. When a manifest is given, a render that finds an element the manifest doesn't list warns once per tag, because that element is left for the client. See `onWarning`. The manifest is parsed once, when `createSsr` is called, so a manifest that doesn't parse makes `createSsr` throw. Later changes to the manifest object have no effect; call `createSsr` again to use a new one.
 
 ### Resource limits
 
@@ -170,7 +171,7 @@ The preset returns:
 
 - `renderPage(html, { state, wasm })`: renders the page. `state` is per render. `wasm` overrides the preset's module for one render.
 - `getSsr(wasm?)`: the underlying `ProfiledSsr`, created on first use.
-- `head()`: the hydration script (`clearServerShadowRootsScript`) for the page head.
+- `head()`: the hydration script for the page head, chosen by the preset's `hydration` option (see [Hydration](#hydration)).
 - `middleware.response(response, { wasm })`: rewrites an HTML response, as in `renderResponse`.
 
 Renderers are cached per `wasm` module, so a second module gets its own renderer instead of reusing the first. Pass the same module object each time, or the cache will not hit. A renderer that fails to create (for example, invalid options) is not cached, so the next call tries again.
@@ -242,14 +243,23 @@ const { renderPage } = createEdgePreset({ wasm: wasmModule, components });
 
 ## Hydration
 
-The server markup is correct, but what the client bundle does with it is a page decision:
+The server markup is correct, but what the client bundle does with it is a page decision. `hydrationScript` returns the script for a page, and a preset's `head()` returns the same script:
 
-- **Keep** (default, no extra code). The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
-- **Replace**. Include `clearServerShadowRootsScript`, exported from this package, before the client bundles. It empties each declarative shadow root so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
+```js
+import { hydrationScript } from "@wc-toolkit/ssr";
 
-Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for vanilla components, depending on whether they re-render on connect. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
+const script = hydrationScript({ manifest }); // mode: "auto" by default
+```
 
-Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
+The modes:
+
+- **`auto`** (default): the replace script when the manifest lists a Lit or Stencil element, and `""` otherwise.
+- **`keep`**: `""`. The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
+- **`replace`**: `clearServerShadowRootsScript`. It empties each declarative shadow root, so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
+
+Presets take the same choice as `hydration`: `createPreset({ ..., hydration: "keep" })`. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
+
+Place the script before the client bundles. Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
 
 ## Framework status
 
