@@ -8,13 +8,18 @@ import {
   type TypeScriptApi,
 } from "@wc-toolkit/cem-generator";
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { reduceManifest, writeReducedManifest } from "./reduce.js";
 import {
   analyzeClass,
+  FULL_DOM_FRAMEWORK_PACKAGES,
+  frameworkElements,
   inheritMetadata,
   isStencilComponent,
   manualDomComplexity,
   stencilComponentTag,
+  type FrameworkElements,
   type Host,
   type Node,
 } from "./rules.js";
@@ -23,6 +28,10 @@ import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 export const PLUGIN_NAME = "ssr-metadata";
 
 const ELEMENT_BASES = new Set(["HTMLElement", "LitElement", "FASTElement"]);
+
+const SCRIPT_MODULE = /\.[cm]?[jt]sx?$/;
+
+const FRAMEWORK_IMPORT = new RegExp(`from\\s+["'](${FULL_DOM_FRAMEWORK_PACKAGES.join("|")})(/|["'])`);
 
 /**
  * The TypeScript API that built the program (`context.typescript`). Base classes are resolved
@@ -136,11 +145,16 @@ function fastDefinitions(api: TypeScriptApi, sourceFile: FileContext["sourceFile
 }
 
 export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
+  const frameworkByFile = new Map<string, FrameworkElements>();
+
   return {
     name: PLUGIN_NAME,
 
     shouldAnalyze(sourceText: string) {
-      return /extends\s+|@Component|\.define\s*\(|customElements\s*\./.test(sourceText);
+      return (
+        /extends\s+|@Component|\.define\s*\(|customElements\s*\.|\bregister\s*\(|\bcustomElement\s*\(/.test(sourceText) ||
+        FRAMEWORK_IMPORT.test(sourceText)
+      );
     },
 
     onFile(context: FileContext): ManifestFragment {
@@ -149,6 +163,16 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
       const registered = detectCustomElementRegistrations(context.sourceFile);
       const fastTags = fastDefinitions(api, context.sourceFile);
       const host = generatorHost(context);
+
+      const framework = frameworkElements(host, context.sourceFile);
+      if (framework) {
+        frameworkByFile.set(context.sourceFile.fileName, framework);
+        if (framework.unresolved > 0) {
+          console.warn(
+            `${PLUGIN_NAME}: ${context.sourceFile.fileName} defines ${framework.unresolved} custom element(s) with a tag that is not a string literal, so they get no SSR entry. Add their entries by hand.`,
+          );
+        }
+      }
 
       context.sourceFile.forEachChild((node) => {
         if (!api.isClassDeclaration(node) || !node.name || isAmbient(api, node)) return;
@@ -203,7 +227,47 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
     },
 
     afterGenerate(cem) {
-      writeReducedManifest(options.output, reduceManifest(cem));
+      const manifest = reduceManifest(cem);
+      const definedTags = new Set<string>();
+      for (const module of cem.modules) {
+        for (const declaration of module.declarations ?? []) {
+          if (declaration.tagName) definedTags.add(declaration.tagName);
+        }
+      }
+      for (const { tags } of frameworkByFile.values()) for (const tag of tags) definedTags.add(tag);
+
+      // A declaration from a file type this plugin doesn't parse (.svelte, .vue, and so on) comes from
+      // another cem-generator plugin, which gives it a tag and a path. Those components are compiled
+      // to custom elements by their framework's runtime, so they get the full tier. Their markup
+      // supplies the dependencies, since this plugin does not read the source.
+      const pending: { tag: string; metadata: SsrMetadata }[] = [];
+      for (const { tags, metadata } of frameworkByFile.values()) {
+        for (const tag of tags) pending.push({ tag, metadata });
+      }
+      for (const module of cem.modules) {
+        if (SCRIPT_MODULE.test(module.path)) continue;
+        for (const declaration of module.declarations ?? []) {
+          if (!declaration.tagName) continue;
+          pending.push({
+            tag: declaration.tagName,
+            metadata: {
+              framework: "vanilla",
+              domComplexity: "full",
+              dependencies: markupTags(readSource(module.path)),
+              needsLightDomChildren: false,
+              needsAncestorStack: false,
+            },
+          });
+        }
+      }
+      for (const { tag, metadata } of pending) {
+        if (Object.hasOwn(manifest, tag)) continue;
+        manifest[tag] = {
+          ...metadata,
+          dependencies: metadata.dependencies.filter((dependency) => dependency !== tag && definedTags.has(dependency)),
+        };
+      }
+      writeReducedManifest(options.output, manifest);
       for (const module of cem.modules) {
         for (const declaration of module.declarations ?? []) {
           delete (declaration as Record<string, unknown>)["x-ssr"];
@@ -211,6 +275,20 @@ export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {
       }
     },
   };
+}
+
+/** Custom element tags in markup, such as a Svelte template. */
+function markupTags(source: string): string[] {
+  return [...new Set([...source.matchAll(/<([a-z][a-z0-9]*-[a-z0-9-]*)/g)].map((match) => match[1]))];
+}
+
+/** A file's text, relative to the working directory, or "" when it can't be read. */
+function readSource(path: string): string {
+  try {
+    return readFileSync(resolve(path), "utf8");
+  } catch {
+    return "";
+  }
 }
 
 export default ssrMetadataGeneratorPlugin;

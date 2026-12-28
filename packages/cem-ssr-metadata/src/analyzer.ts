@@ -1,7 +1,7 @@
 import type { Module, Package } from "custom-elements-manifest/schema.js";
 import type { Plugin } from "@custom-elements-manifest/analyzer";
 import { reduceDeclarations, writeReducedManifest, type ReducedDeclaration } from "./reduce.js";
-import { analyzeClass, stencilComponentTag, type Host, type Node } from "./rules.js";
+import { analyzeClass, frameworkElements, stencilComponentTag, type FrameworkElements, type Host, type Node } from "./rules.js";
 import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 
 export const PLUGIN_NAME = "cem-plugin-ssr-metadata";
@@ -85,9 +85,39 @@ function recordFastDefinition(
  * so the manifest is written in `packageLinkPhase`, once every tag is known. That
  * phase also prunes dependencies to tags defined in the manifest.
  */
+/**
+ * Records the elements a framework file defines without a class (see `frameworkElements`). The
+ * file's result is computed once, the first time one of its calls is analyzed.
+ */
+function recordFrameworkElements(
+  ts: AnalyzerTypeScript,
+  call: Node,
+  byModule: WeakMap<Module, Map<string, SsrMetadata>>,
+  resultByFile: WeakMap<Node, FrameworkElements | undefined>,
+  module: Module,
+): void {
+  const sourceFile = call.getSourceFile();
+  if (!resultByFile.has(sourceFile)) {
+    const result = frameworkElements(analyzerHost(ts), sourceFile);
+    resultByFile.set(sourceFile, result);
+    if (result && result.unresolved > 0) {
+      console.warn(
+        `${PLUGIN_NAME}: ${sourceFile.fileName} defines ${result.unresolved} custom element(s) with a tag that is not a string literal, so they get no SSR entry. Add their entries by hand.`,
+      );
+    }
+  }
+  const result = resultByFile.get(sourceFile);
+  if (!result) return;
+  const elements = byModule.get(module) ?? new Map<string, SsrMetadata>();
+  byModule.set(module, elements);
+  for (const tag of result.tags) elements.set(tag, result.metadata);
+}
+
 export function ssrMetadataAnalyzerPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
   const analysisByModule = new WeakMap<Module, Map<string, SsrMetadata>>();
   const tagsByModule = new WeakMap<Module, Map<string, string>>();
+  const frameworkByModule = new WeakMap<Module, Map<string, SsrMetadata>>();
+  const frameworkByFile = new WeakMap<Node, FrameworkElements | undefined>();
 
   return {
     name: PLUGIN_NAME,
@@ -96,6 +126,7 @@ export function ssrMetadataAnalyzerPlugin(options: SsrMetadataPluginOptions = {}
       const module = moduleDoc as Module;
       if (ts.isCallExpression(node)) {
         recordFastDefinition(ts, node, tagsByModule, module);
+        recordFrameworkElements(ts, node, frameworkByModule, frameworkByFile, module);
         return;
       }
       if (!ts.isClassDeclaration(node) || !node.name) return;
@@ -132,6 +163,7 @@ export function ssrMetadataAnalyzerPlugin(options: SsrMetadataPluginOptions = {}
         for (const declaration of (module.declarations ?? []) as ElementDeclaration[]) {
           if (declaration.tagName) definedTags.add(declaration.tagName);
         }
+        for (const tag of frameworkByModule.get(module)?.keys() ?? []) definedTags.add(tag);
       }
 
       const ssrDeclarations: ReducedDeclaration[] = [];
@@ -150,6 +182,19 @@ export function ssrMetadataAnalyzerPlugin(options: SsrMetadataPluginOptions = {}
               // A declared slot means the component may depend on its children, and it covers
               // library helpers that the source scan cannot see.
               needsLightDomChildren: metadata.needsLightDomChildren || (declaration.slots?.length ?? 0) > 0,
+            },
+          });
+        }
+      }
+      const classTags = new Set(ssrDeclarations.map((declaration) => declaration.tagName));
+      for (const module of modules) {
+        for (const [tagName, metadata] of frameworkByModule.get(module) ?? []) {
+          if (classTags.has(tagName)) continue;
+          ssrDeclarations.push({
+            tagName,
+            "x-ssr": {
+              ...metadata,
+              dependencies: metadata.dependencies.filter((tag) => tag !== tagName && definedTags.has(tag)),
             },
           });
         }

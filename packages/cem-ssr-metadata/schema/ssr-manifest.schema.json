@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wc-toolkit.com/schemas/ssr-manifest.schema.json",
+  "title": "SSR manifest",
+  "description": "The ssr-manifest.json that @wc-toolkit/ssr reads. An object keyed by tag name, with one entry per custom element. Point your editor at this file for completion and validation.",
+  "type": "object",
+  "propertyNames": { "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]*$" },
+  "additionalProperties": { "$ref": "#/$defs/element" },
+  "$defs": {
+    "element": {
+      "type": "object",
+      "required": ["framework", "domComplexity", "dependencies", "needsLightDomChildren", "needsAncestorStack"],
+      "additionalProperties": false,
+      "properties": {
+        "framework": {
+          "enum": ["lit", "fast", "stencil", "vanilla"],
+          "description": "The framework the element is written in. Lit, FAST, and Stencil set their own rendering needs."
+        },
+        "domComplexity": {
+          "enum": ["minimal", "full", "client-only"],
+          "description": "The DOM tier. minimal is the default for plain elements; full needs a real DOM tree (Lit, FAST, Stencil, Preact, Solid, Svelte, Vue); client-only is left for the browser."
+        },
+        "dependencies": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]*$" },
+          "description": "Tags of the custom elements this element renders inside its shadow root."
+        },
+        "needsLightDomChildren": {
+          "type": "boolean",
+          "description": "The element reads its light DOM children (this.children, slots)."
+        },
+        "needsAncestorStack": {
+          "type": "boolean",
+          "description": "The element reads its ancestors (closest, parentElement). Forces the full tier."
+        },
+        "staticStyles": {
+          "type": "string",
+          "description": "Static CSS from the element's styles, when it can be read without running the code."
+        }
+      }
+    }
+  }
+}
