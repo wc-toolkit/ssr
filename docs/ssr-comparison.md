@@ -19,12 +19,12 @@ Where a claim comes from the docs rather than from running the code, the text sa
 | | ssr | Lit SSR | FAST SSR (`fast-ssr`) | FAST Build (`fast-build`) | WebUI (`webui`) | Stencil hydrate app |
 |---|---|---|---|---|---|---|
 | Status | Initial npm release | Labs (experimental) | Deprecated beta | Current | Active development | Current |
-| Input | Component bundle (IIFE) plus optional CEM | Lit templates and components | FAST templates and components | FAST declarative HTML (`<f-template>`) | HTML templates plus data | Stencil components |
+| Input | Component bundle (IIFE) plus optional SSR manifest | Lit templates and components | FAST templates and components | FAST declarative HTML (`<f-template>`) | HTML templates plus data | Stencil components |
 | Runs component code | Yes, in a DOM shim inside QuickJS | Lit's own SSR code, with a minimal DOM | FAST's own SSR code, with a DOM shim | No. Renders compiled templates | No. Compiled templates with no JS on the server | Yes, in a DOM window per render |
 | Output | Declarative Shadow DOM | DSD with `lit-part` markers | DSD from the template | DSD with `fe:` markers | Server-rendered HTML | DSD with `s-id`, `c-id`, `<!--t…-->` markers |
 | Runtime | Node, Bun, Deno, Workers (wasm) | Node | Node | Node 22.18+ with a native addon | Rust, Node/Bun, C#, Python, Go | Node |
 | Frameworks | Vanilla, Lit, FAST, Stencil, LWC | Lit | FAST | FAST declarative templates | WebUI templates | Stencil |
-| Build step | Optional manifest; bundle the components | Usually none; Node conditional exports | Usually none | Compile artifacts ahead of time | `webui build` compiles templates | `dist-hydrate-script` output target |
+| Build step | Optional SSR manifest; bundle the components | Usually none; Node conditional exports | Usually none | Compile artifacts ahead of time | `webui build` compiles templates | `dist-hydrate-script` output target |
 
 ## Lit SSR
 
@@ -118,7 +118,7 @@ Where a claim comes from the docs rather than from running the code, the text sa
 - Runs the real component code in a DOM shim inside QuickJS, with a fresh runtime per render. It doesn't depend on a framework's build step, only on a bundled IIFE.
 - Two shims: minimal (about 0.25 ms for one element) and full (linkedom, about 9 ms on Lit). Tiers are chosen per document.
 - Output is Declarative Shadow DOM with no framework markers. Client hydration is the page's choice: keep or replace.
-- Limits: no async work beyond microtasks, JSON-only state, no streaming, and no per-request resource limits. See [docs/engine.md](engine.md).
+- Limits: no async work beyond microtasks, JSON-only state, no streaming. Each render has a time limit (5 s) and memory limit (64 MiB) by default. See [docs/engine.md](engine.md).
 
 ## Measured cost (Apple M1 Pro, Node 24, 2026-12-01)
 
@@ -139,8 +139,8 @@ The rows differ in what they do. FAST Build renders a template with no component
 
 1. **Running the component code costs a DOM, and every implementation pays for it differently.** Lit and FAST avoid the DOM and are roughly 300 to 1000 times faster on one element. Stencil creates a DOM window per render. ssr runs the code in a DOM shim inside QuickJS. The trade-off is that ssr supports more components (imperative DOM work, Vanilla components), and its cost is in the shim. That's why our numbers are high.
 2. **Lit's VM-module mode confirms our isolation design.** Lit documents the same trade-off we chose: one shared global registry is fast but leaks state between requests, and a per-request context isolates state at a cost. We didn't benchmark Lit's VM mode. Our own fresh-runtime cost is about 9 ms per Lit render, mostly shim load. Keep isolation as the default.
-3. **Lit publishes a table of which lifecycle callbacks run on the server.** We run more of them, but nobody reading our docs can tell which ones. A table like that in `docs/engine.md` would make the behavior testable.
-4. **FAST Build compiles ahead of time and enforces budgets.** It compiles to an artifact at build time, and its render limits are `maxOutputBytes` and `maxSteps`. Our engine compiles on first use per process and has no limits at all.
+3. **Lit publishes a table of which lifecycle callbacks run on the server.** We run more of them, and the table in `docs/engine.md` makes our behavior testable.
+4. **FAST Build compiles ahead of time and enforces budgets.** It compiles to an artifact at build time, and its render limits are `maxOutputBytes` and `maxSteps`. Our engine compiles the bundle on first use per process (with optional precompiled artifacts) and has configurable time and memory limits.
 5. **Stencil gives the page a choice of serialization per tag.** `serializeShadowRoot` lets a component render as a DSD shadow root or as a scoped light-DOM tree with one stylesheet. That fixes the repeated-styles problem that `docs/engine.md` lists as not covered.
 6. **Stencil passes non-JSON data through hooks.** `beforeHydrate` can set a `Map` on an element before render. Our state is JSON-only.
 7. **Streaming is standard.** Lit's `RenderResultReadable` and Stencil's `streamToString` both produce output as they go. Our render returns one string.
@@ -150,11 +150,11 @@ The rows differ in what they do. FAST Build renders a template with no component
 
 Ordered by value and risk. Each one has evidence in this repo.
 
-**1. Add render budgets (done).** Shipped with a 5 s time limit and a 64 MiB memory limit, both configurable and on by default. Covered by `tests/limits.test.mjs`. The engine sets no QuickJS limits. We tested a component whose `connectedCallback` loops forever: the render never returned, and the process only stopped when our 5-second test killed it (`tmp/hang-probe.mjs`). rquickjs exposes `set_interrupt_handler`, `set_memory_limit`, and `set_max_stack_size`, and FAST Build exposes step and output budgets. Add a deadline checked from the interrupt handler, a memory limit, and a stack-size limit, each returning an `SsrError`. Because every render gets a fresh runtime, the limits don't carry over between renders. The stack-overflow case is already caught, so the new work is mainly the loop and memory cases. The memory case is untested.
+**1. Add render budgets (done).** Shipped with a 5 s time limit and a 64 MiB memory limit, both configurable and on by default (`tests/limits.test.mjs`). rquickjs exposes `set_interrupt_handler` and `set_memory_limit`; the engine sets both and returns an `SsrError` when a render hits a limit. Because every render gets a fresh runtime, limits don't carry over between renders. Stack overflow is caught separately.
 
 **2. Document the server lifecycle and the async boundary (done).** The table is in [docs/engine.md](engine.md#server-lifecycle-and-async-work), pinned by `tests/lifecycle.test.mjs`. The probe found that `setTimeout` was undefined on the minimal tier, so a component that called it failed the render. The minimal tier now defines the timer functions too, and the callbacks never fire, as on the full tier. Publish a table like Lit's for ssr. Include what runs (`connectedCallback`, `attributeChangedCallback`, microtasks) and what doesn't (timers, `fetch`, anything that waits on the network). Add a test that pins the timer and fetch behavior, so the docs can't drift.
 
-**3. Ship precompiled bytecode (done).** The shim is precompiled into the wasm, and `compileComponents` plus `createSsr({ artifact })` skip the bundle's compile step. A first render in a fresh process dropped from 55 ms to 35 ms for Lit, and from 76 ms to 38 ms for LWC. Original analysis: The engine compiles the shim and component bundle the first time it sees them in each process, and that compile is inside the cold-render cost: 81 to 93 ms on the full tier, against about 9 to 17 ms warm. FAST Build's model is to compile at build time and load at runtime. An optional `artifact` field on `createSsr` (allowed as an additive change) would let a deploy ship the compiled bytes. The biggest win is in Workers and other short-lived isolates, where every cold start pays the compile. Measure a fresh Worker isolate before and after.
+**3. Ship precompiled bytecode (done).** The shim is precompiled into the wasm, and `compileComponents` plus `createSsr({ artifact })` skip the bundle's compile step (`tests/build-artifact.test.mjs`, `tests/artifact.test.mjs`). FAST Build's model is to compile at build time and load at runtime; shipping bytecode in a deploy has the biggest effect in Workers and other short-lived isolates, where every cold start pays the compile. Measure a fresh Worker isolate before and after.
 
 **4. Add per-tag serialization modes (medium value, higher cost).** Stencil's mixed `serializeShadowRoot` shows a path for repeated styles. It changes output and needs an API decision, so it should wait until we have a real page where style duplication costs bytes. The 50-element Lit page is 9213 bytes, mostly markup, so that case isn't clear yet.
 

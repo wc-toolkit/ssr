@@ -1,15 +1,48 @@
 # @wc-toolkit/cem-ssr-metadata
 
-Writes an SSR manifest with `x-ssr` metadata for each custom element. The [ssr](../../README.md) renderer reads that manifest to choose how to render each component. The Custom Elements Manifest gets no SSR metadata.
+Writes an SSR manifest with rendering metadata for each custom element. The [ssr](../../README.md) renderer reads that manifest to choose how to render each component. The Custom Elements Manifest gets no SSR metadata.
 
 The package has two entry points, one for each manifest tool:
 
-| Tool                                                                                     | Import                                   | TypeScript                               |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------- |
-| [CEM Generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | Uses the generator's TypeScript          |
-| [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata`           | Uses the analyzer's own TypeScript (5.x) |
+| Tool                                                                                     | Import                                   | Named export                | TypeScript                               |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------- | ---------------------------------------- |
+| [CEM Generator](https://cem-generator.wc-toolkit.com/)                                   | `@wc-toolkit/cem-ssr-metadata/generator` | `ssrMetadataGeneratorPlugin` | Uses the generator's TypeScript          |
+| [Custom Elements Manifest Analyzer](https://github.com/open-wc/custom-elements-manifest) | `@wc-toolkit/cem-ssr-metadata`           | `ssrMetadataAnalyzerPlugin` | Uses the analyzer's own TypeScript (5.x) |
 
 Both entries apply the same classification rules. The generator entry also resolves base classes across files, so a component that extends a base class in another file is classified from its real base.
+
+## cem-generator
+
+```js
+import { generateCem } from "@wc-toolkit/cem-generator";
+import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
+
+const manifest = generateCem({
+  tsConfigPath: "tsconfig.json",
+  plugins: [ssrMetadataGeneratorPlugin({ output: "dist/ssr-manifest.json" })],
+});
+```
+
+The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
+
+The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
+
+## Custom Elements Manifest Analyzer
+
+```js
+// custom-elements-manifest.config.mjs
+import { ssrMetadataAnalyzerPlugin } from "@wc-toolkit/cem-ssr-metadata";
+
+export default {
+  globs: ["src/**/*.{js,ts}"],
+  outdir: ".",
+  plugins: [ssrMetadataAnalyzerPlugin({ output: "dist/ssr-manifest.json" })],
+};
+```
+
+Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
+
+The default export and `ssrMetadataPlugin` from the same entry are the same plugin, kept for existing configs.
 
 ## Metadata
 
@@ -46,37 +79,6 @@ The renderer renders only the elements a manifest lists, so an element without a
 
 The option `output` sets where the file is written, relative to the working directory. The default is `./ssr-manifest.json`. Pass `false` to write no file.
 
-## Custom Elements Manifest Analyzer
-
-```js
-// custom-elements-manifest.config.mjs
-import ssrMetadata from "@wc-toolkit/cem-ssr-metadata";
-
-export default {
-  globs: ["src/**/*.{js,ts}"],
-  outdir: ".",
-  plugins: [ssrMetadata({ output: "dist/ssr-manifest.json" })],
-};
-```
-
-Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
-
-## cem-generator
-
-```js
-import { generateCem } from "@wc-toolkit/cem-generator";
-import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
-
-const manifest = generateCem({
-  tsConfigPath: "tsconfig.json",
-  plugins: [ssrMetadataPlugin({ output: "dist/ssr-manifest.json" })],
-});
-```
-
-The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
-
-The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
-
 `reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest. It returns the object that `writeReducedManifest` writes:
 
 ```js
@@ -88,9 +90,9 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
 ## How the values are chosen
 
 - **framework**: `extends LitElement` → `lit`, `extends FASTElement` → `fast`, a `Component` decorator imported from `@stencil/core` → `stencil`, otherwise `vanilla`. The generator entry also follows base classes from other files.
-- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame` is used. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
+- **domComplexity**: `needsAncestorStack` forces `full`. `client-only` if an unguarded `getContext` is used. `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, `localStorage` and `sessionStorage` are empty in-memory stores, and `requestAnimationFrame` runs callbacks as microtasks on both tiers, so those APIs are not `client-only`. A use is guarded when an enclosing `if`, ternary, or `&&` tests one of these, or when an earlier statement returns early on one of them:
   - `typeof window !== 'undefined'`
-  - a feature test for the API itself, such as `typeof ResizeObserver !== 'undefined'`. The operand of `typeof` is not counted as a use.
+  - a feature test for the API itself, such as `typeof getContext !== 'undefined'`. The operand of `typeof` is not counted as a use.
   - Lit's `isServer` flag: `if (!isServer) { ... }`, or `if (isServer) return;` before the use.
 
   Otherwise `full` if imperative DOM APIs are used (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or if the framework is `lit`, `fast`, or `stencil`. Otherwise `minimal`.
@@ -100,6 +102,19 @@ const ssrManifest = reduceManifest(JSON.parse(cemJson));
 - **needsLightDomChildren**: standard DOM reads of the host's children, and any component that declares slots.
 
 **Inheritance** (generator entry): a subclass takes its base class's `staticStyles`, client-only and ancestor needs, light DOM needs, and dependencies. Its own `static styles` replace the inherited ones. The base can be in another file. The analyzer entry doesn't do this yet, so a subclass there is classified from its own body alone.
+
+### Manual mode
+
+Add `@ssr client-only`, `@ssr full`, or `@ssr minimal` to the class JSDoc to override the detected `domComplexity`:
+
+```js
+/**
+ * @ssr client-only
+ */
+class MyChart extends HTMLElement {}
+```
+
+Keep the mode as the first word; trailing text is ignored. Unknown values fall back to detection. With the generator entry, a subclass inherits a base class's mode unless it declares its own `@ssr` tag.
 
 The rules live in [`src/rules.ts`](src/rules.ts), shared by both entries.
 

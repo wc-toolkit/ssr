@@ -12,6 +12,9 @@ The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is
 - `src/template-markup.ts`: rewrites Lit's `<?lit$…$>` markers into comments, and provides `adoptNode`.
 - `src/tree-walker.ts`: a `TreeWalker` that honors `currentNode` assignments (Lit reuses one walker).
 - `src/timers.ts`: `setTimeout`, `clearTimeout`, `setInterval`, `clearInterval`. They accept calls and never fire. Imported by both tiers.
+- `src/observers.ts`: no-op `ResizeObserver` and `IntersectionObserver` stubs. Their callbacks never fire. Imported by both tiers.
+- `src/storage.ts`: empty in-memory `localStorage` and `sessionStorage` stores, reset per render. Imported by both tiers.
+- `src/raf.ts`: microtask-based `requestAnimationFrame` and `cancelAnimationFrame`. Imported by both tiers.
 - `src/console.ts`: `console` that collects messages in memory.
 
 Build with `pnpm -C packages/ssr-shim build` (`vp pack`, configured in `vite.config.ts`). It writes `dist/shim.js` and `dist/full.js` as IIFE bundles. Then run `pnpm build:wasm`, because the built shim is embedded in the module.
@@ -19,8 +22,8 @@ Build with `pnpm -C packages/ssr-shim build` (`vp pack`, configured in `vite.con
 ## Rules
 
 - Keep the minimal tier small. Anything that a component only needs on the full tier goes in `full.ts`, not `index.ts`.
-- Stub a browser API only when it is needed to load or run without affecting output. Stubs must not hide real differences from the browser. Examples in the repository: `crypto.getRandomValues` (ids only), `setTimeout` (never fires).
-- Do not stub `ResizeObserver` or `IntersectionObserver`. Their absence is the signal the classifier uses to mark a component `client-only`.
+- Stub a browser API only when it is needed to load or run without affecting output. Stubs must not hide real differences from the browser. Examples in the repository: `crypto.getRandomValues` (ids only), `setTimeout` (never fires), `ResizeObserver` and `IntersectionObserver` (no callbacks), `localStorage`/`sessionStorage` (empty per render), `requestAnimationFrame` (microtask).
+- Keep `ResizeObserver` and `IntersectionObserver` callback-free and storage empty per render. They are stubbed because observation results and browser storage are not available during SSR; components that depend on them for their initial markup should opt into `client-only` (or use the `@ssr client-only` JSDoc tag).
 - Lit's `isServer` flag is `false` in the browser build. The renderer's component bundles must build with `isServer` set to `true` (see `scripts/experiments/classifier-pilot.mjs`).
 - Keep the shim independent of any framework. Fixes must be generic DOM or custom-element behavior, not per-library code. If a framework needs a fix, explain in the commit which generic gap it stands for.
 - Name a fix after the behavior it provides, and add a comment only when the reason is not visible in the code.

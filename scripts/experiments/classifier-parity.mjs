@@ -3,10 +3,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 import puppeteer from "puppeteer-core";
 import { createSsr } from "../../packages/ssr/dist/index.js";
-import { generateCem } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/core/dist/pipeline.js";
+import { generateCem } from "@wc-toolkit/cem-generator";
 import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";
-import { ssrMetadataPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
-import { litPlugin } from "/Users/burtonsmith/Projects/wc-toolkit/cem-generator/packages/plugins/lit/dist/index.js";
+import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
+import { litPlugin } from "@wc-toolkit/cem-generator-lit";
 
 // Parity sweep over the Web Awesome components: does the server's default render match the
 // browser's? Read-only: the library is bundled in memory; each component is rendered once with
@@ -21,7 +21,7 @@ const componentModules = readdirSync(componentsDir, { withFileTypes: true })
   .map((dir) => `${componentsDir}/${dir.name}/${dir.name}.ts`);
 
 const wasm = readFileSync(new URL("../../target/wasm32-wasip1/release/ssr_wasm.wasm", import.meta.url));
-const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataPlugin({ output: false })] }));
+const manifest = reduceManifest(generateCem({ tsConfigPath: tsconfig, plugins: [litPlugin(), ssrMetadataGeneratorPlugin({ output: false })] }));
 const declarations = Object.entries(manifest)
   .map(([tagName, metadata]) => ({ tagName, "x-ssr": metadata }))
   .filter((d) => !d.tagName.startsWith("test-"));

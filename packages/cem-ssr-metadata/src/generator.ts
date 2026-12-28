@@ -1,5 +1,6 @@
 import {
   detectCustomElementRegistrations,
+  getJSDocInfo,
   type ClassFragment,
   type FileContext,
   type ManifestFragment,
@@ -8,7 +9,15 @@ import {
 } from "@wc-toolkit/cem-generator";
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";
 import { reduceManifest, writeReducedManifest } from "./reduce.js";
-import { analyzeClass, inheritMetadata, isStencilComponent, stencilComponentTag, type Host, type Node } from "./rules.js";
+import {
+  analyzeClass,
+  inheritMetadata,
+  isStencilComponent,
+  manualDomComplexity,
+  stencilComponentTag,
+  type Host,
+  type Node,
+} from "./rules.js";
 import type { SsrMetadata, SsrMetadataPluginOptions } from "./types.js";
 
 export const PLUGIN_NAME = "ssr-metadata";
@@ -29,6 +38,7 @@ function generatorHost(context: FileContext): Host {
     },
     decorators: (node: Node) => decoratorsOf(api, node),
     sourceFile: (node: Node) => node.getSourceFile(),
+    jsDocTags: (node: Node) => getJSDocInfo(node).tags,
     baseNames: (cls: Node) => {
       const names: string[] = [];
       // The matcher records each base and returns false, so inheritsFrom walks the whole chain.
@@ -56,7 +66,9 @@ function metadataOf(context: FileContext, host: Host, cls: Node): SsrMetadata {
   const own = analyzeClass(host, cls);
   metadataByClass.set(cls, own);
   const base = baseClassOf(context, cls);
-  const metadata = base ? inheritMetadata(own, metadataOf(context, host, base)) : own;
+  const merged = base ? inheritMetadata(own, metadataOf(context, host, base)) : own;
+  const manual = manualDomComplexity(host, cls);
+  const metadata = manual ? { ...merged, domComplexity: manual } : merged;
   metadataByClass.set(cls, metadata);
   return metadata;
 }
@@ -123,7 +135,7 @@ function fastDefinitions(api: TypeScriptApi, sourceFile: FileContext["sourceFile
   return tags;
 }
 
-export function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
+export function ssrMetadataGeneratorPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
   return {
     name: PLUGIN_NAME,
 
@@ -201,4 +213,5 @@ export function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugi
   };
 }
 
-export default ssrMetadataPlugin;
+export default ssrMetadataGeneratorPlugin;
+export { ssrMetadataGeneratorPlugin as ssrMetadataPlugin };

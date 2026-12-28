@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { create } from "@custom-elements-manifest/analyzer";
-import ssrMetadataPlugin from "../src/index.js";
+import { ssrMetadataAnalyzerPlugin } from "../src/index.js";
 import { ts } from "./helpers.js";
 
 function analyzeFiles(files: Record<string, string>) {
@@ -11,7 +11,7 @@ function analyzeFiles(files: Record<string, string>) {
   const modules = Object.entries(files).map(([fileName, source]) =>
     ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true),
   );
-  const manifest = create({ modules, plugins: [ssrMetadataPlugin({ output })] });
+  const manifest = create({ modules, plugins: [ssrMetadataAnalyzerPlugin({ output })] });
   const reduced = JSON.parse(readFileSync(output, "utf8")) as Record<string, Record<string, unknown>>;
   const ssr = new Map<string, Record<string, unknown>>(Object.entries(reduced));
   return { manifest, ssr };

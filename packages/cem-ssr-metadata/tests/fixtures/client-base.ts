@@ -1,5 +1,5 @@
 export class ClientBase extends HTMLElement {
   connectedCallback() {
-    new ResizeObserver(() => {});
+    document.createElement("canvas").getContext("2d");
   }
 }

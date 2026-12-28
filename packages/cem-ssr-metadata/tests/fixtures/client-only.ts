@@ -1,7 +1,6 @@
 export class MyChart extends HTMLElement {
   connectedCallback() {
-    const observer = new ResizeObserver(() => {});
-    observer.observe(this);
+    document.createElement("canvas").getContext("2d");
   }
 }
 customElements.define("my-chart", MyChart);

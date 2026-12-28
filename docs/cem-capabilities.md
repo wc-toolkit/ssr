@@ -46,5 +46,8 @@ needs linkedom.
    existing renderer across Vanilla, Lit, FAST, Stencil, and LWC. Only retain
    optimized paths with equivalent behavior.
 
-Do not ship generic no-op DOM methods such as `querySelector`, `createElement`
-or observer APIs: they can turn a clear incompatibility into incorrect SSR HTML.
+Do not ship generic no-op DOM methods such as `querySelector` or `createElement`:
+they can turn a clear incompatibility into incorrect SSR HTML. `ResizeObserver` and
+`IntersectionObserver` are stubbed as no-ops because their callbacks only run after
+layout or viewport observation, which SSR does not have. Storage is an empty
+per-render in-memory store, and `requestAnimationFrame` runs callbacks as microtasks.

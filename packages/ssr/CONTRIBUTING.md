@@ -9,7 +9,7 @@ This package is the host side of the renderer: the loader that instantiates the 
 - `src/wasi.ts`: the WASI imports the module needs. The host provides its own, so it has no dependencies.
 - `src/build.ts`: `buildArtifact`, the Node build helper for artifacts. Exported as `./build`, and it's Node only because it reads and writes files.
 - `compileComponents` and the `artifact` option are in `src/index.ts`. The artifact format (a header with the wasm build fingerprint, then bytecode) is in `crates/ssr-wasm/src/engine.rs`.
-- `src/middleware.ts`: `renderResponse`, `createRequestHandler`, `astroMiddleware`, `sveltekitHandle`. Exported as `./middleware`.
+- `src/middleware.ts`: `renderResponse`, `createRequestHandler`, and the framework helpers (`astroMiddleware`, `sveltekitHandle`, `tanstackStartMiddleware`, `solidStartMiddleware`, `nitroRenderHook`, `eleventyTransform`). Exported as `./middleware`.
 - `src/hydration.ts`: `clearServerShadowRootsScript`.
 - `scripts/copy-wasm.mjs`: copies the built module into `dist/`. Exported as `./wasm`.
 - `test/api-compat.ts`: a compile-only check of the public types, run by `typecheck`.
@@ -45,7 +45,7 @@ The `.qjsc` files are generated and git-ignored. `build.rs` creates empty placeh
 
 - Keep the host dependency-free. It runs on edge runtimes, so it cannot assume Node APIs. Use only standard web APIs and `WebAssembly`.
 - Keep the public API stable. Add optional fields or new exports. Changing an existing signature is a breaking change.
-- If you change the wasm ABI (`wc_alloc`, `wc_free`, `wc_load_manifest`, `wc_load_artifact`, `wc_render`) or the render reply shape, change the Rust side and the host together, and cover both in `tests/api.test.mjs`.
+- If you change the wasm ABI (`wc_alloc`, `wc_free`, `wc_load_manifest`, `wc_load_artifact`, `wc_compile_artifact`, `wc_render`) or the render reply shape, change the Rust side and the host together, and cover both in `tests/api.test.mjs`.
 - The manifest is loaded once per instance with `wc_load_manifest`, at `createSsr`. Renders don't send it. Keep the manifest map a `BTreeMap`: `createSsr` runs at module scope on workerd, which forbids the `random_get` a `HashMap` uses.
 - Resolve the wasm through `require.resolve` in examples. Do not add relative-path loading to the host.
 - Middleware must keep working when a bundler inlines the package. Test it through the Astro and worker examples, not only in unit tests.

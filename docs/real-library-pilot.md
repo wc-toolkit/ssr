@@ -4,8 +4,7 @@ Run `node scripts/experiments/real-library-pilot.mjs` after `pnpm build`. It is 
 it builds the existing component entry points **in memory** with esbuild, takes SSR metadata from
 the cem-generator pipeline, renders each case with ssr, and compares the result with the same
 markup built in a fresh Chrome page. Neither library is built, changed, or committed here.
-Environment overrides: `CHARM_CORE`, `WEBAWESOME`, `CHROME_PATH`, plus the cem-generator path in the
-script's imports. The probe exits nonzero on any mismatch.
+Environment overrides: `CHARM_CORE`, `WEBAWESOME`, and `CHROME_PATH`. The probe exits nonzero on any mismatch.
 
 ## Results
 
@@ -46,7 +45,7 @@ Comparison rules: for every shadow root on the page (in document order), element
 
 ## Metadata: why the generator, not the analyzer
 
-The metadata is produced by the cem-generator pipeline with `ssrMetadataPlugin()`, which resolves
+The metadata is produced by the cem-generator pipeline with `ssrMetadataGeneratorPlugin()`, which resolves
 inheritance across files. For both cards it reports `framework: lit`, `domComplexity: full`. The
 single-file analyzer plugin reports `vanilla` / `minimal` for the same classes, because their `LitElement`
 base lives in another file. A minimal-tier Lit component fails to render, so analyzer output is not

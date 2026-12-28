@@ -1,5 +1,8 @@
 import "./console";
 import "./timers";
+import "./observers";
+import "./storage";
+import "./raf";
 type Attributes = Map<string, string>;
 
 interface ElementConstructor {

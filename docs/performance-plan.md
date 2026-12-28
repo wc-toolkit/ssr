@@ -1,10 +1,11 @@
 # Performance plan
 
 Goal: reduce warm full-tier render latency while preserving framework-agnostic
-behavior and per-request isolation. Current comparison: ~14–15 ms for one
-Lit/FAST component versus ~0.01–0.03 ms for their native SSR renderers
-(`packages/ssr-comparison/COMPARISON.md`). These renderers do different work;
-do not claim parity without matching output and isolation guarantees.
+behavior and per-request isolation. Current numbers are in
+[`BENCHMARKS.md`](../BENCHMARKS.md) and
+[`packages/ssr-comparison/COMPARISON.md`](../packages/ssr-comparison/COMPARISON.md).
+These renderers do different work; do not claim parity without matching output
+and isolation guarantees.
 
 ## 1. Establish a reliable baseline
 

@@ -14,7 +14,7 @@ This example checks that the renderer works inside an Astro server build and a s
 
 - Keep the example minimal. It exists to show integration, not features. Put renderer features in the host or shim, with tests in `tests/`.
 - Import the wasm through `require.resolve("@wc-toolkit/ssr/wasm")`. A relative path breaks once the middleware is bundled (see the host README's wasm path section).
-- Keep the SSR manifest in step with the components. A component that is in the page must have an entry with the right `x-ssr`.
+- Keep the SSR manifest in step with the components. A component that is in the page must have an entry with the right metadata.
 - Do not commit `dist/`, `.astro/`, or `node_modules/`.
 
 ## Checks

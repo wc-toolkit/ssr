@@ -5,7 +5,7 @@ This example checks the renderer on Cloudflare's `workerd` runtime. It is tested
 ## Layout
 
 - `src/index.js`: the Worker. Creates the renderer once and renders each request.
-- `build-components.mjs`: bundles `examples/components.js` into `src/components.txt` and copies the built wasm into `src/`.
+- `build-components.mjs`: bundles `examples/ui-components/index.js` into `src/components.txt` and copies the built wasm into `src/`.
 - `wrangler.toml`: `CompiledWasm` and `Text` rules for the imports, and the compatibility date.
 
 ## Rules

@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { generateCem } from "@wc-toolkit/cem-generator";
-import { ssrMetadataPlugin } from "../dist/generator.js";
+import { ssrMetadataGeneratorPlugin } from "../dist/generator.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tsConfigPath = path.resolve(__dirname, "fixtures/tsconfig.json");
@@ -15,7 +15,7 @@ const tsConfigPath = path.resolve(__dirname, "fixtures/tsconfig.json");
 const collapse = (css) => css.replace(/\s+/g, " ").trim();
 
 const output = path.join(mkdtempSync(path.join(tmpdir(), "ssr-manifest-")), "ssr-manifest.json");
-const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataPlugin({ output })] });
+const manifest = generateCem({ tsConfigPath, plugins: [ssrMetadataGeneratorPlugin({ output })] });
 const declarations = new Map(
   manifest.modules.flatMap((module) =>
     module.declarations.map((declaration) => [declaration.name, { module: module.path, ...declaration }]),
@@ -54,6 +54,10 @@ test("vanilla component that needs the full DOM", () => {
 
 test("client-only component with an unguarded browser API", () => {
   assert.equal(ssrOf("MyChart").domComplexity, "client-only");
+});
+
+test("stubbed browser APIs are not client-only", () => {
+  assert.equal(ssrOf("ObserverCard").domComplexity, "minimal");
 });
 
 test("fast component: framework, tag from define({ name }), and full DOM", () => {
@@ -112,6 +116,17 @@ test("a subclass that declares its own static styles keeps them", () => {
 
 test("a subclass inherits client-only use from its base across files", () => {
   assert.equal(ssrOf("ClientChild").domComplexity, "client-only");
+});
+
+test("@ssr JSDoc overrides the detected mode", () => {
+  assert.equal(ssrOf("ManualClientOnly").domComplexity, "client-only");
+  assert.equal(ssrOf("ManualFull").domComplexity, "full");
+  assert.equal(ssrOf("ManualMinimal").domComplexity, "minimal");
+});
+
+test("an @ssr tag on a base class is inherited unless the subclass overrides it", () => {
+  assert.equal(ssrOf("ManualChild").domComplexity, "client-only");
+  assert.equal(ssrOf("ManualOverride").domComplexity, "full");
 });
 
 test("a subclass inherits ancestor reads from its base in the same file", () => {

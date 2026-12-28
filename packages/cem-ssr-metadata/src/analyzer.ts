@@ -42,6 +42,11 @@ export function analyzerHost(ts: AnalyzerTypeScript): Host {
       }
       return names;
     },
+    jsDocTags: (node: Node) =>
+      ts.getJSDocTags(node).map((tag) => ({
+        tagName: tag.tagName.text,
+        text: typeof tag.comment === "string" ? tag.comment : (ts.getTextOfJSDocComment(tag.comment) ?? ""),
+      })),
   };
 }
 
@@ -80,7 +85,7 @@ function recordFastDefinition(
  * so the manifest is written in `packageLinkPhase`, once every tag is known. That
  * phase also prunes dependencies to tags defined in the manifest.
  */
-export default function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
+export function ssrMetadataAnalyzerPlugin(options: SsrMetadataPluginOptions = {}): Plugin {
   const analysisByModule = new WeakMap<Module, Map<string, SsrMetadata>>();
   const tagsByModule = new WeakMap<Module, Map<string, string>>();
 
@@ -154,4 +159,5 @@ export default function ssrMetadataPlugin(options: SsrMetadataPluginOptions = {}
   };
 }
 
-export { ssrMetadataPlugin };
+export default ssrMetadataAnalyzerPlugin;
+export { ssrMetadataAnalyzerPlugin as ssrMetadataPlugin };

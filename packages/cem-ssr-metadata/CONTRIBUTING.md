@@ -1,6 +1,6 @@
 # Contributing to @wc-toolkit/cem-ssr-metadata
 
-This package writes an SSR manifest, which holds `x-ssr` metadata for each custom element. It keeps that metadata out of the Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
+This package writes an SSR manifest with rendering metadata for each custom element. It keeps that metadata out of the Custom Elements Manifest. It has two entry points that share one set of rules. Read the [package README](README.md) for what users see.
 
 ## Layout
 
@@ -12,7 +12,7 @@ This package writes an SSR manifest, which holds `x-ssr` metadata for each custo
 - `src/analyzer.ts` writes the SSR manifest in `packageLinkPhase` and leaves `x-ssr` off the declarations.
 - `src/types.ts`: the `SsrMetadata` shape and `SsrMetadataPluginOptions`. The `SsrMetadata` shape must match the renderer's manifest reader in `crates/ssr-wasm/src/manifest.rs`.
 - `tests/analyze.test.ts`, `tests/plugin.test.ts`, `tests/reduce.test.ts`: vitest tests. `plugin.test.ts` reads the SSR manifest from a temp file and checks that the CEM has no `x-ssr`. `tests/helpers.ts` parses source with the pinned TypeScript 5.
-- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the linked cem-generator. They write the SSR manifest to a temp directory.
+- `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the published cem-generator package. They write the SSR manifest to a temp directory.
 
 ## The host interface
 
@@ -21,20 +21,22 @@ The rules never import TypeScript. They read nodes through `Host` (see `src/rule
 - `ts`: the binding's `isX` predicates and `SyntaxKind`.
 - `text`, `children`, `decorators`, `sourceFile`: node access.
 - `baseNames(cls)`: the names of the base classes, nearest first. The analyzer host reads its own heritage clause. The generator host walks the chain with the checker.
+- `jsDocTags(node)`: JSDoc tags, including the custom `@ssr <mode>` override. The analyzer host uses its TypeScript binding; the generator host uses `getJSDocInfo` from cem-generator.
 
 A change in a rule goes in `rules.ts`, once. A change that needs the host to behave differently goes in the host, and should be a method on `Host`, not a branch in the rules.
 
 ## TypeScript versions and linked packages
 
-- **Generator entry: no compile-time TypeScript.** It takes the TypeScript 7.1 API from `context.typescript` and the checker from `context.checker`, so the package doesn't pin TypeScript. The generator tests run against the local cem-generator packages, linked in `devDependencies` with `link:../../../cem-generator/packages/core` and `.../core-utils`. Those links must point at the `ts-7.1-sync-api` branch (cem-generator PR #80), which is the cem-generator release this entry is written for. Build them first (`npx tsc -b packages/core-utils packages/core` in the cem-generator repo).
-- **Peer ranges** are `^1.0.0` for `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils`, the major release that ships PR #80. Switch the `link:` entries back to published versions only after that release.
+- **Generator entry: no compile-time TypeScript.** It takes the TypeScript 7.1 API from `context.typescript` and the checker from `context.checker`, so the package doesn't pin TypeScript. The generator tests run against the published `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils` devDependencies from npm.
+- **Peer ranges** are `^1.0.0` for `@wc-toolkit/cem-generator` and `@wc-toolkit/cem-generator-utils`, the major release line that supports this entry. Keep the devDependencies on the latest published 1.x release.
 - **Analyzer entry: no compile-time TypeScript.** At runtime the analyzer passes its own TypeScript, which is 5.4.5 in the CEM analyzer this repo uses.
 - **Tests parse with TypeScript 5.4.5** (`typescript5` alias). `SyntaxKind` numbers change between TypeScript minor versions, so the alias is pinned to the version the analyzer runs, not `^5`.
 
 ## Rules
 
 - Inheritance is generator-only. A subclass takes its base's `staticStyles` (unless it declares its own), `client-only` and ancestor needs, light DOM needs, and dependencies. The analyzer entry classifies a subclass from its own body. Changing what merges, or adding the same merge to the analyzer, needs a test and a README update.
-- A browser API is `client-only` unless it is guarded. A false `client-only` leaves a component unrendered, so when the code is unclear, prefer `full` and add a test that shows the case.
+- A class-level `@ssr <mode>` tag overrides detection for `minimal`, `full`, or `client-only`. In the generator entry it also overrides inherited mode; unknown values are ignored. Tests live in `tests/analyze.test.ts` and `tests/generator.test.mjs`.
+- A browser API is `client-only` unless it is guarded. A false `client-only` leaves a component unrendered, so when the code is unclear, prefer `full` and add a test that shows the case. `ResizeObserver`, `IntersectionObserver`, `localStorage`, `sessionStorage`, and `requestAnimationFrame` are stubbed in the shim, so their use is not `client-only`.
 - Keep the guard forms in one place (`isGuarded`, `isFeatureGuard`, `isServerGuard` in `rules.ts`). A new guard form needs a positive test and a negative test.
 - The `typeof` operand is a feature test, not a use. Do not count it as a use.
 - Read only the lifecycle methods the renderer runs (constructor, `connectedCallback`, `willUpdate`, `render`). Changing that scope changes which components are `client-only`, so it needs a test and a README note.

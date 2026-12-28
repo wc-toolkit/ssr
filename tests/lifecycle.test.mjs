@@ -85,9 +85,15 @@ test("minimal tier: setTimeout is defined and never fires, as on the full tier",
   assert.equal(renderBody(ssr, "<life-timeout></life-timeout>"), "<life-timeout><p>before</p></life-timeout>");
 });
 
-test("requestAnimationFrame and MutationObserver exist on the full tier only (known gap on minimal)", async () => {
+test("requestAnimationFrame exists on both tiers; MutationObserver exists on the full tier only", async () => {
   const minimal = await createSsr({ wasm, manifest: manifestFor(["life-browser-apis"], "minimal"), components });
   const full = await createSsr({ wasm, manifest: manifestFor(["life-browser-apis"], "full"), components });
-  assert.equal(renderBody(minimal, "<life-browser-apis></life-browser-apis>"), "<life-browser-apis><p>undefined,undefined</p></life-browser-apis>");
-  assert.equal(renderBody(full, "<life-browser-apis></life-browser-apis>"), "<life-browser-apis><p>function,function</p></life-browser-apis>");
+  assert.equal(
+    renderBody(minimal, "<life-browser-apis></life-browser-apis>"),
+    "<life-browser-apis><p>function,undefined</p></life-browser-apis>",
+  );
+  assert.equal(
+    renderBody(full, "<life-browser-apis></life-browser-apis>"),
+    "<life-browser-apis><p>function,function</p></life-browser-apis>",
+  );
 });

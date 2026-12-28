@@ -23,10 +23,10 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 | `x-ssr` classification rules                        | `packages/cem-ssr-metadata/src/rules.ts`        | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Analyzer plugin host (`.`)                          | `packages/cem-ssr-metadata/src/analyzer.ts`     | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Generator plugin host (`./generator`)               | `packages/cem-ssr-metadata/src/generator.ts`    | `pnpm -C packages/cem-ssr-metadata test`                                      |
-| Wasm ABI (`wc_alloc`, `wc_free`, `wc_render`) or render reply shape | `crates/ssr-wasm` and `packages/ssr/src` | Change both sides together. Cover in `tests/api.test.mjs`, then `pnpm test` |
+| Wasm ABI (`wc_alloc`, `wc_free`, `wc_load_manifest`, `wc_load_artifact`, `wc_compile_artifact`, `wc_render`) or render reply shape | `crates/ssr-wasm` and `packages/ssr/src` | Change both sides together. Cover in `tests/api.test.mjs`, then `pnpm test` |
 | Manifest contract (`x-ssr` fields)                  | `packages/cem-ssr-metadata/src/types.ts`, `crates/ssr-wasm/src/manifest.rs` | Change both. Cover in `tests/manifest-render.test.mjs`, then `pnpm test`     |
 | Benchmarks (temporary, see Docs)                    | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench`                                       |
-| Examples (astro, worker, vercel-edge, aws-lambda, stencil, eleventy, nuxt, react-router, tanstack-start, solid-start, analog, sveltekit, nextjs, elements) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
+| Examples (all `examples/*` apps, `elements`, and `ui-components`) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
 
 Full suite: `pnpm test` (builds first, takes minutes). Prefer the single-package check, then run `pnpm test` once before handing off.
 
@@ -45,7 +45,7 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 - pnpm only. Don't add `package-lock.json` or `yarn.lock`.
 - After adding or renaming a package, run `pnpm install`.
 - `cem-ssr-metadata` classification lives in `rules.ts` only. `analyzer.ts` and `generator.ts` are hosts. Don't copy rules into a host.
-- Don't switch the `link:` devDependencies in `packages/cem-ssr-metadata/package.json` to published versions until cem-generator ships on TypeScript 7.
+- Keep the `@wc-toolkit/cem-generator` devDependencies on published npm versions; don't reintroduce `link:` entries.
 - Pinned on purpose: `typescript5` alias at exactly 5.4.5 (analyzer tests; `SyntaxKind` changes between minors). Don't change it to `^`.
 
 ## Gotchas
@@ -54,7 +54,7 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 - zsh doesn't word-split variables. Pass file lists through `xargs` or write them out, not `$FILES`.
 - Chain build steps with `&&`. A failed build can leave a stale wasm or dist that passes tests incorrectly.
 - `crates/ssr-wasm/precompiled/*.qjsc` is built from the shim. Rebuild with `pnpm build:wasm` after any shim change. An empty `.qjsc` (the placeholder `build.rs` writes when the file is missing) makes the engine compile the shim from source, which can hide a stale build.
-- Experiments in `scripts/experiments/` need Chrome (`CHROME_PATH` overrides the default) and the sibling checkouts (`../cem-generator` via the `link:` deps, plus Web Awesome and Charm UX via `WEBAWESOME` and `CHARM_CORE`). They are not part of `pnpm test`.
+- Experiments in `scripts/experiments/` need Chrome (`CHROME_PATH` overrides the default) and the Web Awesome and Charm UX checkouts (`WEBAWESOME` and `CHARM_CORE`). They are not part of `pnpm test`.
 - The `PLUGIN_NAME` analyzer identifier is deliberately not renamed.
 - Vite+ (`vite-plus`) is the workspace toolchain. `packages/cem-ssr-metadata` tests import from `vite-plus/test`. The root `tests/` suite uses `node:test`. `vite.config.ts` lives at the root.
 - The `vite` alias override lives in `pnpm-workspace.yaml` (`overrides`), not in `package.json`. pnpm ignores the `pnpm` field. `vp migrate` may write it there again, so move it back.
@@ -65,6 +65,8 @@ Lint: `vp lint` (Vite+ / Oxlint, config in root `vite.config.ts`). It must exit 
 Read the relevant doc before you change its area. Each is a few minutes of reading.
 
 - `CONTRIBUTING.md` (root and per package): setup, layout, and rules for each package.
+- `EXPLAINER.md`: design, render pipeline, and tier selection.
+- `docs/frameworks.md`: framework and component-library setup guides.
 - `docs/engine.md`: how the renderer works, for debugging render output.
 - `docs/ssr-comparison.md`: what ssr, Lit SSR, FAST, WebUI, and Stencil do differently.
 - `docs/cem-capabilities.md`: prototype for CEM-guided capability selection.
