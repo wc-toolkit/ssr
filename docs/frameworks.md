@@ -745,7 +745,7 @@ Lit, FAST, Stencil, and LWC use the same ssr calls as the examples above: bundle
 
 ### Other component frameworks
 
-Preact, Svelte, Solid, and Vue components also render, as custom elements built from their own tooling. Each one needs `domComplexity: "full"` in its manifest entry, because the minimal tier doesn't provide the DOM APIs their runtimes use. On the minimal tier, Preact, Svelte, and Solid fail with an error, and Vue renders an empty shadow root with no error.
+Preact, Svelte, Solid, and Vue components also render, as custom elements built from their own tooling. Each one needs `domComplexity: "full"` in its manifest entry (or `@ssr full` on the class), because the minimal tier doesn't provide the DOM APIs their runtimes use. On the minimal tier, Preact, Svelte, and Solid fail with an error, and Vue renders an empty shadow root with no error.
 
 The fixtures are in [`examples/elements`](../examples/elements). Each one bundles its component into an IIFE, which the same `createSsr` call renders:
 

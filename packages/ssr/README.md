@@ -274,6 +274,8 @@ Each component's SSR metadata chooses its rendering tier:
 - `minimal` (default): rendered with the minimal shim.
 - `full`: rendered with the full DOM (linkedom). A document with any full-tier component runs every component on the full tier.
 
+With `@wc-toolkit/cem-ssr-metadata`, add `@ssr client-only`, `@ssr full`, or `@ssr minimal` to a class JSDoc to override the detected tier.
+
 Other fields:
 
 - `dependencies`: nested custom elements that are rendered inside this component's shadow root.

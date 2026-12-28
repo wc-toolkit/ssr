@@ -7,6 +7,7 @@ Details for contributors and anyone debugging render output. For usage, see the 
 - `domComplexity: "client-only"`: left untouched.
 - `domComplexity: "minimal"` (default): rendered with the minimal shim.
 - `domComplexity: "full"`: rendered with the full shim (linkedom). The tier is per document: if any declared component is `full`, every component in that render uses the full tier.
+- `@ssr <mode>` in a class JSDoc is read by `cem-ssr-metadata` and sets `domComplexity` when the manifest is generated.
 - `staticStyles`: emitted as `<style>` inside the shadow template, before the rendered content, on the minimal tier only. Full-tier runtimes emit their own styles, so injecting them too duplicated the CSS (confirmed for Lit).
 - `dependencies`: when non-empty, the component's shadow fragment is rendered again for nested custom elements. Components without dependencies are not recursed into.
 - `needsAncestorStack`: the component gets a real DOM ancestor chain on the full tier. Each ancestor is recreated (tag and attributes) around the component, so `closest`, `parentElement`, and selectors like `closest("[data-theme]")` see the real ancestors. The chain stops at the component's shadow root, as in browsers. Components that need it force the full tier for the document.
