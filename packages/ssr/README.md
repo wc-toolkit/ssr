@@ -110,6 +110,32 @@ npx wc-ssr artifact dist/ssr-components.js --out-dir dist
 
 The bundle must be a single IIFE that calls `customElements.define`. Vite's library mode produces that with `build.lib.formats: ["iife"]`, a `build.lib.name`, and a `fileName` function that returns the output name. [`examples/vite-components`](../../examples/vite-components) shows the full setup, with the Lit `isServer` alias written as a Vite plugin. The command writes `ssr-components.wcssr` to `--out-dir` and runs the doctor if a manifest is in the working directory.
 
+### Vite
+
+`wcSsrVitePlugin` from `@wc-toolkit/ssr/vite` does the server-build steps inside a Vite config. It replaces Lit's `is-server` module with one that sets the flag to true, and after the bundle is written it compiles `ssr-components.wcssr` next to it and runs the doctor on `ssr-manifest.json` if one is in the project root:
+
+```js
+// vite.server.config.js
+import { resolve } from "node:path";
+import { defineConfig } from "vite";
+import { wcSsrVitePlugin } from "@wc-toolkit/ssr/vite";
+
+export default defineConfig({
+  plugins: [wcSsrVitePlugin()],
+  build: {
+    outDir: "dist",
+    lib: {
+      entry: resolve(import.meta.dirname, "wc/components.js"),
+      name: "components",
+      formats: ["iife"],
+      fileName: () => "ssr-components.js",
+    },
+  },
+});
+```
+
+Use it in a config that builds only the server bundle. The plugin needs one output chunk, so the components entry must not use dynamic imports, and the build must write only the IIFE format. Options: `lit` (default `true`), `artifact` (default `true`), and `manifest` (default `"ssr-manifest.json"`). The doctor's errors fail the build. [`examples/vite-components`](../../examples/vite-components) uses the plugin.
+
 ### Doctor
 
 `wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:

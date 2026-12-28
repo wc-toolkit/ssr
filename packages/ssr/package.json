@@ -37,6 +37,10 @@
       "types": "./dist/build.d.ts",
       "default": "./dist/build.js"
     },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
     "./wasm": "./dist/ssr_wasm.wasm"
   },
   "publishConfig": {

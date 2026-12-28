@@ -1,21 +1,9 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
-
-// Replaces Lit's is-server module with one that exports isServer = true, so guarded code takes the
-// server branch. This is the Vite form of litServerPlugin from @wc-toolkit/ssr/build.
-const litServer = {
-  name: "wc-ssr-lit-server",
-  enforce: "pre",
-  resolveId(source) {
-    if (/^(lit|lit-html|@lit\/[^/]+)\/is-server\.js$/.test(source)) return "\0wc-ssr-lit-server";
-  },
-  load(id) {
-    if (id === "\0wc-ssr-lit-server") return "export const isServer = true;";
-  },
-};
+import { wcSsrVitePlugin } from "@wc-toolkit/ssr/vite";
 
 export default defineConfig({
-  plugins: [litServer],
+  plugins: [wcSsrVitePlugin()],
   build: {
     outDir: "dist",
     emptyOutDir: false,

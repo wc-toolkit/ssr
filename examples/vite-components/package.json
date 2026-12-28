@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build -c vite.server.config.js && wc-ssr artifact dist/ssr-components.js"
+    "build": "vite build -c vite.server.config.js"
   },
   "dependencies": {
     "@wc-toolkit/ssr": "workspace:*"
