@@ -6,7 +6,7 @@
   "scripts": {
     "build:shim": "pnpm -C packages/ssr-shim build",
     "build:wasm": "node scripts/build-wasm.mjs",
-    "build": "pnpm build:shim && pnpm -C packages/cem-ssr-metadata build && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:ui-components && pnpm build:astro && pnpm build:worker && pnpm build:vercel-edge && pnpm build:aws-lambda && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs && pnpm build:elements",
+    "build": "pnpm build:shim && pnpm -C packages/cem-ssr-metadata build && pnpm build:examples && pnpm build:manifest && pnpm build:wasm && pnpm build:host && pnpm build:ui-components && pnpm build:astro && pnpm build:worker && pnpm build:vercel-edge && pnpm build:aws-lambda && pnpm build:eleventy && pnpm build:nuxt && pnpm build:react-router && pnpm build:tanstack-start && pnpm build:solid-start && pnpm build:analog && pnpm build:sveltekit && pnpm build:nextjs && pnpm build:elements && pnpm build:vite-components",
     "test": "pnpm build && pnpm -C packages/ssr typecheck && node --test tests/*.test.mjs && pnpm -C packages/cem-ssr-metadata test",
     "lint": "vp lint",
     "format": "vp fmt",
@@ -32,6 +32,7 @@
     "validate:examples": "node scripts/validate-examples.mjs",
     "build:sveltekit": "pnpm -C examples/sveltekit build",
     "build:nextjs": "pnpm -C examples/nextjs build",
+    "build:vite-components": "pnpm -C examples/vite-components build",
     "build:elements": "pnpm -C examples/elements build",
     "build:stencil": "pnpm -C examples/stencil build"
   },

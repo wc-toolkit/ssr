@@ -2,15 +2,19 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { buildServerComponents } from "./build.js";
+import { buildArtifact, buildServerComponents } from "./build.js";
+import { join } from "node:path";
 import { runDoctor, type Finding } from "./doctor.js";
 
 const USAGE = `Usage:
   wc-ssr build <entry> [--out-dir dist] [--manifest ssr-manifest.json] [--lit]
+  wc-ssr artifact <bundle> [--out-dir dist] [--manifest ssr-manifest.json]
   wc-ssr doctor [--manifest ssr-manifest.json] [--components dist/ssr-components.js] [--html page.html]
 
 build      Bundles the components for the server and writes ssr-components.js and ssr-components.wcssr.
            Uses the manifest in the working directory when there is one. Lit is detected from the manifest.
+artifact   Compiles a server bundle that another build tool already wrote (an IIFE, such as Vite library mode
+           with the iife format) into ssr-components.wcssr, then runs the doctor on it.
 doctor     Checks the manifest, the server bundle, and optionally a page, and reports problems.
            Exits 1 when it finds an error.`;
 
@@ -48,6 +52,18 @@ async function main(argv: string[]): Promise<number> {
   if (command === "doctor") {
     const components = values.components ?? `${values["out-dir"]}/ssr-components.js`;
     return report(await runDoctor({ manifest: values.manifest, components, html: values.html }));
+  }
+
+  if (command === "artifact") {
+    if (entry === undefined) {
+      console.error(`wc-ssr: artifact needs a bundle.\n\n${USAGE}`);
+      return 1;
+    }
+    const artifact = join(values["out-dir"], "ssr-components.wcssr");
+    const bytes = await buildArtifact({ input: entry, output: artifact });
+    console.log(`wrote ${artifact} (${bytes} bytes)`);
+    if (!existsSync(values.manifest)) return 0;
+    return report(await runDoctor({ manifest: values.manifest, components: entry }));
   }
 
   if (command !== "build" || entry === undefined) {

@@ -49,3 +49,13 @@ test("the wc-ssr command prints usage for --help and fails without a command", a
   assert.match(help.stdout, /wc-ssr build <entry>/);
   await assert.rejects(execFileAsync(process.execPath, [cli]), (error) => error.code === 1);
 });
+
+test("the wc-ssr artifact command compiles a bundle that another tool wrote", async () => {
+  const outDir = join(dir, "artifact");
+  const bundle = join(dir, "prebuilt.js");
+  writeFileSync(bundle, 'customElements.define("pre-built", class extends HTMLElement {});');
+  const { stdout } = await execFileAsync(process.execPath, [cli, "artifact", bundle, "--out-dir", outDir]);
+  assert.match(stdout, /ssr-components\.wcssr/);
+  const ssr = await createSsr({ wasm, artifact: readFileSync(join(outDir, "ssr-components.wcssr")) });
+  assert.match(ssr.render("<pre-built></pre-built>"), /<pre-built/);
+});

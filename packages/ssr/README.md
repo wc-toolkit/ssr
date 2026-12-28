@@ -100,6 +100,16 @@ npx wc-ssr build wc/components.js --out-dir dist
 
 It writes `dist/ssr-components.js` (the server bundle) and `dist/ssr-components.wcssr` (the artifact). If `ssr-manifest.json` is in the working directory, the build turns on Lit's `isServer` alias when the manifest lists a Lit element, and runs the doctor afterward. Pass `--lit` to turn the alias on without a manifest. The same steps are available from code as `buildServerComponents` in `@wc-toolkit/ssr/build`.
 
+### Artifact from another build
+
+If your build tool already writes the server bundle, use `wc-ssr artifact` to compile it, without esbuild:
+
+```sh
+npx wc-ssr artifact dist/ssr-components.js --out-dir dist
+```
+
+The bundle must be a single IIFE that calls `customElements.define`. Vite's library mode produces that with `build.lib.formats: ["iife"]`, a `build.lib.name`, and a `fileName` function that returns the output name. [`examples/vite-components`](../../examples/vite-components) shows the full setup, with the Lit `isServer` alias written as a Vite plugin. The command writes `ssr-components.wcssr` to `--out-dir` and runs the doctor if a manifest is in the working directory.
+
 ### Doctor
 
 `wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:
