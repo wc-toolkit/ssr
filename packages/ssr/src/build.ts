@@ -116,6 +116,7 @@ export async function buildServerComponents(options: BuildServerComponentsOption
     format: "iife",
     outfile: bundle,
     logLevel: "warning",
+    minify: true,
     plugins: options.lit ? [litServerPlugin()] : [],
   });
   let stubbed: string[] = [];

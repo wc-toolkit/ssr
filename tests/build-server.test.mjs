@@ -41,7 +41,8 @@ test("the wc-ssr build command writes the bundle and the artifact", async () => 
   const { stdout } = await execFileAsync(process.execPath, [cli, "build", entry, "--out-dir", outDir, "--lit"]);
   assert.match(stdout, /ssr-components\.wcssr/);
   const bundle = readFileSync(join(outDir, "ssr-components.js"), "utf8");
-  assert.match(bundle, /isServer/);
+  assert.match(bundle, /customElements\.define/);
+  assert.doesNotMatch(bundle, /lit-html\/is-server/);
 });
 
 test("the wc-ssr command prints usage for --help and fails without a command", async () => {
