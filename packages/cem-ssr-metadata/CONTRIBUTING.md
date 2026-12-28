@@ -4,9 +4,9 @@ This package writes an SSR manifest, which holds `x-ssr` metadata for each custo
 
 ## Layout
 
-- `src/rules.ts`: the shared classification rules. Everything about `framework`, `domComplexity`, `dependencies`, `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` lives here. It imports no TypeScript binding, so it works with either host.
+- `src/rules.ts`: the shared classification rules. Everything about `framework`, `domComplexity`, `dependencies`, `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` lives here, including `inheritMetadata`, which merges a base class's metadata into a subclass's. It imports no TypeScript binding, so it works with either host.
 - `src/analyzer.ts`: the Custom Elements Manifest Analyzer plugin (`.`). Its `analyzerHost` gives the rules the analyzer's TypeScript and a single file.
-- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files. It keeps `x-ssr` on declarations only inside the pipeline, then strips it in `afterGenerate` after writing the SSR manifest.
+- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files. `metadataOf` merges each class's base into its metadata (`baseClassOf` finds the base through the checker) and caches results per class, so a shared base is analyzed once. It keeps `x-ssr` on declarations only inside the pipeline, then strips it in `afterGenerate` after writing the SSR manifest.
 - `src/index.ts`: the analyzer entry's public exports.
 - `src/reduce.ts`: the SSR manifest format. `reduceDeclarations` builds it from entries, `reduceManifest` builds it from a manifest that has `x-ssr`, and `writeReducedManifest` writes it to `output` (default `./ssr-manifest.json`, `false` writes nothing).
 - `src/analyzer.ts` writes the SSR manifest in `packageLinkPhase` and leaves `x-ssr` off the declarations.
@@ -33,6 +33,7 @@ A change in a rule goes in `rules.ts`, once. A change that needs the host to beh
 
 ## Rules
 
+- Inheritance is generator-only. A subclass takes its base's `staticStyles` (unless it declares its own), `client-only` and ancestor needs, light DOM needs, and dependencies. The analyzer entry classifies a subclass from its own body. Changing what merges, or adding the same merge to the analyzer, needs a test and a README update.
 - A browser API is `client-only` unless it is guarded. A false `client-only` leaves a component unrendered, so when the code is unclear, prefer `full` and add a test that shows the case.
 - Keep the guard forms in one place (`isGuarded`, `isFeatureGuard`, `isServerGuard` in `rules.ts`). A new guard form needs a positive test and a negative test.
 - The `typeof` operand is a feature test, not a use. Do not count it as a use.
