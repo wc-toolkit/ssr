@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { buildArtifact } from "./build.js";
 import { runDoctor, type Finding } from "./doctor.js";
+import { stubBundle, tierForManifestFile } from "./stubs.js";
 
 export interface WcSsrVitePluginOptions {
   /** Replace Lit's `is-server` module with one that exports `isServer = true`. Default `true`. */
@@ -10,6 +11,8 @@ export interface WcSsrVitePluginOptions {
   artifact?: boolean;
   /** The SSR manifest, relative to the project root. The doctor runs on it when it exists. Default `ssr-manifest.json`. */
   manifest?: string;
+  /** Stub the browser globals the bundle uses that the tier doesn't provide. Default `true`. */
+  stubs?: boolean;
 }
 
 /**
@@ -22,7 +25,7 @@ export interface WcSsrVitePlugin {
   configResolved(config: { root: string; build: { outDir: string } }): void;
   resolveId(source: string): string | undefined;
   load(id: string): string | undefined;
-  generateBundle(options: unknown, bundle: Record<string, { type: string; fileName: string }>): void;
+  generateBundle(options: unknown, bundle: Record<string, { type: string; fileName: string; code?: string }>): Promise<void>;
   writeBundle(): Promise<void>;
 }
 
@@ -39,6 +42,7 @@ export function wcSsrVitePlugin(options: WcSsrVitePluginOptions = {}): WcSsrVite
   const useLit = options.lit ?? true;
   const writeArtifact = options.artifact ?? true;
   const manifestPath = options.manifest ?? "ssr-manifest.json";
+  const stubs = options.stubs ?? true;
   let root = process.cwd();
   let outDir = "dist";
   let bundleFile: string | undefined;
@@ -62,16 +66,25 @@ export function wcSsrVitePlugin(options: WcSsrVitePluginOptions = {}): WcSsrVite
       return undefined;
     },
 
-    generateBundle(_options, bundle) {
+    async generateBundle(_options, bundle) {
       bundleFile = undefined;
-      if (!writeArtifact) return;
       const chunks = Object.values(bundle).filter((output) => output.type === "chunk");
       if (chunks.length !== 1) {
+        if (!writeArtifact) return;
         throw new Error(
           `wc-ssr: the server bundle must be one chunk, but this build wrote ${chunks.length}. Use library mode with formats: ["iife"], and avoid dynamic imports in the components entry.`,
         );
       }
-      bundleFile = chunks[0].fileName;
+      const [chunk] = chunks;
+      if (stubs && chunk.code !== undefined) {
+        const tier = await tierForManifestFile(resolve(root, manifestPath));
+        const result = await stubBundle(chunk.code, tier);
+        chunk.code = result.source;
+        for (const name of result.uncovered) {
+          console.warn(`wc-ssr: ${name} is used but has no stub, so code that reaches it throws during the render`);
+        }
+      }
+      if (writeArtifact) bundleFile = chunk.fileName;
     },
 
     async writeBundle() {

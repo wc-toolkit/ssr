@@ -33,6 +33,8 @@ const GLOBAL_OBJECT_MEMBER = /(?<!typeof\s{1,8})\b(?:window|self|globalThis)\s*\
 export function browserGlobalsReferenced(source: string): string[] {
   const code = source.replace(LITERALS, " ");
   const declared = new Set([...code.matchAll(/\b(?:var|let|const|function|class)\s+([A-Za-z_$][\w$]*)/g)].map((m) => m[1]));
+  // A global the bundle assigns (a polyfill or a stub) is defined by the bundle, not missing.
+  for (const match of code.matchAll(/\b(?:globalThis|window|self)\s*\.\s*([A-Za-z_$][\w$]*)\s*=(?!=)/g)) declared.add(match[1]);
   const found = new Set<string>();
   for (const match of code.matchAll(BARE_NAME)) {
     const name = match[1];
@@ -41,7 +43,7 @@ export function browserGlobalsReferenced(source: string): string[] {
     if (isConstructor || BARE_LOWERCASE_GLOBALS.has(name)) found.add(name);
   }
   for (const match of code.matchAll(GLOBAL_OBJECT_MEMBER)) {
-    if (KNOWN.has(match[1])) found.add(match[1]);
+    if (KNOWN.has(match[1]) && !declared.has(match[1])) found.add(match[1]);
   }
   return [...found].sort();
 }
