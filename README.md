@@ -98,6 +98,27 @@ Open http://localhost:3000. View the page source: `<my-counter>` contains a `<te
 
 To check a project, run `npx wc-ssr doctor`. It compares the manifest with the server bundle and renders a page if you pass `--html`. `wc-ssr build` runs the same checks when it finds a manifest.
 
+## Bundlers
+
+If your project already builds with a bundler, add the matching plugin to the server build instead of running `wc-ssr build`. Each one sets Lit's `isServer` flag, stubs the browser globals the tier doesn't provide, writes `ssr-components.wcssr`, and runs the doctor. Use a build that writes one IIFE file.
+
+- **Vite**: `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, in a library-mode build with `formats: ["iife"]`. See [Vite](packages/ssr/README.md#vite).
+- **webpack**: `new WcSsrWebpackPlugin()` from `@wc-toolkit/ssr/webpack`, in a build with one chunk. See [webpack](packages/ssr/README.md#webpack).
+- **esbuild**: `wcSsrEsbuildPlugin()` from `@wc-toolkit/ssr/build`, in a build with `outfile`:
+
+```js
+import { build } from "esbuild";
+import { wcSsrEsbuildPlugin } from "@wc-toolkit/ssr/build";
+
+await build({
+  entryPoints: ["wc/components.js"],
+  bundle: true,
+  format: "iife",
+  outfile: "dist/ssr-components.js",
+  plugins: [wcSsrEsbuildPlugin()],
+});
+```
+
 ## Manifest
 
 Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. The manifest is `ssr-manifest.json`, written by your manifest tool from the component source. It adds per-element metadata: the DOM tier, nested elements, light DOM and ancestor access, and static styles. It also limits rendering to the elements it lists. Any element without an entry is left for the client.
