@@ -2,9 +2,20 @@
 
 Server-side rendering for Web Components. ssr renders each custom element on your page to Declarative Shadow DOM (`<template shadowrootmode="open">`), so the markup is visible before any JavaScript runs.
 
-It works with Vanilla, Lit, FAST, Stencil, and LWC components. The renderer is a QuickJS engine compiled to WebAssembly, so it runs on Node, Bun, Deno, and Cloudflare Workers.
+It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and Vue elements. The renderer is a QuickJS engine compiled to WebAssembly, so it runs on Node, Bun, Deno, and Cloudflare Workers.
 
 > **Alpha.** The API may change before 1.0. Please report problems in the issue tracker.
+
+## Which setup do I need?
+
+| You are | Start here |
+| --- | --- |
+| Rendering plain custom elements | [Quick start](#quick-start) |
+| Rendering Lit, FAST, Stencil, LWC, Preact, Solid, Svelte, or Vue elements | [Frameworks](#frameworks) |
+| Writing the manifest | [Manifest](#manifest) |
+| Building components with Vite, webpack, or esbuild | [Vite](packages/ssr/README.md#vite), [webpack](packages/ssr/README.md#webpack), and [esbuild](packages/ssr/README.md#esbuild) plugins |
+| Building a component library | [Component library presets](packages/ssr/README.md#component-library-presets) |
+| Running on Cloudflare Workers or Vercel Edge | [Edge runtimes](packages/ssr/README.md#edge-runtimes) |
 
 ## Quick start
 
@@ -13,12 +24,14 @@ This takes about five minutes and needs Node 24 or later.
 ### 1. Install
 
 ```sh
-npm install @wc-toolkit/ssr
+npm install @wc-toolkit/ssr esbuild
 ```
 
-### 2. Bundle your components
+`esbuild` is used by `wc-ssr build`. Any bundler that can emit an IIFE works, but `wc-ssr build` uses esbuild.
 
-Put your components in one entry file, and bundle it into a single IIFE script, `dist/components.js`. Any bundler that can emit an IIFE works; this example uses esbuild. It defines one element, `<my-counter>`:
+### 2. Build your components
+
+Put your components in one entry file. This one defines `<my-counter>`:
 
 ```js
 // wc/components.js
@@ -33,10 +46,10 @@ customElements.define("my-counter", MyCounter);
 ```
 
 ```sh
-npx esbuild wc/components.js --bundle --format=iife --outfile=dist/components.js
+npx wc-ssr build wc/components.js
 ```
 
-The bundle must be an IIFE (`format: "iife"`) that runs the `customElements.define` calls, with the output at `dist/components.js`. If your components come from an npm package, import the package in the entry file instead of defining them there.
+This writes `dist/ssr-components.js`, the server bundle, and `dist/ssr-components.wcssr`, a precompiled artifact. If your components come from an npm package, import the package in the entry file instead of defining them there.
 
 ### 3. Render a page
 
@@ -46,7 +59,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createSsr } from "@wc-toolkit/ssr";
 
-const components = await readFile("dist/components.js", "utf8");
+const components = await readFile("dist/ssr-components.js", "utf8");
 const ssr = await createSsr({ components });
 
 const page = `<!doctype html>
@@ -75,22 +88,13 @@ node server.mjs
 
 Open http://localhost:3000. View the page source: `<my-counter>` contains a `<template shadowrootmode="open">` with `Count: 3` already in it.
 
-Each framework has its own setup. See [Frameworks](#frameworks).
+To check a project, run `npx wc-ssr doctor`. It compares the manifest with the server bundle and renders a page if you pass `--html`. `wc-ssr build` runs the same checks when it finds a manifest.
 
-## Add a manifest (optional)
+## Manifest
 
-Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. A manifest adds per-element metadata that tells the renderer how to handle each component. Add one when any of these apply:
+Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. The manifest is `ssr-manifest.json`, written by your manifest tool from the component source. It adds per-element metadata: the DOM tier, nested elements, light DOM and ancestor access, and static styles. It also limits rendering to the elements it lists. Any element without an entry is left for the client.
 
-- **Framework components need the full DOM.** The plugins set `domComplexity: "full"` for Lit, FAST, and Stencil components. Preact, Solid, Svelte, and Vue custom elements also need `domComplexity: "full"` in their manifest entry: on the minimal tier Preact, Solid, and Svelte throw, and Vue renders an empty shadow root with no error.
-- **Some components use browser-only APIs.** Components that call `getContext` without a guard are marked `client-only`. The renderer leaves them for the browser, instead of failing the whole page. `requestAnimationFrame` runs callbacks as microtasks, `localStorage` and `sessionStorage` are empty in-memory stores that reset for each render, and `ResizeObserver` and `IntersectionObserver` are stubbed as no-ops, since their callbacks do not run during a server render.
-- **Components nest other elements or read their children.** `dependencies` renders nested custom elements inside the shadow root. `needsLightDomChildren` and `needsAncestorStack` give the component its light DOM children and ancestor chain, so `this.children`, `closest()`, and `parentElement` return real values.
-- **Components have static styles.** On the minimal tier, `staticStyles` puts the CSS in the shadow template, so the first paint is styled.
-- **You want an allowlist.** A manifest limits rendering to the elements it lists. Any element without an entry is left for the client.
-- **You need to override a tier.** Add `@ssr client-only`, `@ssr full`, or `@ssr minimal` to a component class's JSDoc. Both plugins read it and it overrides the detected mode.
-
-Writing these entries by hand is possible but error-prone. The plugins derive them from your source, and the CEM Generator plugin also follows base classes across files.
-
-Write the manifest with one of the two plugins from [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md). Pick the one that matches your manifest tool.
+Write it with one of the plugins in [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md):
 
 **cem-generator** (recommended, follows base classes across files):
 
@@ -117,7 +121,9 @@ export default {
 };
 ```
 
-Run `cem analyze` (or your cem-generator build). The SSR manifest is written to `./ssr-manifest.json`. Pass it to `createSsr`:
+Run `cem analyze` (or your cem-generator build). The SSR manifest is written to `./ssr-manifest.json`. A Custom Elements Manifest has no SSR metadata, so pass the SSR manifest, not `custom-elements.json`.
+
+Pass the manifest to `createSsr`:
 
 ```js
 import manifest from "./ssr-manifest.json" with { type: "json" };
@@ -125,79 +131,48 @@ import manifest from "./ssr-manifest.json" with { type: "json" };
 const ssr = await createSsr({ components, manifest });
 ```
 
-A Custom Elements Manifest has no SSR metadata, so pass the SSR manifest, not `custom-elements.json`. To write the SSR manifest somewhere else, set the plugin's `output` option, or pass `false` to write none. The [plugin README](packages/cem-ssr-metadata/README.md) covers the rules.
+Editors can check the file against the schema, which ships with the package at `@wc-toolkit/cem-ssr-metadata/ssr-manifest.schema.json`. In VS Code, add it under `json.schemas` for `ssr-manifest.json`.
+
+The plugins set the DOM tier from the source. Components that need a real DOM tree get `domComplexity: "full"`: Lit, FAST, and Stencil, and any element from a file that imports Preact, Solid, Svelte, or Vue. Svelte and other non-script components that the cem-generator plugins declare get the same tier. You can override the tier per class with `@ssr client-only`, `@ssr full`, or `@ssr minimal` in the class's JSDoc. The [plugin README](packages/cem-ssr-metadata/README.md) covers the rules.
+
+The tier applies to the whole page. One full-tier element makes every element on that page render on the full tier, at about 9 ms per render instead of about 0.25 ms. See [performance results](docs/performance-results.md#mixed-pages-one-full-tier-element).
+
+## Hydration
+
+The server markup is correct. What the client bundle does with it is a page decision. `head()` on a preset and `hydrationScript()` return the script for you, and the default picks the right one for the manifest:
+
+- **Auto** (default): the replace script when the manifest lists a Lit or Stencil element, since those append a second copy of their markup without it. Otherwise nothing, so the server markup stays.
+- **Keep**: the server markup stays. FAST and LWC keep it.
+- **Replace**: `clearServerShadowRootsScript` empties each declarative shadow root before the components run.
+
+Place the hydration script before the client bundles, and load the bundles at the end of `<body>`. If a bundle runs first, the browser discards the server's copy and logs "A second declarative shadow root cannot be created on a host." Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`. The props in `state` must match what the client renders. The [`@wc-toolkit/ssr` README](packages/ssr/README.md#hydration) has the details.
 
 ## API
 
-### `createSsr(options)`
-
-Returns a renderer. Create it once at startup and reuse it for every request.
-
-| Option       | Type                                                          | Notes                                                                                                                                      |
-| ------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `components` | `string`                                                      | The bundled component JavaScript. Required unless `artifact` is given.                                                                     |
-| `artifact`   | `Uint8Array`                                                  | Precompiled components from `compileComponents`, to skip compiling at startup. See [Precompiled components](packages/ssr/README.md#precompiled-components). |
-| `manifest`   | `object` or `string`                                          | Optional. Without it, every element renders as `minimal`. With it, only the elements it lists are rendered.                                 |
-| `state`      | `Record<string, unknown>`                                     | Default props, keyed by tag name. Applied to every instance of that element.                                                                |
-| `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional on Node, which loads the bundled module for you. Required on edge runtimes such as Cloudflare Workers. See [Edge runtimes](docs/frameworks.md#cloudflare-workers). |
-| `limits`     | `{ timeoutMs, memoryBytes }`                                  | Optional. Caps each render's time and memory. Defaults: `5000` ms and 64 MiB. Set either to `false` to turn it off.                        |
-
-### `ssr.render(html, options?)`
-
-Returns the page with each declared element rendered. Pass `{ state }` to override the default props for one request:
+The main functions are `createSsr(options)`, which returns a renderer, and `ssr.render(html, { state })`. Create the renderer once at startup and reuse it for every request. Errors are thrown as `SsrError`.
 
 ```js
 const html = ssr.render(page, { state: { "my-counter": { start: 7 } } });
 ```
 
-### Errors
-
-The renderer throws `SsrError`, including when a render runs past its time or memory limit. A failed render doesn't affect the next one.
-
-### More
-
-The [`@wc-toolkit/ssr` README](packages/ssr/README.md) covers precompiled components, the framework middleware, component library presets (`createPreset`), and the edge-runtime wasm setup.
-
-## Hydration
-
-The server markup is correct. What the client bundle does with it is a page decision:
-
-- **Keep** (default): the server markup stays. Use this for FAST and LWC. Components that re-render on connect replace it.
-- **Replace**: include `clearServerShadowRootsScript`, exported from `@wc-toolkit/ssr`, before your client bundles. It empties each declarative shadow root so the component renders once. Use this for Lit and Stencil, which otherwise append a second copy of the markup. The props in `state` must match what the client renders.
-
-```js
-import { clearServerShadowRootsScript } from "@wc-toolkit/ssr";
-
-const html = ssr.render(`<!doctype html>
-<html>
-  <body>
-    <my-counter start="3"></my-counter>
-    ${clearServerShadowRootsScript}
-    <script src="/components.js"></script>
-  </body>
-</html>`);
-```
-
-Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for Vanilla components, depending on whether they re-render on connect.
-
-Whichever mode you pick, load the component bundle after the markup, at the end of `<body>`. If the bundle runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`. The browser then discards the server's copy and logs "A second declarative shadow root cannot be created on a host." Components that create their shadow root in `connectedCallback` should reuse an existing one, as the example above does: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
+The [`@wc-toolkit/ssr` README](packages/ssr/README.md) has the full option table: `components`, `artifact`, `manifest`, `state`, `wasm`, `limits`, and `onWarning`. It also covers precompiled components, the CLI, component library presets, and the framework middleware.
 
 ## Frameworks
 
 | Framework        | Status                     | Example                                    | Notes                                                                                                      |
 | ---------------- | -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | Vanilla          | Works, minimal and full    | [Quick start](#quick-start)                | Plain custom elements. Minimal tier by default.                                                            |
-| Lit              | Works, full tier           | [Guide](docs/frameworks.md#lit)            | Build the server bundle with `isServer` set to `true`. Use replace mode.                                   |
+| Lit              | Works, full tier           | [Guide](docs/frameworks.md#lit)            | `wc-ssr build` sets Lit's `isServer` flag to `true` when the manifest lists a Lit element. Replace mode.   |
 | FAST             | Works, full tier           | [Guide](docs/frameworks.md#fast)           | Set `start` in the constructor. Keep mode.                                                                 |
 | Stencil          | Works, full tier           | [Guide](docs/frameworks.md#stencil)        | Build with Stencil's `dist-custom-elements` target. Replace mode.                                          |
 | LWC              | Works, full tier           | [Guide](docs/frameworks.md#lwc)            | Build with `@lwc/rollup-plugin`, synthetic shadow disabled. Keep mode.                                     |
-| Preact           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.                                         |
-| Svelte           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Compile with `customElement: true`, and set `domComplexity: "full"`.                                       |
-| Solid            | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `solid-element`. Set `domComplexity: "full"`.                                                   |
-| Vue              | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `defineCustomElement`. Set `domComplexity: "full"`. The minimal tier renders an empty shadow root with no error. |
-| Angular Elements | Not yet                    | None                                       | Connects without errors but renders nothing on the server. Tracked by a todo test in `tests/elements.test.mjs`. |
+| Preact           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Full tier set by the plugins from the framework import. The minimal tier lacks `CustomEvent`.               |
+| Svelte           | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Compile with `customElement: true`, and declare the elements with the cem-generator Svelte plugin. Full tier set automatically. |
+| Solid            | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `solid-element`. Full tier set by the plugins from the framework import.                         |
+| Vue              | Works, full tier (fixture) | [`examples/elements`](examples/elements)   | Built with `defineCustomElement`. Full tier set by the plugins from the framework import. The minimal tier renders an empty shadow root with no error. |
+| Angular Elements | Not yet                    | None                                       | Connects without errors but renders nothing on the server. Tracked by a skipped test in `tests/elements.test.mjs`. |
 
-Components on the full tier need `domComplexity: "full"` in their manifest entry. The table notes where that applies.
+When a render finds a custom element that the manifest doesn't list, it logs a warning once per tag, since that element is left for the client.
 
 ### Server frameworks
 
@@ -221,13 +196,14 @@ Details are in [docs/engine.md](docs/engine.md).
 
 | Package                                                                  | Purpose                                                           |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| [`@wc-toolkit/ssr`](packages/ssr/README.md)                              | Render pages. Public API, middleware, and the wasm path.          |
-| [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md)    | Writes the SSR manifest, with rendering metadata for each element.  |
+| [`@wc-toolkit/ssr`](packages/ssr/README.md)                              | Render pages, the `wc-ssr` CLI, middleware, and the wasm path.    |
+| [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md)    | Writes the SSR manifest, with rendering metadata for each element. |
 
 ## Documentation
 
 - [Framework guides](docs/frameworks.md): setup for each framework, and the server framework examples.
-- [`@wc-toolkit/ssr` README](packages/ssr/README.md): the full API, precompiled components, and component library presets.
+- [`@wc-toolkit/ssr` README](packages/ssr/README.md): the full API, the CLI, precompiled components, hydration, and component library presets.
+- [`@wc-toolkit/cem-ssr-metadata` README](packages/cem-ssr-metadata/README.md): the manifest plugins and the classification rules.
 - [How ssr works](EXPLAINER.md): design, render pipeline, and tier selection.
 - [`docs/engine.md`](docs/engine.md): rendering rules, lifecycle behavior, and full-tier workarounds.
 - [SSR comparison](docs/ssr-comparison.md): how other renderers work and how they differ.

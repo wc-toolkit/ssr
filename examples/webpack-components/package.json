@@ -1,0 +1,16 @@
+{
+  "name": "@wc-toolkit/ssr-example-webpack-components",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "webpack --config webpack.server.config.mjs"
+  },
+  "dependencies": {
+    "@wc-toolkit/ssr": "workspace:*"
+  },
+  "devDependencies": {
+    "webpack": "^5.114.4",
+    "webpack-cli": "^8.0.0"
+  }
+}

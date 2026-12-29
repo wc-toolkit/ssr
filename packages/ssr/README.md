@@ -41,9 +41,10 @@ const html = ssr.render(pageHtml);
 | `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered.                                                                                   |
 | `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                                                                                                                 |
 | `limits`     | `{ timeoutMs, memoryBytes }`                                  | Optional. Caps each render's time and memory. Defaults: `5000` ms and 64 MiB; set either to `false` to disable it. See [Resource limits](#resource-limits).                                                         |
+| `onWarning`  | `(message) => void` or `false`                                | Optional. Called once per tag a render leaves for the client because the manifest doesn't list it. Defaults to `console.warn`. `false` turns it off. Has no effect without a manifest. |
 | `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
 
-Errors from the renderer are thrown as `SsrError`. The manifest is parsed once, when `createSsr` is called, so a manifest that doesn't parse makes `createSsr` throw. Later changes to the manifest object have no effect; call `createSsr` again to use a new one.
+Errors from the renderer are thrown as `SsrError`. When a manifest is given, a render that finds an element the manifest doesn't list warns once per tag, because that element is left for the client. See `onWarning`. The manifest is parsed once, when `createSsr` is called, so a manifest that doesn't parse makes `createSsr` throw. Later changes to the manifest object have no effect; call `createSsr` again to use a new one.
 
 ### Resource limits
 
@@ -89,6 +90,119 @@ On other runtimes, call `compileComponents({ wasm, components })` at build time 
 - Treat an artifact as build output, like the wasm itself. QuickJS trusts bytecode it loads, so never accept an artifact from a request or a user.
 - A render still runs the bundle's code in a fresh runtime. The artifact only removes the compile step.
 
+### Build command
+
+`wc-ssr build` bundles the components for the server and compiles the artifact in one step. It uses esbuild, which is an optional peer dependency, to bundle the entry as an IIFE. The entry must be JavaScript. Components written in `.svelte`, `.vue`, or another format need to be compiled first, with their framework's compiler, and the compiled JavaScript is the entry:
+
+```sh
+npx wc-ssr build wc/components.js --out-dir dist
+```
+
+It writes `dist/ssr-components.js` (the server bundle) and `dist/ssr-components.wcssr` (the artifact). If `ssr-manifest.json` is in the working directory, the build turns on Lit's `isServer` alias when the manifest lists a Lit element, and runs the doctor afterward. Pass `--lit` to turn the alias on without a manifest. The same steps are available from code as `buildServerComponents` in `@wc-toolkit/ssr/build`.
+
+### Artifact from another build
+
+If your build tool already writes the server bundle, use `wc-ssr artifact` to compile it, without esbuild:
+
+```sh
+npx wc-ssr artifact dist/ssr-components.js --out-dir dist
+```
+
+The bundle must be a single IIFE that calls `customElements.define`. Vite's library mode produces that with `build.lib.formats: ["iife"]`, a `build.lib.name`, and a `fileName` function that returns the output name. [`examples/vite-components`](../../examples/vite-components) shows the full setup, with the Lit `isServer` alias written as a Vite plugin. The command writes `ssr-components.wcssr` to `--out-dir` and runs the doctor if a manifest is in the working directory.
+
+### Vite
+
+`wcSsrVitePlugin` from `@wc-toolkit/ssr/vite` does the server-build steps inside a Vite config. It replaces Lit's `is-server` module with one that sets the flag to true, and after the bundle is written it compiles `ssr-components.wcssr` next to it and runs the doctor on `ssr-manifest.json` if one is in the project root:
+
+```js
+// vite.server.config.js
+import { resolve } from "node:path";
+import { defineConfig } from "vite";
+import { wcSsrVitePlugin } from "@wc-toolkit/ssr/vite";
+
+export default defineConfig({
+  plugins: [wcSsrVitePlugin()],
+  build: {
+    outDir: "dist",
+    lib: {
+      entry: resolve(import.meta.dirname, "wc/components.js"),
+      name: "components",
+      formats: ["iife"],
+      fileName: () => "ssr-components.js",
+    },
+  },
+});
+```
+
+Use it in a config that builds only the server bundle. The plugin needs one output chunk, so the components entry must not use dynamic imports, and the build must write only the IIFE format. Options: `lit` (default `true`), `artifact` (default `true`), and `manifest` (default `"ssr-manifest.json"`). The doctor's errors fail the build. [`examples/vite-components`](../../examples/vite-components) uses the plugin.
+
+### webpack
+
+`WcSsrWebpackPlugin` from `@wc-toolkit/ssr/webpack` does the same server-build steps in a webpack config. It replaces Lit's `is-server` module, and after the build it emits `ssr-components.wcssr` and reports the doctor's findings:
+
+```js
+// webpack.server.config.mjs
+import { resolve } from "node:path";
+import webpack from "webpack";
+import { WcSsrWebpackPlugin } from "@wc-toolkit/ssr/webpack";
+
+export default {
+  mode: "production",
+  target: "web",
+  entry: resolve(import.meta.dirname, "wc/components.js"),
+  output: {
+    path: resolve(import.meta.dirname, "dist"),
+    filename: "ssr-components.js",
+    library: { type: "var", name: "components" },
+  },
+  optimization: { splitChunks: false, runtimeChunk: false },
+  plugins: [new webpack.optimize.LimitChunkCountPlugin({ maxChunks: 1 }), new WcSsrWebpackPlugin()],
+};
+```
+
+The build must emit one JavaScript file. The plugin fails it otherwise, so keep `LimitChunkCountPlugin` and avoid dynamic imports in the components entry. Options: `lit`, `artifact`, and `manifest`, as for the Vite plugin. [`examples/webpack-components`](../../examples/webpack-components) uses it.
+
+### Browser global stubs
+
+A component often uses a browser global that the renderer doesn't provide, such as `matchMedia`. Code that reaches one throws during the render. The build fixes the common cases. For each browser global the bundle uses that the tier doesn't provide, `wc-ssr build`, the Vite plugin, and the webpack plugin prepend a stub, if one exists, and report the rest:
+
+```js
+if (typeof matchMedia === "undefined") globalThis.matchMedia = (query) => ({ matches: false, ... });
+```
+
+The stubs are a short, curated list: `matchMedia`, `getComputedStyle`, `requestIdleCallback`, `cancelIdleCallback`, `scrollTo`, `scrollBy`, `alert`, `confirm`, and `prompt`. Each one returns the least misleading value, and none of them simulates browser behavior that a render can't reproduce. A stub is only set when the global is still undefined, so a polyfill that the bundle or the page defines wins. A global with no stub is reported, and it still throws when its code runs. The doctor counts a global the bundle assigns itself as defined.
+
+Turn the stubs off with `stubs: false` on `buildServerComponents` or the plugin options. Stubs apply only to globals the tier doesn't provide, so a bundle that uses none is unchanged.
+
+### esbuild
+
+`wcSsrEsbuildPlugin` from `@wc-toolkit/ssr/build` does the same server-build steps in an esbuild build that you run yourself. It sets Lit's `isServer` flag, stubs the browser globals the tier doesn't provide, writes `<bundle name>.wcssr`, and runs the doctor. Doctor errors and artifact failures fail the build. Its warnings come back as esbuild warnings.
+
+```js
+import { build } from "esbuild";
+import { wcSsrEsbuildPlugin } from "@wc-toolkit/ssr/build";
+
+await build({
+  entryPoints: ["wc/components.js"],
+  bundle: true,
+  format: "iife",
+  outfile: "dist/ssr-components.js",
+  plugins: [wcSsrEsbuildPlugin()],
+});
+```
+
+The build must write one file: use `outfile`, not `outdir`, and leave `write` on. Options: `lit`, `artifact`, `manifest`, and `stubs`, with the same defaults as the other plugins.
+
+### Doctor
+
+`wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:
+
+```sh
+npx wc-ssr doctor --manifest ssr-manifest.json --components dist/ssr-components.js --html page.html
+```
+
+It reports manifest tags that the bundle doesn't define, bundle tags that the manifest doesn't list (they render on the client), the full-tier cost, and a page that doesn't render. It also reads the bundle for browser globals it uses, such as `matchMedia` or `IntersectionObserver`, and reports the ones that the tier doesn't provide. The tier is the full tier when the manifest has any full-tier element, and the minimal tier otherwise. The provided globals are measured from the renderer, so the report matches what a render can see. The scan reads code, so it can flag a reference on a path that never runs; it doesn't run the component. It exits 1 on an error. `wc-ssr build` runs the same checks on the manifest in the working directory, so a manifest problem shows up at build time.
+
 ## Wasm path
 
 Node loads `ssr_wasm.wasm` from the package automatically. On edge runtimes, pass the module yourself, and resolve it through the bundler (wrangler's `CompiledWasm` rule, for example), not a relative path. Bundlers that move the server code can break a relative path.
@@ -97,7 +211,9 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 ## Component bundles
 
-Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render. Build the server bundle with the Lit `isServer` export aliased to `true`. Replace the `lit-html/is-server.js` module with one that contains `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this.
+Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render.
+
+For a Lit server bundle, use `wc-ssr build --lit` (below), or add `litServerPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 
@@ -170,7 +286,7 @@ The preset returns:
 
 - `renderPage(html, { state, wasm })`: renders the page. `state` is per render. `wasm` overrides the preset's module for one render.
 - `getSsr(wasm?)`: the underlying `ProfiledSsr`, created on first use.
-- `head()`: the hydration script (`clearServerShadowRootsScript`) for the page head.
+- `head()`: the hydration script for the page head, chosen by the preset's `hydration` option (see [Hydration](#hydration)).
 - `middleware.response(response, { wasm })`: rewrites an HTML response, as in `renderResponse`.
 
 Renderers are cached per `wasm` module, so a second module gets its own renderer instead of reusing the first. Pass the same module object each time, or the cache will not hit. A renderer that fails to create (for example, invalid options) is not cached, so the next call tries again.
@@ -238,18 +354,27 @@ import { createEdgePreset } from "my-lib/ssr-edge";
 const { renderPage } = createEdgePreset({ wasm: wasmModule, components });
 ```
 
-`head()` returns the hydration script. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
+`head()` returns the hydration script, or `""` when none is needed. Put it in the page's `<head>` or immediately before the client bundle `<script>` tags, whichever your framework's template exposes, so it runs before the components render.
 
 ## Hydration
 
-The server markup is correct, but what the client bundle does with it is a page decision:
+The server markup is correct, but what the client bundle does with it is a page decision. `hydrationScript` returns the script for a page, and a preset's `head()` returns the same script:
 
-- **Keep** (default, no extra code). The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
-- **Replace**. Include `clearServerShadowRootsScript`, exported from this package, before the client bundles. It empties each declarative shadow root so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
+```js
+import { hydrationScript } from "@wc-toolkit/ssr";
 
-Recommendation: keep for FAST and LWC, replace for Lit and Stencil, and either for vanilla components, depending on whether they re-render on connect. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
+const script = hydrationScript({ manifest }); // mode: "auto" by default
+```
 
-Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
+The modes:
+
+- **`auto`** (default): the replace script when the manifest lists a Lit or Stencil element, and `""` otherwise.
+- **`keep`**: `""`. The server markup stays. FAST and LWC components keep it. Components that re-render on connect replace it, and Lit and Stencil append a second copy.
+- **`replace`**: `clearServerShadowRootsScript`. It empties each declarative shadow root, so each component renders once. The server content shows until the bundles run, so the props in `state` must match what the client renders.
+
+Presets take the same choice as `hydration`: `createPreset({ ..., hydration: "keep" })`. Lit and Stencil also have their own hydration builds, but this engine does not emit their hydration markers.
+
+Place the script before the client bundles. Load the component bundle after the markup, at the end of `<body>`. If it runs first, each component attaches its shadow root before the parser reaches the server's `<template shadowrootmode>`, and the browser discards the server's copy. Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`.
 
 ## Framework status
 
@@ -260,10 +385,10 @@ Load the component bundle after the markup, at the end of `<body>`. If it runs f
 | FAST      | Works, full tier             | Hydrates in keep mode once the component sets `start` in its constructor. |
 | Stencil   | Works, full tier             | Build with Stencil's `dist-custom-elements` target.                       |
 | LWC       | Works, full tier             | Build with `@lwc/rollup-plugin` with synthetic shadow disabled.           |
-| Preact    | Works, full tier (fixture)   | Set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
-| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and set `domComplexity: "full"`.      |
-| Solid     | Works, full tier (fixture)   | Built with `solid-element`. Set `domComplexity: "full"`.                  |
-| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. Set `domComplexity: "full"`.            |
+| Preact    | Works, full tier (fixture)   | The plugins set `domComplexity: "full"`. The minimal tier lacks `CustomEvent`.         |
+| Svelte    | Works, full tier (fixture)   | Compile with `customElement: true`, and declare the elements with the cem-generator Svelte plugin. The full tier is set automatically. |
+| Solid     | Works, full tier (fixture)   | Built with `solid-element`. The plugins set `domComplexity: "full"`.                  |
+| Vue       | Works, full tier (fixture)   | Built with `defineCustomElement`. The plugins set `domComplexity: "full"`.            |
 | Angular Elements | Not yet               | Connects without errors, but renders nothing on the server.               |
 
 ## Rendering tiers and metadata

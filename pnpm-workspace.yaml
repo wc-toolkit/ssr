@@ -14,6 +14,8 @@ packages:
   - "examples/tanstack-start"
   - "examples/solid-start"
   - "examples/analog"
+  - "examples/vite-components"
+  - "examples/webpack-components"
 
 allowBuilds:
   esbuild: true

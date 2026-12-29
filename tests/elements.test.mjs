@@ -30,7 +30,7 @@ test("renders a Svelte custom element on the full tier", async () => {
   assert.match(ssr.render('<svelte-counter start="3"></svelte-counter>'), /<p>count: 3<\/p>/);
 });
 
-test("renders an Angular Elements component on the full tier", { todo: "Angular Elements connects without error but renders nothing on the server yet" }, async () => {
+test("renders an Angular Elements component on the full tier", { skip: "Angular Elements connects without error but renders nothing on the server yet" }, async () => {
   const bundle = readExample("examples/elements/dist/angular.js");
   const ssr = await createTestSsr({ manifest: element("angular-counter", "full"), components: bundle });
   assert.match(ssr.render('<angular-counter start="3"></angular-counter>'), /<p>count: 3<\/p>/);

@@ -745,7 +745,7 @@ Lit, FAST, Stencil, and LWC use the same ssr calls as the examples above: bundle
 
 ### Other component frameworks
 
-Preact, Svelte, Solid, and Vue components also render, as custom elements built from their own tooling. Each one needs `domComplexity: "full"` in its manifest entry (or `@ssr full` on the class), because the minimal tier doesn't provide the DOM APIs their runtimes use. On the minimal tier, Preact, Svelte, and Solid fail with an error, and Vue renders an empty shadow root with no error.
+Preact, Svelte, Solid, and Vue components also render, as custom elements built from their own tooling. Their manifest entries get `domComplexity: "full"` from the plugins: from the framework import in a JavaScript or TypeScript file, and from the cem-generator plugin for Svelte components. Write the entry by hand, or use `@ssr full` on the class, when the plugins can't see the framework. The minimal tier doesn't provide the DOM APIs these runtimes use. On the minimal tier, Preact, Svelte, and Solid fail with an error, and Vue renders an empty shadow root with no error.
 
 The fixtures are in [`examples/elements`](../examples/elements). Each one bundles its component into an IIFE, which the same `createSsr` call renders:
 
@@ -772,7 +772,7 @@ import "@acme/lit-ui";
 The build needs two outputs from the same entry:
 
 - **Client bundle** (`public/client.js`): a normal IIFE build, with `format: "iife"` and `target: "es2020"`.
-- **Server bundle** (`dist/server.js`): the same entry, but with the `lit-html/is-server.js` module replaced by one line: `export const isServer = true;`. Most bundlers can alias a module or add a plugin for this. Without the flag, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render.
+- **Server bundle** (`dist/server.js`): the same entry, but with `isServer` set to `true`. With Vite, use library mode in a second config with `formats: ["iife"]` and `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, which sets the Lit alias and writes the artifact. With webpack, use `WcSsrWebpackPlugin` from `@wc-toolkit/ssr/webpack` in a one-chunk build. See [`examples/vite-components`](../examples/vite-components). Run `npx wc-ssr build wc/components.js --out-dir dist --lit`, which writes `dist/ssr-components.js` and a precompiled artifact. With esbuild, add `litServerPlugin()` from `@wc-toolkit/ssr/build` to the build instead. Other bundlers can alias `lit-html/is-server.js` to a module that exports `export const isServer = true;`. Without the flag, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render.
 
 The server renders with the server bundle and the package's manifest. The clearing script runs before the client bundle, so Lit renders into empty shadow roots instead of appending after the server markup:
 
