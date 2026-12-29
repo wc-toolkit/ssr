@@ -19,7 +19,15 @@ It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and V
 
 ## Quick start
 
-This takes about five minutes and needs Node 24 or later.
+This takes about five minutes and needs Node 24 or later. Once the three files below exist, the whole path is three commands:
+
+```sh
+npm install @wc-toolkit/ssr esbuild
+npx wc-ssr build wc/components.js
+node server.mjs
+```
+
+The steps below show each part.
 
 ### 1. Install
 
@@ -27,7 +35,7 @@ This takes about five minutes and needs Node 24 or later.
 npm install @wc-toolkit/ssr esbuild
 ```
 
-`esbuild` is used by `wc-ssr build`. Any bundler that can emit an IIFE works, but `wc-ssr build` uses esbuild.
+`esbuild` is the bundler that `wc-ssr build` uses. It's an optional peer dependency, so install it alongside the package.
 
 ### 2. Build your components
 
