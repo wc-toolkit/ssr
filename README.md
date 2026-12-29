@@ -13,7 +13,7 @@ It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and V
 | Rendering plain custom elements | [Quick start](#quick-start) |
 | Rendering Lit, FAST, Stencil, LWC, Preact, Solid, Svelte, or Vue elements | [Frameworks](#frameworks) |
 | Writing the manifest | [Manifest](#manifest) |
-| Building components with Vite or webpack | [Vite](packages/ssr/README.md#vite) and [webpack](packages/ssr/README.md#webpack) plugins |
+| Building components with Vite, webpack, or esbuild | [Vite](packages/ssr/README.md#vite), [webpack](packages/ssr/README.md#webpack), and [esbuild](packages/ssr/README.md#esbuild) plugins |
 | Building a component library | [Component library presets](packages/ssr/README.md#component-library-presets) |
 | Running on Cloudflare Workers or Vercel Edge | [Edge runtimes](packages/ssr/README.md#edge-runtimes) |
 

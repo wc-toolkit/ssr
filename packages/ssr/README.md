@@ -174,6 +174,25 @@ The stubs are a short, curated list: `matchMedia`, `getComputedStyle`, `requestI
 
 Turn the stubs off with `stubs: false` on `buildServerComponents` or the plugin options. Stubs apply only to globals the tier doesn't provide, so a bundle that uses none is unchanged.
 
+### esbuild
+
+`wcSsrEsbuildPlugin` from `@wc-toolkit/ssr/build` does the same server-build steps in an esbuild build that you run yourself. It sets Lit's `isServer` flag, stubs the browser globals the tier doesn't provide, writes `<bundle name>.wcssr`, and runs the doctor. Doctor errors and artifact failures fail the build. Its warnings come back as esbuild warnings.
+
+```js
+import { build } from "esbuild";
+import { wcSsrEsbuildPlugin } from "@wc-toolkit/ssr/build";
+
+await build({
+  entryPoints: ["wc/components.js"],
+  bundle: true,
+  format: "iife",
+  outfile: "dist/ssr-components.js",
+  plugins: [wcSsrEsbuildPlugin()],
+});
+```
+
+The build must write one file: use `outfile`, not `outdir`, and leave `write` on. Options: `lit`, `artifact`, `manifest`, and `stubs`, with the same defaults as the other plugins.
+
 ### Doctor
 
 `wc-ssr doctor` checks the manifest, the server bundle, and optionally a page, and reports what it finds:
