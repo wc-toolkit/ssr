@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { runDoctor } from "./doctor.js";
 import { compileComponents } from "./node.js";
 import { stubBundle, tierForManifestFile } from "./stubs.js";
 
@@ -31,7 +33,12 @@ export interface EsbuildPlugin {
   setup(build: EsbuildPluginBuild): void;
 }
 
+interface EsbuildMessage {
+  text: string;
+}
+
 interface EsbuildPluginBuild {
+  initialOptions: { outfile?: string; absWorkingDir?: string; write?: boolean };
   onResolve(
     options: { filter: RegExp },
     callback: (args: { path: string }) => { path: string; namespace: string },
@@ -40,6 +47,7 @@ interface EsbuildPluginBuild {
     options: { filter: RegExp; namespace: string },
     callback: () => { contents: string; loader: "js" },
   ): void;
+  onEnd(callback: () => Promise<{ errors?: EsbuildMessage[]; warnings?: EsbuildMessage[] } | void>): void;
 }
 
 const LIT_IS_SERVER_NAMESPACE = "wc-ssr-lit-is-server";
@@ -92,6 +100,78 @@ export interface BuildServerComponentsResult {
 
 interface EsbuildModule {
   build(options: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface WcSsrEsbuildPluginOptions {
+  /** Replace Lit's `is-server` module with one that exports `isServer = true`. Default `true`. */
+  lit?: boolean;
+  /** Write `<bundle name>.wcssr` next to the server bundle. Default `true`. */
+  artifact?: boolean;
+  /** The SSR manifest, relative to the working directory. The doctor runs on it when it exists. Default `ssr-manifest.json`. */
+  manifest?: string;
+  /** Stub the browser globals the bundle uses that the tier doesn't provide. Default `true`. */
+  stubs?: boolean;
+}
+
+/**
+ * An esbuild plugin for the server build of components. It does what `WcSsrVitePlugin` and `WcSsrWebpackPlugin`
+ * do: it sets Lit's `isServer` flag, stubs the browser globals the tier doesn't provide, writes the artifact next
+ * to the bundle, and runs the doctor. Use it with `outfile`, a single output file, and `write` left on.
+ */
+export function wcSsrEsbuildPlugin(options: WcSsrEsbuildPluginOptions = {}): EsbuildPlugin {
+  const lit = options.lit ?? true;
+  const writeArtifact = options.artifact ?? true;
+  const stubs = options.stubs ?? true;
+  const manifestPath = options.manifest ?? "ssr-manifest.json";
+  return {
+    name: "wc-ssr",
+    setup(build) {
+      if (lit) litServerPlugin().setup(build);
+      build.onEnd(async () => {
+        const { outfile, absWorkingDir, write } = build.initialOptions;
+        if (outfile === undefined) {
+          return { errors: [{ text: "wc-ssr: the server bundle must be one file. Set outfile, not outdir, and avoid code splitting." }] };
+        }
+        if (write === false) return { errors: [{ text: "wc-ssr: the server bundle must be written to disk. Leave write on." }] };
+
+        const cwd = absWorkingDir ?? process.cwd();
+        const bundle = resolve(cwd, outfile);
+        const errors: EsbuildMessage[] = [];
+        const warnings: EsbuildMessage[] = [];
+        let source = await readFile(bundle, "utf8");
+
+        if (stubs) {
+          const tier = await tierForManifestFile(resolve(cwd, manifestPath));
+          const result = await stubBundle(source, tier);
+          if (result.stubbed.length > 0) {
+            source = result.source;
+            await writeFile(bundle, source);
+          }
+          for (const name of result.uncovered) {
+            warnings.push({ text: `wc-ssr: ${name} is used but has no stub, so code that reaches it throws during the render` });
+          }
+        }
+
+        if (writeArtifact) {
+          try {
+            const bytes = await compileComponents({ components: source });
+            await writeFile(join(dirname(bundle), `${basename(bundle, ".js")}.wcssr`), Buffer.from(bytes));
+          } catch (error) {
+            errors.push({ text: `wc-ssr: ${(error as Error).message}` });
+          }
+        }
+
+        const manifest = resolve(cwd, manifestPath);
+        if (existsSync(manifest)) {
+          for (const finding of await runDoctor({ manifest, components: bundle, componentsSource: source })) {
+            if (finding.level === "error") errors.push({ text: `wc-ssr: ${finding.message}` });
+            else if (finding.level === "warn" || finding.level === "info") warnings.push({ text: `wc-ssr: ${finding.message}` });
+          }
+        }
+        return { errors, warnings };
+      });
+    },
+  };
 }
 
 /**
