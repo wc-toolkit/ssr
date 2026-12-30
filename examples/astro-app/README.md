@@ -4,7 +4,7 @@ An Astro site that server-renders Web Components with `@wc-toolkit/ssr`. Use it 
 
 ## What it shows
 
-- `src/middleware.js` creates one renderer at startup and exposes it with `astroMiddleware`. Every page response passes through it.
+- `src/middleware.js` creates one renderer at startup and exposes it with `renderResponse` in an `onRequest` hook. Every page response passes through it.
 - `src/components/counter.js` is the component source, imported as text.
 - `src/pages/index.astro` is a page that uses the component.
 - `astro.static.config.mjs` is a static-output config, for a build with no server.

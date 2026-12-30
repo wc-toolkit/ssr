@@ -1,16 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ssrManifest, createTestSsr, readExample } from "./helpers.mjs";
-import {
-  renderResponse,
-  createRequestHandler,
-  astroMiddleware,
-  sveltekitHandle,
-  tanstackStartMiddleware,
-  solidStartMiddleware,
-  nitroRenderHook,
-  eleventyTransform,
-} from "../packages/ssr/dist/middleware.js";
+import { renderResponse, solidStartMiddleware, nitroRenderHook, eleventyTransform } from "../packages/ssr/dist/middleware.js";
 
 const ssr = await createTestSsr({
   manifest: ssrManifest([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]),
@@ -39,26 +30,32 @@ test("renderResponse passes non-HTML responses through unchanged", async () => {
   assert.equal(await (await renderResponse(ssr, json)).text(), '{"a":"<my-counter></my-counter>"}');
 });
 
-test("createRequestHandler wraps a Web Request handler", async () => {
-  const handler = createRequestHandler(ssr, () => page());
-  const response = await handler(new Request("https://example.test/"));
+// The framework recipes in docs/frameworks.md, run as written.
+test("the Next.js recipe renders a route handler's page", async () => {
+  const page = async () => new Response("<main><my-counter start=\"4\"></my-counter></main>", { headers: { "content-type": "text/html" } });
+  const GET = async (request) => renderResponse(ssr, await page(request));
+  const response = await GET(new Request("https://example.test/"));
   assert.match(await response.text(), /shadowrootmode="open"><p>count: 4/);
 });
 
-test("astroMiddleware renders the response from next()", async () => {
-  const onRequest = astroMiddleware(ssr);
+test("the Astro recipe renders the response from next()", async () => {
+  const onRequest = async (context, next) => renderResponse(ssr, await next());
   const response = await onRequest({}, async () => page());
   assert.match(await response.text(), /count: 4/);
 });
 
-test("sveltekitHandle renders the response from resolve()", async () => {
-  const handle = sveltekitHandle(ssr);
+test("the SvelteKit recipe renders the response from resolve()", async () => {
+  const handle = async ({ event, resolve }) => renderResponse(ssr, await resolve(event));
   const response = await handle({ event: {}, resolve: async () => page() });
   assert.match(await response.text(), /count: 4/);
 });
 
-test("tanstackStartMiddleware rewrites the response returned by next()", async () => {
-  const middleware = tanstackStartMiddleware(ssr);
+test("the TanStack Start recipe rewrites the response returned by next()", async () => {
+  const middleware = async ({ next }) => {
+    const result = await next();
+    result.response = await renderResponse(ssr, result.response);
+    return result;
+  };
   const result = await middleware({ next: async () => ({ response: page() }) });
   assert.equal(result.response.status, 200);
   assert.match(await result.response.text(), /count: 4/);

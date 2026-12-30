@@ -57,7 +57,7 @@ const LIT_IS_SERVER_NAMESPACE = "wc-ssr-lit-is-server";
  * `@lit/*` copies of it) with a module that exports `isServer = true`, so components that guard
  * browser-only code with `isServer` take the server branch. Use it in the server build only.
  */
-export function litServerPlugin(): EsbuildPlugin {
+function litServerPlugin(): EsbuildPlugin {
   return {
     name: "wc-ssr-lit-server",
     setup(build) {

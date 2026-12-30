@@ -11,7 +11,7 @@ The package has two entry points, one for each manifest tool:
 
 Both entries apply the same classification rules. The generator entry also resolves base classes across files, so a component that extends a base class in another file is classified from its real base.
 
-## cem-generator
+## cem-generator (recommended)
 
 ```js
 import { generateCem } from "@wc-toolkit/cem-generator";
@@ -27,7 +27,9 @@ The SSR manifest is written when `generateCem` runs, and the returned manifest h
 
 The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
 
-## Custom Elements Manifest Analyzer
+## Custom Elements Manifest Analyzer (fallback)
+
+Use the analyzer only if your project already runs `cem analyze` and you can't switch to cem-generator. It reads one file at a time, so a base class in another file isn't followed. See [Limits](#limits).
 
 ```js
 // custom-elements-manifest.config.mjs
@@ -42,7 +44,6 @@ export default {
 
 Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
 
-The default export and `ssrMetadataPlugin` from the same entry are the same plugin, kept for existing configs.
 
 ## Metadata
 

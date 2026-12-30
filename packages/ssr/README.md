@@ -14,6 +14,21 @@ You also need your components, bundled as one IIFE script that calls `customElem
 
 An SSR manifest (`ssr-manifest.json`) is optional. It is a JSON object from tag name to that element's metadata. Without one, every element the components define renders as `minimal`. A manifest adds per-element metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand. A Custom Elements Manifest carries no SSR metadata, so it can't be passed here.
 
+## Public API at a glance
+
+Each import path has one job. The table lists everything each path exports.
+
+| Import | Exports | Use it for |
+| --- | --- | --- |
+| `@wc-toolkit/ssr` | `createSsr`, `createPreset`, `compileComponents`, `hydrationScript`, `clearServerShadowRootsScript`, `SsrError` | Rendering pages and libraries |
+| `@wc-toolkit/ssr/build` | `buildServerComponents`, `buildArtifact`, `wcSsrEsbuildPlugin` | esbuild, and what `wc-ssr build` runs |
+| `@wc-toolkit/ssr/vite` | `wcSsrVitePlugin` | Vite server builds |
+| `@wc-toolkit/ssr/webpack` | `WcSsrWebpackPlugin` | webpack server builds |
+| `@wc-toolkit/ssr/middleware` | `renderResponse`, `solidStartMiddleware`, `nitroRenderHook`, `eleventyTransform` | Framework hooks |
+| `@wc-toolkit/ssr/wasm` | the renderer module | Edge runtimes that load wasm themselves |
+
+The `wc-ssr` command covers the common cases without any of these imports: `init`, `build`, `artifact`, and `doctor`.
+
 ## Render a page
 
 ```js
@@ -213,7 +228,7 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render.
 
-For a Lit server bundle, use `wc-ssr build --lit` (below), or add `litServerPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
+For a Lit server bundle, use `wc-ssr build --lit` (below), or add `wcSsrEsbuildPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build, which sets the flag by default. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 
@@ -221,29 +236,25 @@ This changes only the flag, not Lit's rendering. The static analyzer recognizes 
 
 Import from `@wc-toolkit/ssr/middleware`:
 
-- `astroMiddleware(ssr)`: `export const onRequest = astroMiddleware(ssr)`. Works with `output: "server"` and `output: "static"`, since Astro runs it during the static build too.
-- `sveltekitHandle(ssr)`: `export const handle = sveltekitHandle(ssr)` in `hooks.server.ts`.
-- `createRequestHandler(ssr, handler)`: wraps any `(Request) => Response` handler, including Next.js route handlers.
-- `tanstackStartMiddleware(ssr)`: the `.server` function of a TanStack Start request middleware (`createMiddleware().server(tanstackStartMiddleware(ssr))`).
+- `renderResponse(ssr, response)`: rewrites the HTML of a response. Every framework hook uses it. The [framework guide](../../docs/frameworks.md) has the one-line hook for each framework (Astro, SvelteKit, Next.js, and TanStack Start).
 - `solidStartMiddleware(ssr)`: an entry in SolidStart's `createMiddleware([...])`.
 - `nitroRenderHook(ssr)`: `nitroApp.hooks.hook("render:response", nitroRenderHook(ssr))` for Nuxt and other Nitro apps.
 - `eleventyTransform(ssr)`: `eleventyConfig.addTransform("ssr", eleventyTransform(ssr))`. Renders `.html` outputs only.
-- `renderResponse(ssr, response)`: the building block for the above. Analog and React Router use it, or `createRequestHandler`, directly.
 
-Next.js middleware cannot rewrite the body of a page that Next renders itself. Use `createRequestHandler` in route handlers, or render the page in your own handler.
+Next.js middleware cannot rewrite the body of a page that Next renders itself. Serve the page from a route handler and pass its response to `renderResponse`.
 
 ```js
-// src/middleware.js (Astro)
+// Astro: src/middleware.js
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createSsr } from "@wc-toolkit/ssr";
-import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import components from "./components/counter.js?raw";
 
 const require = createRequire(import.meta.url);
 const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
 const ssr = await createSsr({ wasm, components, manifest });
-export const onRequest = astroMiddleware(ssr);
+export const onRequest = async (context, next) => renderResponse(ssr, await next());
 ```
 
 ## Edge runtimes
@@ -299,23 +310,24 @@ The bundled wasm default on Node is still loaded from the package's own path. It
 
 ### Using a preset in a framework
 
-`renderPage` and `middleware.response` are async and take no renderer, so they work in any handler that has a `Request` or `Response`. The framework helpers under [Framework middleware](#framework-middleware) take a renderer, so pass them `await getSsr()` once, at module level or in a lazy handler:
+`renderPage` and `middleware.response` are async and take no renderer, so they work in any handler that has a `Request` or `Response`. `renderResponse` takes a renderer, so pass it `await getSsr()` once, at module level or in a lazy handler:
 
 ```js
 // Astro: src/middleware.js
-import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { getSsr } from "my-lib/ssr";
 
-export const onRequest = astroMiddleware(await getSsr());
+const ssr = await getSsr();
+export const onRequest = async (context, next) => renderResponse(ssr, await next());
 ```
 
 ```js
 // SvelteKit: src/hooks.server.ts
-import { sveltekitHandle } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { getSsr } from "my-lib/ssr";
 
-const wcHandle = getSsr().then((ssr) => sveltekitHandle(ssr));
-export const handle = async (input) => (await wcHandle)(input);
+const ssrPromise = getSsr();
+export const handle = async ({ event, resolve }) => renderResponse(await ssrPromise, await resolve(event));
 ```
 
 ```js

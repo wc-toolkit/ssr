@@ -1,6 +1,6 @@
 # @wc-toolkit/ssr-sveltekit-example
 
-A SvelteKit app that server-renders Web Components. `src/hooks.server.ts` adds `sveltekitHandle` from `@wc-toolkit/ssr/middleware` as the `handle` hook, so every server-rendered page gets Declarative Shadow DOM.
+A SvelteKit app that server-renders Web Components. `src/hooks.server.ts` adds a `handle` hook that calls `renderResponse` from `@wc-toolkit/ssr/middleware`, so every server-rendered page gets Declarative Shadow DOM.
 
 The component bundle is built into `static/components.js`, which SvelteKit serves at `/components.js`. `src/app.html` loads it after the markup.
 

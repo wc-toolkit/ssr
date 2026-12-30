@@ -18,7 +18,7 @@ after(() => {
   server?.stop();
 });
 
-test("the Next.js route handler is server-rendered through createRequestHandler", async () => {
+test("the Next.js route handler is server-rendered through renderResponse", async () => {
   const response = await fetch(server.url);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /text\/html/);

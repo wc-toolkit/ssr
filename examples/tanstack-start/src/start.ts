@@ -1,10 +1,11 @@
 import { createMiddleware, createStart } from "@tanstack/react-start";
-import { tanstackStartMiddleware } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "../lib/ssr";
 
-const wcSsr = createMiddleware().server(async (options) => {
-  const rewrite = tanstackStartMiddleware(await ssrPromise);
-  return rewrite(options);
+const wcSsr = createMiddleware().server(async ({ next }) => {
+  const result = await next();
+  result.response = await renderResponse(await ssrPromise, result.response);
+  return result;
 });
 
 export const startInstance = createStart(() => {

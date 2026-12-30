@@ -9,7 +9,7 @@ This package is the host side of the renderer: the loader that instantiates the 
 - `src/wasi.ts`: the WASI imports the module needs. The host provides its own, so it has no dependencies.
 - `src/build.ts`: `buildArtifact`, the Node build helper for artifacts. Exported as `./build`, and it's Node only because it reads and writes files.
 - `compileComponents` and the `artifact` option are in `src/index.ts`. The artifact format (a header with the wasm build fingerprint, then bytecode) is in `crates/ssr-wasm/src/engine.rs`.
-- `src/middleware.ts`: `renderResponse`, `createRequestHandler`, and the framework helpers (`astroMiddleware`, `sveltekitHandle`, `tanstackStartMiddleware`, `solidStartMiddleware`, `nitroRenderHook`, `eleventyTransform`). Exported as `./middleware`.
+- `src/middleware.ts`: `renderResponse`, and the shape-specific helpers (`solidStartMiddleware`, `nitroRenderHook`, `eleventyTransform`). Framework hooks use `renderResponse` directly; the recipes live in the framework guide. Exported as `./middleware`.
 - `src/hydration.ts`: `clearServerShadowRootsScript`.
 - `scripts/copy-wasm.mjs`: copies the built module into `dist/`. Exported as `./wasm`.
 - `test/api-compat.ts`: a compile-only check of the public types, run by `typecheck`.

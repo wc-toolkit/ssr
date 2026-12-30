@@ -48,7 +48,7 @@ The middleware reads that bundle as text and the manifest from the package:
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createSsr } from "@wc-toolkit/ssr";
-import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import components from "../public/components.js?raw";
 import manifest from "@acme/ui/ssr-manifest.json";
 
@@ -57,7 +57,8 @@ const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
 
 const ssr = await createSsr({ wasm, components, manifest });
 
-export const onRequest = astroMiddleware(ssr);
+// Astro calls onRequest for every page. renderResponse rewrites the HTML that next() returns.
+export const onRequest = async (context, next) => renderResponse(ssr, await next());
 ```
 
 The page uses the tags and loads the bundle for the browser:
@@ -114,16 +115,17 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Handle } from "@sveltejs/kit";
 import { createSsr } from "@wc-toolkit/ssr";
-import { sveltekitHandle } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import manifest from "@acme/ui/ssr-manifest.json";
 
-const wcHandle = (async () => {
+const ssrPromise = (async () => {
   const wasm = await readFile(join(process.cwd(), "node_modules/@wc-toolkit/ssr/dist/ssr_wasm.wasm"));
   const components = await readFile(join(process.cwd(), "static/components.js"), "utf8");
-  return sveltekitHandle(await createSsr({ wasm, components, manifest }));
+  return createSsr({ wasm, components, manifest });
 })();
 
-export const handle: Handle = async (input) => (await wcHandle)(input);
+// SvelteKit calls handle for every request. renderResponse rewrites the HTML that resolve() returns.
+export const handle: Handle = async ({ event, resolve }) => renderResponse(await ssrPromise, await resolve(event));
 ```
 
 Load the bundle after the markup in `src/app.html`, and use the tags in a route:
@@ -139,11 +141,11 @@ Load the bundle after the markup in `src/app.html`, and use the tags in a route:
 <acme-counter start="3"></acme-counter>
 ```
 
-`sveltekitHandle` rewrites only `text/html` responses, and it renders with the default `state` passed to `createSsr`. For per-request props, render the page in a route with `ssr.render(html, { state })` instead.
+`renderResponse` rewrites only `text/html` responses, and it renders with the default `state` passed to `createSsr`. For per-request props, render the page in a route with `ssr.render(html, { state })` instead.
 
 ### Next.js
 
-The runnable app is [`examples/nextjs`](../examples/nextjs/README.md). The page is a root route handler, `app/route.ts`, because `createRequestHandler` can only rewrite HTML that a handler returns.
+The runnable app is [`examples/nextjs`](../examples/nextjs/README.md). The page is a root route handler, `app/route.ts`, because `renderResponse` can only rewrite HTML that a handler returns.
 
 ```sh
 npm install @wc-toolkit/ssr @acme/ui next react react-dom
@@ -180,11 +182,11 @@ export const ssrPromise = (async () => {
 })();
 ```
 
-The route handler returns the page, and `createRequestHandler` rewrites it:
+The route handler returns the page, and `renderResponse` rewrites it:
 
 ```ts
 // app/route.ts
-import { createRequestHandler } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "@/lib/ssr";
 
 const page = () =>
@@ -201,8 +203,8 @@ const page = () =>
     { headers: { "content-type": "text/html; charset=utf-8" } },
   );
 
-export async function GET(request: Request) {
-  return createRequestHandler(await ssrPromise, page)(request);
+export async function GET() {
+  return renderResponse(await ssrPromise, page());
 }
 ```
 
@@ -373,12 +375,14 @@ A global request middleware in `src/start.ts` rewrites the response from every r
 ```ts
 // src/start.ts
 import { createMiddleware, createStart } from "@tanstack/react-start";
-import { tanstackStartMiddleware } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "../lib/ssr";
 
-const wcSsr = createMiddleware().server(async (options) => {
-  const rewrite = tanstackStartMiddleware(await ssrPromise);
-  return rewrite(options);
+// The response from next() is the page. renderResponse rewrites its HTML and keeps its status and headers.
+const wcSsr = createMiddleware().server(async ({ next }) => {
+  const result = await next();
+  result.response = await renderResponse(await ssrPromise, result.response);
+  return result;
 });
 
 export const startInstance = createStart(() => {
@@ -772,7 +776,7 @@ import "@acme/lit-ui";
 The build needs two outputs from the same entry:
 
 - **Client bundle** (`public/client.js`): a normal IIFE build, with `format: "iife"` and `target: "es2020"`.
-- **Server bundle** (`dist/server.js`): the same entry, but with `isServer` set to `true`. With Vite, use library mode in a second config with `formats: ["iife"]` and `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, which sets the Lit alias and writes the artifact. With webpack, use `WcSsrWebpackPlugin` from `@wc-toolkit/ssr/webpack` in a one-chunk build. See [`examples/vite-components`](../examples/vite-components). Run `npx wc-ssr build wc/components.js --out-dir dist --lit`, which writes `dist/ssr-components.js` and a precompiled artifact. With esbuild, add `litServerPlugin()` from `@wc-toolkit/ssr/build` to the build instead. Other bundlers can alias `lit-html/is-server.js` to a module that exports `export const isServer = true;`. Without the flag, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render.
+- **Server bundle** (`dist/server.js`): the same entry, but with `isServer` set to `true`. With Vite, use library mode in a second config with `formats: ["iife"]` and `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, which sets the Lit alias and writes the artifact. With webpack, use `WcSsrWebpackPlugin` from `@wc-toolkit/ssr/webpack` in a one-chunk build. See [`examples/vite-components`](../examples/vite-components). Run `npx wc-ssr build wc/components.js --out-dir dist --lit`, which writes `dist/ssr-components.js` and a precompiled artifact. With esbuild, add `wcSsrEsbuildPlugin()` from `@wc-toolkit/ssr/build` to the build instead. Other bundlers can alias `lit-html/is-server.js` to a module that exports `export const isServer = true;`. Without the flag, browser-only code in Lit or in libraries that guard with `isServer` can fail during the render.
 
 The server renders with the server bundle and the package's manifest. The clearing script runs before the client bundle, so Lit renders into empty shadow roots instead of appending after the server markup:
 
@@ -947,12 +951,12 @@ Each framework has a runnable example in `examples/`. `pnpm validate:examples` l
 
 | Framework        | Example                                    | Hook or entry point                              | Checks                                |
 | ---------------- | ------------------------------------------ | ------------------------------------------------ | ------------------------------------- |
-| Astro            | [`astro-app`](../examples/astro-app)          | `astroMiddleware`                                | Node test (server and static), browser |
-| SvelteKit        | [`sveltekit`](../examples/sveltekit)          | `sveltekitHandle` in `hooks.server.ts`           | Node test, browser                    |
-| Next.js          | [`nextjs`](../examples/nextjs)                | `createRequestHandler` in a route handler        | Node test, browser                    |
+| Astro            | [`astro-app`](../examples/astro-app)          | `renderResponse` in `src/middleware.js`          | Node test (server and static), browser |
+| SvelteKit        | [`sveltekit`](../examples/sveltekit)          | `renderResponse` in `hooks.server.ts`            | Node test, browser                    |
+| Next.js          | [`nextjs`](../examples/nextjs)                | `renderResponse` in a route handler              | Node test, browser                    |
 | Nuxt             | [`nuxt`](../examples/nuxt)                    | `nitroRenderHook` on `render:response`           | Node test, browser                    |
 | React Router v8  | [`react-router`](../examples/react-router)    | `renderResponse` in `entry.server.tsx`           | Node test, browser                    |
-| TanStack Start   | [`tanstack-start`](../examples/tanstack-start) | `tanstackStartMiddleware` in `src/start.ts`     | Node test, browser                    |
+| TanStack Start   | [`tanstack-start`](../examples/tanstack-start) | `renderResponse` in `src/start.ts`              | Node test, browser                    |
 | SolidStart v2    | [`solid-start`](../examples/solid-start)      | `solidStartMiddleware` in the middleware file    | Node test, browser                    |
 | Analog           | [`analog`](../examples/analog)                | Custom server entry with `renderResponse`        | Node test, browser                    |
 | 11ty (Eleventy)  | [`eleventy`](../examples/eleventy)            | `eleventyTransform` (build time)                 | Node test on built output, browser    |
