@@ -6,12 +6,12 @@ This package writes an SSR manifest with rendering metadata for each custom elem
 
 - `src/rules.ts`: the shared classification rules. Everything about `framework`, `domComplexity`, `dependencies`, `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` lives here, including `inheritMetadata`, which merges a base class's metadata into a subclass's. It imports no TypeScript binding, so it works with either host.
 - `src/analyzer.ts`: the Custom Elements Manifest Analyzer plugin (`.`). Its `analyzerHost` gives the rules the analyzer's TypeScript and a single file.
-- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files. `metadataOf` merges each class's base into its metadata (`baseClassOf` finds the base through the checker) and caches results per class, so a shared base is analyzed once. It keeps `x-ssr` on declarations only inside the pipeline, then strips it in `afterGenerate` after writing the SSR manifest.
+- `src/generator.ts`: the cem-generator plugin (`./generator`). Its `generatorHost` gives the rules TypeScript 7 nodes from `context.typescript`, the checker, and base classes resolved across files. `metadataOf` merges each class's base into its metadata (`baseClassOf` finds the base through the checker) and caches results per class, so a shared base is analyzed once. It keeps the SSR metadata on declarations only inside the pipeline, then strips it in `afterGenerate` after writing the SSR manifest.
 - `src/index.ts`: the analyzer entry's public exports.
-- `src/reduce.ts`: the SSR manifest format. `reduceDeclarations` builds it from entries, `reduceManifest` builds it from a manifest that has `x-ssr`, and `writeReducedManifest` writes it to `output` (default `./ssr-manifest.json`, `false` writes nothing).
-- `src/analyzer.ts` writes the SSR manifest in `packageLinkPhase` and leaves `x-ssr` off the declarations.
+- `src/reduce.ts`: the SSR manifest format. `reduceDeclarations` builds it from entries, `reduceManifest` builds it from a manifest whose declarations carry SSR metadata, and `writeReducedManifest` writes it to `output` (default `./ssr-manifest.json`, `false` writes nothing).
+- `src/analyzer.ts` writes the SSR manifest in `packageLinkPhase` and leaves the SSR metadata off the declarations.
 - `src/types.ts`: the `SsrMetadata` shape and `SsrMetadataPluginOptions`. The `SsrMetadata` shape must match the renderer's manifest reader in `crates/ssr-wasm/src/manifest.rs`.
-- `tests/analyze.test.ts`, `tests/plugin.test.ts`, `tests/reduce.test.ts`: vitest tests. `plugin.test.ts` reads the SSR manifest from a temp file and checks that the CEM has no `x-ssr`. `tests/helpers.ts` parses source with the pinned TypeScript 5.
+- `tests/analyze.test.ts`, `tests/plugin.test.ts`, `tests/reduce.test.ts`: vitest tests. `plugin.test.ts` reads the SSR manifest from a temp file and checks that the CEM has no SSR metadata. `tests/helpers.ts` parses source with the pinned TypeScript 5.
 - `tests/generator.test.mjs` and `tests/fixtures/`: generator tests (node:test), run against the published cem-generator package. They write the SSR manifest to a temp directory.
 
 ## The host interface

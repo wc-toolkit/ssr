@@ -20,11 +20,11 @@ pnpm monorepo: Rust/QuickJS renderer (wasm), TypeScript host, DOM shim, CEM meta
 | Renderer, rewriting, manifest, QuickJS              | `crates/ssr-wasm`                            | `cargo test -p ssr-wasm` (compile check)                                   |
 | Browser globals, DOM, lifecycle, custom elements    | `packages/ssr-shim/src`                         | `pnpm build` (rebuilds the wasm, which embeds the shim), then `pnpm test`     |
 | Public API, middleware, hydration script, wasm path | `packages/ssr`                          | `pnpm -C packages/ssr typecheck` (covers `src/` and `test/`), then `node --test tests/*.test.mjs` |
-| `x-ssr` classification rules                        | `packages/cem-ssr-metadata/src/rules.ts`        | `pnpm -C packages/cem-ssr-metadata test`                                      |
+| SSR metadata classification rules                   | `packages/cem-ssr-metadata/src/rules.ts`        | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Analyzer plugin host (`.`)                          | `packages/cem-ssr-metadata/src/analyzer.ts`     | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Generator plugin host (`./generator`)               | `packages/cem-ssr-metadata/src/generator.ts`    | `pnpm -C packages/cem-ssr-metadata test`                                      |
 | Wasm ABI (`wc_alloc`, `wc_free`, `wc_load_manifest`, `wc_load_artifact`, `wc_compile_artifact`, `wc_render`) or render reply shape | `crates/ssr-wasm` and `packages/ssr/src` | Change both sides together. Cover in `tests/api.test.mjs`, then `pnpm test` |
-| Manifest contract (`x-ssr` fields)                  | `packages/cem-ssr-metadata/src/types.ts`, `crates/ssr-wasm/src/manifest.rs` | Change both. Cover in `tests/manifest-render.test.mjs`, then `pnpm test`     |
+| Manifest contract (SSR metadata fields)                  | `packages/cem-ssr-metadata/src/types.ts`, `crates/ssr-wasm/src/manifest.rs` | Change both. Cover in `tests/manifest-render.test.mjs`, then `pnpm test`     |
 | Benchmarks (temporary, see Docs)                    | `packages/ssr-comparison`, `scripts/bench*.mjs` | `pnpm -C packages/ssr-comparison bench`                                       |
 | Examples (all `examples/*` apps, `elements`, and `ui-components`) | `examples/*` | `pnpm build:examples` and the `build:<name>` script for the example, then `pnpm test` |
 
