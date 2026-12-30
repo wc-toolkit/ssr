@@ -1,6 +1,6 @@
 # @wc-toolkit/ssr-nextjs-example
 
-A Next.js (App Router) app that server-renders Web Components from a route handler. `app/route.ts` returns the page, and `createRequestHandler` from `@wc-toolkit/ssr/middleware` rewrites its HTML.
+A Next.js (App Router) app that server-renders Web Components from a route handler. `app/route.ts` returns the page, and `renderResponse` from `@wc-toolkit/ssr/middleware` rewrites its HTML.
 
 Next.js middleware can't rewrite a page that Next renders itself, so the page is a route handler.
 

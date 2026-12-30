@@ -1,4 +1,4 @@
-import { createRequestHandler } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 import { ssrPromise } from "@/lib/ssr";
 
 const page = () =>
@@ -18,6 +18,6 @@ const page = () =>
     { headers: { "content-type": "text/html; charset=utf-8" } },
   );
 
-export async function GET(request: Request) {
-  return createRequestHandler(await ssrPromise, page)(request);
+export async function GET() {
+  return renderResponse(await ssrPromise, page());
 }

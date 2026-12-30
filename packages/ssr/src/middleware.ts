@@ -11,37 +11,6 @@ export async function renderResponse(ssr: Ssr, response: Response): Promise<Resp
   return new Response(html, { status: response.status, statusText: response.statusText, headers });
 }
 
-/** Wraps a standard `(Request) => Response` handler, such as a Next.js route handler. */
-export function createRequestHandler(
-  ssr: Ssr,
-  handler: (request: Request) => Response | Promise<Response>,
-): (request: Request) => Promise<Response> {
-  return async (request) => renderResponse(ssr, await handler(request));
-}
-
-/** Astro middleware: `export const onRequest = astroMiddleware(ssr)`. */
-export function astroMiddleware(ssr: Ssr): (context: unknown, next: () => Promise<Response>) => Promise<Response> {
-  return async (_context, next) => renderResponse(ssr, await next());
-}
-
-/** SvelteKit hook: `export const handle = sveltekitHandle(ssr)` in `src/hooks.server.ts`. */
-export function sveltekitHandle(
-  ssr: Ssr,
-): (input: { event: unknown; resolve: (event: any) => Promise<Response> }) => Promise<Response> {
-  return async ({ event, resolve }) => renderResponse(ssr, await resolve(event));
-}
-
-/** TanStack Start: the `.server` function of a request middleware. Rewrites the downstream response. */
-export function tanstackStartMiddleware(
-  ssr: Ssr,
-): (options: { next: () => Promise<{ response: Response }> }) => Promise<{ response: Response }> {
-  return async ({ next }) => {
-    const result = await next();
-    result.response = await renderResponse(ssr, result.response);
-    return result;
-  };
-}
-
 interface SolidStartEvent {
   res?: { headers: Headers; status?: number };
 }

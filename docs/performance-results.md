@@ -192,8 +192,7 @@ as `HEAD` for every page.
 - `ProfiledSsr extends Ssr` adds `renderProfiled(html, options?)` and returns `{ html, profile }`.
   `RenderProfile` describes `profile`.
 - `createSsr` now returns `Promise<ProfiledSsr>`. Callers that type the result as `Ssr` still compile, and the
-  object is a valid `Ssr`. A hand-written `Ssr` with only `render` also works with `renderResponse`,
-  `createRequestHandler`, `astroMiddleware` and `sveltekitHandle`.
+  object is a valid `Ssr`. A hand-written `Ssr` with only `render` also works with `renderResponse`.
 - Compatibility is checked at compile time by `packages/ssr/test/api-compat.ts`, which runs in
   `pnpm typecheck` and therefore in `pnpm test`. It includes `@ts-expect-error` lines that fail if a plain `Ssr`
   gains `renderProfiled`. I confirmed this by temporarily adding the method to `Ssr`: the check reported 3

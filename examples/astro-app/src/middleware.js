@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createSsr } from "@wc-toolkit/ssr";
-import { astroMiddleware } from "@wc-toolkit/ssr/middleware";
+import { renderResponse } from "@wc-toolkit/ssr/middleware";
 
 const require = createRequire(import.meta.url);
 const wasm = await readFile(require.resolve("@wc-toolkit/ssr/wasm"));
@@ -15,4 +15,4 @@ const ssr = await createSsr({
   },
 });
 
-export const onRequest = astroMiddleware(ssr);
+export const onRequest = async (context, next) => renderResponse(ssr, await next());

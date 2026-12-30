@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createSsr } from "../packages/ssr/dist/index.js";
-import { createRequestHandler, renderResponse } from "../packages/ssr/dist/middleware.js";
+import { renderResponse } from "../packages/ssr/dist/middleware.js";
 import { createTestSsr, ssrManifest, readExample, wasm } from "./helpers.mjs";
 
 const manifest = ssrManifest([{ kind: "class", name: "MyCounter", tagName: "my-counter" }]);
@@ -24,10 +24,8 @@ test("a hand-written Ssr with only render works with the middleware helpers", as
   );
   assert.equal(await response.text(), "<p data-handwritten>hi</p>");
 
-  const handler = createRequestHandler(
-    handwritten,
-    () => new Response("<p>x</p>", { headers: { "content-type": "text/html" } }),
-  );
+  const handler = async (request) =>
+    renderResponse(handwritten, await new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
   assert.equal(await (await handler(new Request("http://localhost/"))).text(), "<p data-handwritten>x</p>");
 });
 
