@@ -14,6 +14,21 @@ You also need your components, bundled as one IIFE script that calls `customElem
 
 An SSR manifest (`ssr-manifest.json`) is optional. It is a JSON object from tag name to that element's metadata. Without one, every element the components define renders as `minimal`. A manifest adds per-element metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand. A Custom Elements Manifest carries no SSR metadata, so it can't be passed here.
 
+## Public API at a glance
+
+Each import path has one job. The table lists everything each path exports.
+
+| Import | Exports | Use it for |
+| --- | --- | --- |
+| `@wc-toolkit/ssr` | `createSsr`, `createPreset`, `compileComponents`, `hydrationScript`, `clearServerShadowRootsScript`, `SsrError` | Rendering pages and libraries |
+| `@wc-toolkit/ssr/build` | `buildServerComponents`, `buildArtifact`, `wcSsrEsbuildPlugin` | esbuild, and what `wc-ssr build` runs |
+| `@wc-toolkit/ssr/vite` | `wcSsrVitePlugin` | Vite server builds |
+| `@wc-toolkit/ssr/webpack` | `WcSsrWebpackPlugin` | webpack server builds |
+| `@wc-toolkit/ssr/middleware` | `renderResponse`, `solidStartMiddleware`, `nitroRenderHook`, `eleventyTransform` | Framework hooks |
+| `@wc-toolkit/ssr/wasm` | the renderer module | Edge runtimes that load wasm themselves |
+
+The `wc-ssr` command covers the common cases without any of these imports: `init`, `build`, `artifact`, and `doctor`.
+
 ## Render a page
 
 ```js
@@ -213,7 +228,7 @@ Import component sources as text (`?raw` in Vite, or your bundler's text loader)
 
 Bundle the components you render for the server, not for the browser alone. Lit reads a flag, `isServer`, which is `false` in browser builds. Components from libraries such as Web Awesome guard browser-only code with `if (isServer) return;`. In a browser build that guard does not protect them, so their browser-only calls (such as `getContext`) fail during the render.
 
-For a Lit server bundle, use `wc-ssr build --lit` (below), or add `litServerPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
+For a Lit server bundle, use `wc-ssr build --lit` (below), or add `wcSsrEsbuildPlugin()` from `@wc-toolkit/ssr/build` to an esbuild build, which sets the flag by default. Both replace `lit-html/is-server.js` with a module that exports `isServer = true`. Other bundlers can alias that module the same way.
 
 This changes only the flag, not Lit's rendering. The static analyzer recognizes these guards, so the components keep their `full` or `minimal` tier.
 

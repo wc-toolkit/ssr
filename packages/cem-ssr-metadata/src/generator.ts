@@ -291,5 +291,3 @@ function readSource(path: string): string {
   }
 }
 
-export default ssrMetadataGeneratorPlugin;
-export { ssrMetadataGeneratorPlugin as ssrMetadataPlugin };
