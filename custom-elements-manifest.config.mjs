@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import ssrMetadata from "@wc-toolkit/cem-ssr-metadata";
+import { ssrMetadataAnalyzerPlugin } from "@wc-toolkit/cem-ssr-metadata";
 
 export default {
   globs: [
@@ -10,7 +10,7 @@ export default {
   ],
   outdir: "examples/manifest",
   plugins: [
-    ssrMetadata({
+    ssrMetadataAnalyzerPlugin({
       output: fileURLToPath(new URL("examples/manifest/analyzer-ssr-manifest.json", import.meta.url)),
     }),
   ],

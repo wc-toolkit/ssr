@@ -204,5 +204,3 @@ export function ssrMetadataAnalyzerPlugin(options: SsrMetadataPluginOptions = {}
   };
 }
 
-export default ssrMetadataAnalyzerPlugin;
-export { ssrMetadataAnalyzerPlugin as ssrMetadataPlugin };
