@@ -388,7 +388,7 @@ export const startInstance = createStart(() => {
 });
 ```
 
-Load the bundle at the end of `<body>`, after the markup (see [Hydration](../README.md#hydration)), and use the tags in a route:
+Load the bundle at the end of `<body>`, after the markup (see [Hydration](hydration.md)), and use the tags in a route:
 
 ```tsx
 // src/routes/__root.tsx, inside RootDocument

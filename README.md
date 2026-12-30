@@ -11,11 +11,13 @@ It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and V
 | You are | Start here |
 | --- | --- |
 | Rendering plain custom elements | [Quick start](#quick-start) |
+| Hydrating the client after the server render | [Hydration](docs/hydration.md) |
 | Rendering Lit, FAST, Stencil, LWC, Preact, Solid, Svelte, or Vue elements | [Frameworks](#frameworks) |
-| Writing the manifest | [Manifest](#manifest) |
+| Writing the manifest | [Manifest](docs/manifest.md) |
 | Building components with Vite, webpack, or esbuild | [Vite](packages/ssr/README.md#vite), [webpack](packages/ssr/README.md#webpack), and [esbuild](packages/ssr/README.md#esbuild) plugins |
 | Building a component library | [Component library presets](packages/ssr/README.md#component-library-presets) |
 | Running on Cloudflare Workers or Vercel Edge | [Edge runtimes](packages/ssr/README.md#edge-runtimes) |
+| Checking what a limit or gap means for your components | [Limits](docs/limits.md) |
 
 ## Quick start
 
@@ -119,73 +121,6 @@ await build({
 });
 ```
 
-## Manifest
-
-Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. The manifest is `ssr-manifest.json`, written by your manifest tool from the component source. It adds per-element metadata: the DOM tier, nested elements, light DOM and ancestor access, and static styles. It also limits rendering to the elements it lists. Any element without an entry is left for the client.
-
-Write it with one of the plugins in [`@wc-toolkit/cem-ssr-metadata`](packages/cem-ssr-metadata/README.md):
-
-**cem-generator** (recommended, follows base classes across files):
-
-```js
-// cem-generator.config.mjs
-import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
-
-export default {
-  tsConfigPath: "tsconfig.json",
-  plugins: [ssrMetadataGeneratorPlugin()],
-};
-```
-
-**Custom Elements Manifest Analyzer** (one file at a time):
-
-```js
-// custom-elements-manifest.config.mjs
-import { ssrMetadataAnalyzerPlugin } from "@wc-toolkit/cem-ssr-metadata";
-
-export default {
-  globs: ["src/components/**/*.{js,ts}"],
-  outdir: ".",
-  plugins: [ssrMetadataAnalyzerPlugin()],
-};
-```
-
-Run `cem analyze` (or your cem-generator build). The SSR manifest is written to `./ssr-manifest.json`. A Custom Elements Manifest has no SSR metadata, so pass the SSR manifest, not `custom-elements.json`.
-
-Pass the manifest to `createSsr`:
-
-```js
-import manifest from "./ssr-manifest.json" with { type: "json" };
-
-const ssr = await createSsr({ components, manifest });
-```
-
-Editors can check the file against the schema, which ships with the package at `@wc-toolkit/cem-ssr-metadata/ssr-manifest.schema.json`. In VS Code, add it under `json.schemas` for `ssr-manifest.json`.
-
-The plugins set the DOM tier from the source. Components that need a real DOM tree get `domComplexity: "full"`: Lit, FAST, and Stencil, and any element from a file that imports Preact, Solid, Svelte, or Vue. Svelte and other non-script components that the cem-generator plugins declare get the same tier. You can override the tier per class with `@ssr client-only`, `@ssr full`, or `@ssr minimal` in the class's JSDoc. The [plugin README](packages/cem-ssr-metadata/README.md) covers the rules.
-
-The tier applies to the whole page. One full-tier element makes every element on that page render on the full tier, at about 9 ms per render instead of about 0.25 ms. See [performance results](docs/performance-results.md#mixed-pages-one-full-tier-element).
-
-## Hydration
-
-The server markup is correct. What the client bundle does with it is a page decision. `head()` on a preset and `hydrationScript()` return the script for you, and the default picks the right one for the manifest:
-
-- **Auto** (default): the replace script when the manifest lists a Lit or Stencil element, since those append a second copy of their markup without it. Otherwise nothing, so the server markup stays.
-- **Keep**: the server markup stays. FAST and LWC keep it.
-- **Replace**: `clearServerShadowRootsScript` empties each declarative shadow root before the components run.
-
-Place the hydration script before the client bundles, and load the bundles at the end of `<body>`. If a bundle runs first, the browser discards the server's copy and logs "A second declarative shadow root cannot be created on a host." Components that create their shadow root in `connectedCallback` should reuse an existing one: `this.shadowRoot ?? this.attachShadow({ mode: "open" })`. The props in `state` must match what the client renders. The [`@wc-toolkit/ssr` README](packages/ssr/README.md#hydration) has the details.
-
-## API
-
-The main functions are `createSsr(options)`, which returns a renderer, and `ssr.render(html, { state })`. Create the renderer once at startup and reuse it for every request. Errors are thrown as `SsrError`.
-
-```js
-const html = ssr.render(page, { state: { "my-counter": { start: 7 } } });
-```
-
-The [`@wc-toolkit/ssr` README](packages/ssr/README.md) has the full option table: `components`, `artifact`, `manifest`, `state`, `wasm`, `limits`, and `onWarning`. It also covers precompiled components, the CLI, component library presets, and the framework middleware.
-
 ## Frameworks
 
 | Framework        | Status                     | Example                                    | Notes                                                                                                      |
@@ -209,17 +144,11 @@ Runnable apps for Astro, SvelteKit, Next.js, Nuxt, React Router, TanStack Start,
 
 Static output works too. Astro and 11ty can render at build time, so the prerendered HTML already contains the shadow roots.
 
-## Limits
+## API
 
-- **No event listeners or timers on the server.** Listeners never fire, `dispatchEvent` is a no-op, and `setTimeout` and `setInterval` accept calls but never run. Fetch data before the render and pass it in `state`.
-- **No `@consume` context.**
-- **Dependency nesting depth is limited to 15.** Self-rendering components recurse until the stack overflows.
-- **`Intl` covers only `NumberFormat`.** Date and time formatting are not available yet.
-- **Full-tier `<style>` elements have an empty `sheet`.** Components that read parsed CSS rules on the server see none.
-- **Tested runtimes:** Node 24, Bun 1.3, Deno 2.9, and Cloudflare Workers (`workerd`). Other hosts haven't been run.
-- **Vercel Edge** is checked with a local bundle and handler run, not a deployed function. The AWS Lambda handler is checked by calling it in Node, not by deploying.
+The main functions are `createSsr(options)`, which returns a renderer, and `ssr.render(html, { state })`. Create the renderer once at startup and reuse it for every request. Errors are thrown as `SsrError`.
 
-Details are in [docs/engine.md](docs/engine.md).
+The full option table, the CLI, precompiled components, presets, and the middleware are in the [`@wc-toolkit/ssr` README](packages/ssr/README.md).
 
 ## Packages
 
@@ -231,6 +160,7 @@ Details are in [docs/engine.md](docs/engine.md).
 ## Documentation
 
 - [Framework guides](docs/frameworks.md): setup for each framework, and the server framework examples.
+- [Manifest](docs/manifest.md), [Hydration](docs/hydration.md), and [Limits](docs/limits.md).
 - [`@wc-toolkit/ssr` README](packages/ssr/README.md): the full API, the CLI, precompiled components, hydration, and component library presets.
 - [`@wc-toolkit/cem-ssr-metadata` README](packages/cem-ssr-metadata/README.md): the manifest plugins and the classification rules.
 - [How ssr works](EXPLAINER.md): design, render pipeline, and tier selection.
