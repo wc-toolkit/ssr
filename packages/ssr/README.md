@@ -105,6 +105,14 @@ On other runtimes, call `compileComponents({ wasm, components })` at build time 
 - Treat an artifact as build output, like the wasm itself. QuickJS trusts bytecode it loads, so never accept an artifact from a request or a user.
 - A render still runs the bundle's code in a fresh runtime. The artifact only removes the compile step.
 
+### Init
+
+`wc-ssr init` writes a starter component (`wc/components.js`), a starter server (`server.mjs`), and the build config for the bundler you use. Use `--bundler none` (the default), `vite`, `webpack`, or `esbuild`. It adds `ssr:build` and `ssr:start` scripts to `package.json` and keeps any scripts you already have. A file that already exists is kept unless you pass `--force`.
+
+```sh
+npx wc-ssr init --bundler vite
+```
+
 ### Build command
 
 `wc-ssr build` bundles the components for the server and compiles the artifact in one step. It uses esbuild, which is an optional peer dependency, to bundle the entry as an IIFE. The entry must be JavaScript. Components written in `.svelte`, `.vue`, or another format need to be compiled first, with their framework's compiler, and the compiled JavaScript is the entry:

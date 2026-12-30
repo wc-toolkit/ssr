@@ -38,7 +38,7 @@ flowchart TB
   subgraph wasm["ssr_wasm.wasm (Rust, wasm32-wasip1)"]
     abi["abi.rs<br/>wc_alloc / wc_render / wc_free"]
     rw["rewrite.rs<br/>lol_html pass"]
-    man["manifest.rs<br/>x-ssr metadata"]
+    man["manifest.rs<br/>SSR metadata"]
     eng["engine.rs<br/>QuickJS runtime per render"]
   end
   subgraph js["Inside QuickJS"]

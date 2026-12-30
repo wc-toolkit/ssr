@@ -14,16 +14,16 @@ Both entries apply the same classification rules. The generator entry also resol
 ## cem-generator (recommended)
 
 ```js
-import { generateCem } from "@wc-toolkit/cem-generator";
+// cem-generator.config.mjs
 import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 
-const manifest = generateCem({
+export default {
   tsConfigPath: "tsconfig.json",
   plugins: [ssrMetadataGeneratorPlugin({ output: "dist/ssr-manifest.json" })],
-});
+};
 ```
 
-The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
+Then run `cem generate`, which reads the config. The SSR manifest is written to `output` when the generator runs. The Custom Elements Manifest is unchanged. To generate from code instead, call `generateCem` with the same config object.
 
 The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
 
@@ -42,7 +42,7 @@ export default {
 };
 ```
 
-Then run `cem analyze`. The Custom Elements Manifest is written as usual, with no `x-ssr`, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
+Then run `cem analyze`. The Custom Elements Manifest is written as usual, and the SSR manifest is written to `output`. The file is written in the analyzer's `packageLinkPhase`, once every tag is known.
 
 
 ## Metadata
@@ -82,7 +82,7 @@ The schema for this file ships with the package, at `@wc-toolkit/cem-ssr-metadat
 
 The option `output` sets where the file is written, relative to the working directory. The default is `./ssr-manifest.json`. Pass `false` to write no file.
 
-`reduceManifest` converts a manifest whose declarations already have `x-ssr` into the SSR manifest format, for example a hand-written manifest. It returns the object that `writeReducedManifest` writes:
+`reduceManifest` converts a Custom Elements Manifest whose declarations already carry SSR metadata into the SSR manifest format, for example a hand-written manifest. It returns the object that `writeReducedManifest` writes:
 
 ```js
 import { reduceManifest } from "@wc-toolkit/cem-ssr-metadata";

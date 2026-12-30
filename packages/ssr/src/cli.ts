@@ -5,8 +5,10 @@ import { parseArgs } from "node:util";
 import { buildArtifact, buildServerComponents } from "./build.js";
 import { join } from "node:path";
 import { runDoctor, type Finding } from "./doctor.js";
+import { writeInit, type Bundler } from "./init.js";
 
 const USAGE = `Usage:
+  wc-ssr init [--bundler none|vite|webpack|esbuild] [--force]
   wc-ssr build <entry> [--out-dir dist] [--manifest ssr-manifest.json] [--lit]
   wc-ssr artifact <bundle> [--out-dir dist] [--manifest ssr-manifest.json]
   wc-ssr doctor [--manifest ssr-manifest.json] [--components dist/ssr-components.js] [--html page.html]
@@ -15,6 +17,8 @@ build      Bundles the components for the server and writes ssr-components.js an
            Uses the manifest in the working directory when there is one. Lit is detected from the manifest.
 artifact   Compiles a server bundle that another build tool already wrote (an IIFE, such as Vite library mode
            with the iife format) into ssr-components.wcssr, then runs the doctor on it.
+init       Writes a starter component, a starter server, and the build config for the bundler you use (none uses
+           wc-ssr build). Existing files are kept unless --force is given. Scripts are added to package.json.
 doctor     Checks the manifest, the server bundle, and optionally a page, and reports problems.
            Exits 1 when it finds an error.`;
 
@@ -23,6 +27,10 @@ const MARKS: Record<Finding["level"], string> = { ok: "✓", info: "·", warn: "
 function report(findings: Finding[]): number {
   for (const finding of findings) console.log(`${MARKS[finding.level]} ${finding.message}`);
   return findings.some((finding) => finding.level === "error") ? 1 : 0;
+}
+
+function bundlerPackages(bundler: Bundler): string[] {
+  return { none: ["esbuild"], esbuild: ["esbuild"], vite: ["vite"], webpack: ["webpack", "webpack-cli"] }[bundler];
 }
 
 async function manifestUses(path: string, framework: string): Promise<boolean> {
@@ -36,6 +44,8 @@ async function main(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       "out-dir": { type: "string", default: "dist" },
+      bundler: { type: "string", default: "none" },
+      force: { type: "boolean", default: false },
       manifest: { type: "string", default: "ssr-manifest.json" },
       components: { type: "string" },
       html: { type: "string" },
@@ -47,6 +57,21 @@ async function main(argv: string[]): Promise<number> {
   if (values.help || command === undefined) {
     console.log(USAGE);
     return values.help ? 0 : 1;
+  }
+
+  if (command === "init") {
+    const bundlers = ["none", "vite", "webpack", "esbuild"];
+    if (!bundlers.includes(values.bundler)) {
+      console.error(`wc-ssr: --bundler must be one of ${bundlers.join(", ")}.`);
+      return 1;
+    }
+    const result = await writeInit(process.cwd(), values.bundler as Bundler, values.force);
+    for (const path of result.written) console.log(`wrote ${path}`);
+    for (const path of result.skipped) console.log(`kept ${path} (exists; use --force to overwrite)`);
+    if (result.scripts.length > 0) console.log(`added scripts to package.json: ${result.scripts.join(", ")}`);
+    console.log(`\nNext: npm install @wc-toolkit/ssr ${bundlerPackages(values.bundler as Bundler).join(" ")}`);
+    console.log(`      npm run ssr:build && npm run ssr:start`);
+    return 0;
   }
 
   if (command === "doctor") {
