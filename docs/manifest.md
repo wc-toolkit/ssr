@@ -31,7 +31,7 @@ export default {
 };
 ```
 
-Run `cem analyze` (or your cem-generator build). The SSR manifest is written to `./ssr-manifest.json`. A Custom Elements Manifest has no SSR metadata, so pass the SSR manifest, not `custom-elements.json`.
+Run `cem generate` for the cem-generator config, or `cem analyze` for the analyzer config. Each run writes the SSR manifest to `./ssr-manifest.json`. A Custom Elements Manifest has no SSR metadata, so pass the SSR manifest, not `custom-elements.json`.
 
 Pass the manifest to `createSsr`:
 

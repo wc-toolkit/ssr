@@ -14,16 +14,16 @@ Both entries apply the same classification rules. The generator entry also resol
 ## cem-generator
 
 ```js
-import { generateCem } from "@wc-toolkit/cem-generator";
+// cem-generator.config.mjs
 import { ssrMetadataGeneratorPlugin } from "@wc-toolkit/cem-ssr-metadata/generator";
 
-const manifest = generateCem({
+export default {
   tsConfigPath: "tsconfig.json",
   plugins: [ssrMetadataGeneratorPlugin({ output: "dist/ssr-manifest.json" })],
-});
+};
 ```
 
-The SSR manifest is written when `generateCem` runs, and the returned manifest has no `x-ssr`.
+Then run `cem generate`, which reads the config. The SSR manifest is written to `output` when the generator runs, and the Custom Elements Manifest has no `x-ssr`. To generate from code instead, call `generateCem` with the same config object.
 
 The generator entry needs cem-generator 1.x, which uses the TypeScript 7.1 compiler API and passes it to plugins as `context.typescript` and `context.checker`. The plugin takes its TypeScript API from those fields, so it doesn't depend on a specific TypeScript version. Earlier cem-generator versions are not compatible with this entry.
 
