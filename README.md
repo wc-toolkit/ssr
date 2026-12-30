@@ -29,7 +29,7 @@ npx wc-ssr build wc/components.js
 node server.mjs
 ```
 
-The steps below show each part.
+The steps below show each part. To write these files for you, run `npx wc-ssr init`. Add `--bundler vite`, `webpack`, or `esbuild` if your project uses one of those.
 
 ### 1. Install
 
