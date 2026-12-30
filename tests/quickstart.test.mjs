@@ -59,7 +59,9 @@ test("the Quick start's commands and files produce the page it promises", async 
         for (const command of block.code.split("\n").map((line) => line.trim()).filter(Boolean)) {
           if (command.startsWith("npm install")) continue;
           if (command.startsWith("node ")) {
-            server = spawn("sh", ["-c", command], { cwd: dir, env });
+            // Start node directly. Through sh, killing the wrapper can leave the server running with its output
+            // pipe open, and node --test then waits forever.
+            server = spawn(process.execPath, command.slice("node ".length).split(" "), { cwd: dir, env, stdio: "ignore" });
           } else {
             execFileSync("sh", ["-c", command], { cwd: dir, env, stdio: "pipe" });
           }
