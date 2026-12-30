@@ -10,7 +10,7 @@ The renderer is framework-agnostic. It runs your component bundle in a sandboxed
 npm install @wc-toolkit/ssr
 ```
 
-You also need your components, bundled as one IIFE script that calls `customElements.define`. Any bundler that can emit an IIFE works.
+You also need your components, bundled as one IIFE script that calls `customElements.define`. The quickest way is `npx wc-ssr build wc/components.js`, which bundles with esbuild, writes the server bundle and artifact to `dist/`, and runs the checks. Any bundler that can emit an IIFE works too, with a plugin for Vite, webpack, or esbuild (see [Vite](#vite)).
 
 An SSR manifest (`ssr-manifest.json`) is optional. It is a JSON object from tag name to that element's metadata. Without one, every element the components define renders as `minimal`. A manifest adds per-element metadata: full-tier rendering, nested dependencies, light DOM and ancestor access. It also limits rendering to the elements it lists. Generate it with [`@wc-toolkit/cem-ssr-metadata`](../cem-ssr-metadata/README.md), or write it by hand. A Custom Elements Manifest carries no SSR metadata, so it can't be passed here.
 

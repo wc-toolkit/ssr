@@ -19,7 +19,15 @@ It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and V
 
 ## Quick start
 
-This takes about five minutes and needs Node 24 or later.
+This takes about five minutes and needs Node 24 or later. Once the three files below exist, the whole path is three commands:
+
+```sh
+npm install @wc-toolkit/ssr esbuild
+npx wc-ssr build wc/components.js
+node server.mjs
+```
+
+The steps below show each part.
 
 ### 1. Install
 
@@ -27,7 +35,7 @@ This takes about five minutes and needs Node 24 or later.
 npm install @wc-toolkit/ssr esbuild
 ```
 
-`esbuild` is used by `wc-ssr build`. Any bundler that can emit an IIFE works, but `wc-ssr build` uses esbuild.
+`esbuild` is the bundler that `wc-ssr build` uses. It's an optional peer dependency, so install it alongside the package.
 
 ### 2. Build your components
 
@@ -89,6 +97,27 @@ node server.mjs
 Open http://localhost:3000. View the page source: `<my-counter>` contains a `<template shadowrootmode="open">` with `Count: 3` already in it.
 
 To check a project, run `npx wc-ssr doctor`. It compares the manifest with the server bundle and renders a page if you pass `--html`. `wc-ssr build` runs the same checks when it finds a manifest.
+
+## Bundlers
+
+If your project already builds with a bundler, add the matching plugin to the server build instead of running `wc-ssr build`. Each one sets Lit's `isServer` flag, stubs the browser globals the tier doesn't provide, writes `ssr-components.wcssr`, and runs the doctor. Use a build that writes one IIFE file.
+
+- **Vite**: `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, in a library-mode build with `formats: ["iife"]`. See [Vite](packages/ssr/README.md#vite).
+- **webpack**: `new WcSsrWebpackPlugin()` from `@wc-toolkit/ssr/webpack`, in a build with one chunk. See [webpack](packages/ssr/README.md#webpack).
+- **esbuild**: `wcSsrEsbuildPlugin()` from `@wc-toolkit/ssr/build`, in a build with `outfile`:
+
+```js
+import { build } from "esbuild";
+import { wcSsrEsbuildPlugin } from "@wc-toolkit/ssr/build";
+
+await build({
+  entryPoints: ["wc/components.js"],
+  bundle: true,
+  format: "iife",
+  outfile: "dist/ssr-components.js",
+  plugins: [wcSsrEsbuildPlugin()],
+});
+```
 
 ## Manifest
 
