@@ -63,13 +63,25 @@ test("the TanStack Start recipe rewrites the response returned by next()", async
 
 test("solidStartMiddleware renders the body from next() using the headers on event.res", async () => {
   const middleware = solidStartMiddleware(ssr);
-  const event = { res: { headers: new Headers({ "content-type": "text/html", "content-length": "99" }), status: 201 } };
+  const event = {
+    res: {
+      headers: new Headers({
+        "content-type": "text/html",
+        "content-length": "99",
+        "content-encoding": "gzip",
+        etag: '"original"',
+      }),
+      status: 201,
+    },
+  };
   const response = await middleware(event, async () => ({
     body: new Response('<my-counter start="4"></my-counter>').body,
   }));
   assert.ok(response instanceof Response);
   assert.equal(response.status, 201);
   assert.equal(response.headers.get("content-length"), null);
+  assert.equal(response.headers.get("content-encoding"), null);
+  assert.equal(response.headers.get("etag"), null);
   assert.match(await response.text(), /count: 4/);
 });
 

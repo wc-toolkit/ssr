@@ -45,7 +45,7 @@ const html = ssr.render(pageHtml);
 
 `createSsr` returns a `ProfiledSsr`. Use `render` in production. `renderProfiled` returns the same HTML plus timings for diagnosis, and adds overhead.
 
-`render(html, { state })` overrides the default state for one render.
+`render(html, { state })` overrides the default state for one render. State is keyed by tag name and applies to every instance of that tag in the render.
 
 ### Options
 
@@ -54,7 +54,7 @@ const html = ssr.render(pageHtml);
 | `components` | `string`                                                      | The bundled component JavaScript. Required unless `artifact` is given.                                                                                                                                             |
 | `artifact`   | `Uint8Array`                                                  | A bundle from `compileComponents`. Skips compiling the source on the first render. See [Precompiled components](#precompiled-components).                                                                          |
 | `manifest`   | `object` or `string`                                          | Optional. Without it, every element the components define renders as `minimal`. With it, only the elements it lists are rendered.                                                                                   |
-| `state`      | `Record<string, unknown>`                                     | Props keyed by tag name. Applied to every instance of that element.                                                                                                                                                 |
+| `state`      | `Record<string, unknown>`                                     | Default props keyed by tag name. Applied to every instance of that element; a render can override them.                                                                                                                                                 |
 | `limits`     | `{ timeoutMs, memoryBytes }`                                  | Optional. Caps each render's time and memory. Defaults: `5000` ms and 64 MiB; set either to `false` to disable it. See [Resource limits](#resource-limits).                                                         |
 | `onWarning`  | `(message) => void` or `false`                                | Optional. Called once per tag a render leaves for the client because the manifest doesn't list it. Defaults to `console.warn`. `false` turns it off. Has no effect without a manifest. |
 | `wasm`       | `WebAssembly.Module`, `BufferSource`, or a promise for either | Optional in Node, where the bundled module is loaded for you (`dist/node.js`). Required on edge runtimes, which cannot read files. Pass a `WebAssembly.Module` on those runtimes if they cannot compile from bytes. |
@@ -107,7 +107,7 @@ On other runtimes, call `compileComponents({ wasm, components })` at build time 
 
 ### Init
 
-`wc-ssr init` writes a starter component (`wc/components.js`), a starter server (`server.mjs`), and the build config for the bundler you use. Use `--bundler none` (the default), `vite`, `webpack`, or `esbuild`. It adds `ssr:build` and `ssr:start` scripts to `package.json` and keeps any scripts you already have. A file that already exists is kept unless you pass `--force`.
+`wc-ssr init` writes a starter component (`wc/components.js`), a starter server (`server.mjs`), and the build config for the bundler you use. Use `--bundler none` (the default), `vite`, `webpack`, or `esbuild`. It adds `ssr:build` and `ssr:start` scripts to `package.json` and keeps any scripts you already have. A file that already exists is kept unless you pass `--force`. The suggested install and run commands follow the `packageManager` field or existing lockfile, falling back to npm.
 
 ```sh
 npx wc-ssr init --bundler vite
@@ -249,6 +249,8 @@ Import from `@wc-toolkit/ssr/middleware`:
 - `nitroRenderHook(ssr)`: `nitroApp.hooks.hook("render:response", nitroRenderHook(ssr))` for Nuxt and other Nitro apps.
 - `eleventyTransform(ssr)`: `eleventyConfig.addTransform("ssr", eleventyTransform(ssr))`. Renders `.html` outputs only.
 
+`renderResponse(ssr, response, { state })` accepts per-response state, overriding the renderer's default for this response. State is keyed by tag and applied to every instance of that tag. `renderResponse` and `solidStartMiddleware` buffer the complete HTML body, so they are not suitable for streaming responses. When these helpers rewrite a response, they remove stale representation headers such as `content-length`, `content-encoding`, `content-range`, `etag`, and `last-modified`.
+
 Next.js middleware cannot rewrite the body of a page that Next renders itself. Serve the page from a route handler and pass its response to `renderResponse`.
 
 ```js
@@ -306,7 +308,7 @@ The preset returns:
 - `renderPage(html, { state, wasm })`: renders the page. `state` is per render. `wasm` overrides the preset's module for one render.
 - `getSsr(wasm?)`: the underlying `ProfiledSsr`, created on first use.
 - `head()`: the hydration script for the page head, chosen by the preset's `hydration` option (see [Hydration](#hydration)).
-- `middleware.response(response, { wasm })`: rewrites an HTML response, as in `renderResponse`.
+- `middleware.response(response, { wasm, state })`: rewrites an HTML response, as in `renderResponse`; `state` is per response.
 
 Renderers are cached per `wasm` module, so a second module gets its own renderer instead of reusing the first. Pass the same module object each time, or the cache will not hit. A renderer that fails to create (for example, invalid options) is not cached, so the next call tries again.
 

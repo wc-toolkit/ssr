@@ -24,9 +24,35 @@ test("a hand-written Ssr with only render works with the middleware helpers", as
   );
   assert.equal(await response.text(), "<p data-handwritten>hi</p>");
 
-  const handler = async (request) =>
-    renderResponse(handwritten, await new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
+  const handler = async () =>
+    renderResponse(handwritten, new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
   assert.equal(await (await handler(new Request("http://localhost/"))).text(), "<p data-handwritten>x</p>");
+});
+
+test("renderResponse accepts per-response state and removes stale representation headers", async () => {
+  const cardManifest = ssrManifest([{ kind: "class", name: "MyCard", tagName: "my-card", "x-ssr": { dependencies: [] } }]);
+  const ssr = await createTestSsr({ manifest: cardManifest, components });
+  const page = "<my-card></my-card>";
+  const response = await renderResponse(
+    ssr,
+    new Response(page, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-length": "17",
+        "content-encoding": "gzip",
+        etag: '"original"',
+        "last-modified": "Wed, 21 Oct 2015 07:28:00 GMT",
+        "content-range": "bytes 0-16/17",
+        "accept-ranges": "bytes",
+      },
+    }),
+    { state: { "my-card": { items: ["from this request"] } } },
+  );
+
+  assert.match(await response.text(), /<li>from this request<\/li>/);
+  for (const header of ["content-length", "content-encoding", "etag", "last-modified", "content-range", "accept-ranges"]) {
+    assert.equal(response.headers.get(header), null, `${header} is removed after rewriting`);
+  }
 });
 
 test("the real renderer works through renderResponse exactly as a plain Ssr would", async () => {

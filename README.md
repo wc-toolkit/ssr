@@ -10,7 +10,9 @@ It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and V
 
 | You are | Start here |
 | --- | --- |
-| Rendering plain custom elements | [Quick start](#quick-start) |
+| Adding SSR to an existing app (or setting it up with an agent) | [Existing-app setup](docs/agent-setup.md) |
+| Rendering plain custom elements in a new server | [Quick start](#quick-start) |
+| Using a component library that ships an SSR preset | [Component library presets](packages/ssr/README.md#component-library-presets) |
 | Hydrating the client after the server render | [Hydration](docs/hydration.md) |
 | Rendering Lit, FAST, Stencil, LWC, Preact, Solid, Svelte, or Vue elements | [Frameworks](#frameworks) |
 | Writing the manifest | [Manifest](docs/manifest.md) |
@@ -146,7 +148,7 @@ Static output works too. Astro and 11ty can render at build time, so the prerend
 
 ## API
 
-The main functions are `createSsr(options)`, which returns a renderer, and `ssr.render(html, { state })`. Create the renderer once at startup and reuse it for every request. Errors are thrown as `SsrError`.
+The main functions are `createSsr(options)`, which returns a renderer, and `ssr.render(html, { state })`. Create the renderer once at startup and reuse it for every request. `renderResponse(ssr, response, { state })` applies request-specific state when rewriting an HTML response. Errors are thrown as `SsrError`.
 
 The full option table, the CLI, precompiled components, presets, and the middleware are in the [`@wc-toolkit/ssr` README](packages/ssr/README.md).
 
@@ -159,6 +161,7 @@ The full option table, the CLI, precompiled components, presets, and the middlew
 
 ## Documentation
 
+- [Existing-app setup](docs/agent-setup.md): a focused workflow for developers and agents integrating SSR into an existing app.
 - [Framework guides](docs/frameworks.md): setup for each framework, and the server framework examples.
 - [Manifest](docs/manifest.md), [Hydration](docs/hydration.md), and [Limits](docs/limits.md).
 - [`@wc-toolkit/ssr` README](packages/ssr/README.md): the full API, the CLI, precompiled components, hydration, and component library presets.

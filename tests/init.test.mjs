@@ -34,7 +34,9 @@ test("init with no bundler writes a starter that builds and renders with the REA
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "app", scripts: { test: "echo keep" } }, null, 2));
   const env = { ...process.env, PATH: `${join(dir, "node_modules/.bin")}:${process.env.PATH}` };
 
-  await execFileAsync(process.execPath, [cli, "init"], { cwd: dir, env });
+  const { stdout } = await execFileAsync(process.execPath, [cli, "init"], { cwd: dir, env });
+  assert.match(stdout, /npm install @wc-toolkit\/ssr/);
+  assert.match(stdout, /npm install --save-dev esbuild/);
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
   assert.equal(pkg.scripts.test, "echo keep", "existing scripts are kept");
   assert.equal(pkg.scripts["ssr:build"], "wc-ssr build wc/components.js");
@@ -86,6 +88,25 @@ test("init for each bundler writes that bundler's build config and its script", 
     assert.ok(result.written.includes(file), `${bundler} writes ${file}`);
     assert.match(readFileSync(join(dir, file), "utf8"), plugin);
     assert.equal(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts["ssr:build"], script);
+  }
+});
+
+test("init prints install and run commands for the package manager already in use", async () => {
+  const cases = [
+    { packageManager: "pnpm@12.0.0", command: "pnpm", devFlag: "-D" },
+    { lockfile: "yarn.lock", command: "yarn", devFlag: "-D" },
+    { lockfile: "bun.lock", command: "bun", devFlag: "-d" },
+  ];
+
+  for (const { packageManager, lockfile, command, devFlag } of cases) {
+    const dir = scratch(`wc-ssr-init-${command}-`);
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "app", ...(packageManager && { packageManager }) }));
+    if (lockfile) writeFileSync(join(dir, lockfile), "");
+
+    const { stdout } = await execFileAsync(process.execPath, [cli, "init"], { cwd: dir });
+    assert.match(stdout, new RegExp(`Next: ${command} add @wc-toolkit/ssr`));
+    assert.match(stdout, new RegExp(`${command} add ${devFlag} esbuild`));
+    assert.match(stdout, new RegExp(`${command} run ssr:build && ${command} run ssr:start`));
   }
 });
 

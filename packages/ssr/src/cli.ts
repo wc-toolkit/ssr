@@ -29,8 +29,37 @@ function report(findings: Finding[]): number {
   return findings.some((finding) => finding.level === "error") ? 1 : 0;
 }
 
+type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
+
 function bundlerPackages(bundler: Bundler): string[] {
   return { none: ["esbuild"], esbuild: ["esbuild"], vite: ["vite"], webpack: ["webpack", "webpack-cli"] }[bundler];
+}
+
+async function detectPackageManager(dir: string): Promise<PackageManager> {
+  const packageJson = join(dir, "package.json");
+  if (existsSync(packageJson)) {
+    const pkg = JSON.parse(await readFile(packageJson, "utf8")) as { packageManager?: string };
+    const declared = pkg.packageManager?.split("@")[0];
+    if (declared === "npm" || declared === "pnpm" || declared === "yarn" || declared === "bun") return declared;
+  }
+
+  for (const [manager, lockfile] of [
+    ["pnpm", "pnpm-lock.yaml"],
+    ["yarn", "yarn.lock"],
+    ["bun", "bun.lock"],
+    ["bun", "bun.lockb"],
+    ["npm", "package-lock.json"],
+  ] as const) {
+    if (existsSync(join(dir, lockfile))) return manager;
+  }
+  return "npm";
+}
+
+function installCommands(manager: PackageManager, bundler: Bundler): string[] {
+  const packages = bundlerPackages(bundler);
+  const add = manager === "npm" ? "npm install" : `${manager} add`;
+  const addDev = manager === "npm" ? "npm install --save-dev" : `${manager} add ${manager === "bun" ? "-d" : "-D"}`;
+  return [`${add} @wc-toolkit/ssr`, `${addDev} ${packages.join(" ")}`];
 }
 
 async function manifestUses(path: string, framework: string): Promise<boolean> {
@@ -69,8 +98,11 @@ async function main(argv: string[]): Promise<number> {
     for (const path of result.written) console.log(`wrote ${path}`);
     for (const path of result.skipped) console.log(`kept ${path} (exists; use --force to overwrite)`);
     if (result.scripts.length > 0) console.log(`added scripts to package.json: ${result.scripts.join(", ")}`);
-    console.log(`\nNext: npm install @wc-toolkit/ssr ${bundlerPackages(values.bundler as Bundler).join(" ")}`);
-    console.log(`      npm run ssr:build && npm run ssr:start`);
+    const manager = await detectPackageManager(process.cwd());
+    const [installRuntime, installBundler] = installCommands(manager, values.bundler as Bundler);
+    console.log(`\nNext: ${installRuntime}`);
+    console.log(`      ${installBundler}`);
+    console.log(`      ${manager} run ssr:build && ${manager} run ssr:start`);
     return 0;
   }
 

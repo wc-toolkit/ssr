@@ -24,7 +24,7 @@ export interface Preset {
   head(): string;
   middleware: {
     /** Rewrites an HTML response body. Other responses pass through unchanged. */
-    response(response: Response, options?: { wasm?: SsrOptions["wasm"] }): Promise<Response>;
+    response(response: Response, options?: PresetRenderOptions): Promise<Response>;
   };
 }
 
@@ -61,7 +61,7 @@ export function createPresetWith(
       head: () => hydrationScript({ manifest: options.manifest, mode: hydration }),
       middleware: {
         async response(response, middlewareOptions) {
-          return renderResponse(await getSsr(middlewareOptions?.wasm), response);
+          return renderResponse(await getSsr(middlewareOptions?.wasm), response, middlewareOptions);
         },
       },
     };

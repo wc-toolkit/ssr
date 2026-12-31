@@ -1,18 +1,20 @@
 # Framework guides
 
-Recipes for running `@wc-toolkit/ssr` in each framework and component library. Start with the [Quick start](../README.md#quick-start) if you haven't rendered a page yet, and see [Hydration](../README.md#hydration) for how the browser should treat the server markup.
+Recipes for running `@wc-toolkit/ssr` in each framework and component library. For an existing app, first check whether your component library provides an SSR preset; the [Quick start](../README.md#quick-start) is for trying a standalone server. See [Hydration](../README.md#hydration) for how the browser should treat the server markup.
 
 Each framework has a runnable app in `examples/`. The [server frameworks](#server-frameworks) table lists them.
 
 ## Use it in a framework
 
-The components in these sections come from an npm package. Install the package, plus its framework runtime if it has one, then bundle an entry file that imports it. Your bundler resolves the package from `node_modules`, so the bundle contains the package's code. The same bundle serves the renderer and the browser.
+First check whether your component package provides an SSR entry or preset (for example, `@acme/ui/ssr`). Prefer it: the library can bundle its components and manifest once and expose a small API such as `renderPage`, `head`, and `middleware`, leaving the app to connect one framework hook. See [Component library presets](../packages/ssr/README.md#component-library-presets).
+
+The recipes below show the lower-level setup for packages without a preset. In those examples, components come from an npm package. Install the package, plus its framework runtime if it has one, then bundle an entry file that imports it. Your bundler resolves the package from `node_modules`, so the bundle contains the package's code. The same bundle serves the renderer and the browser.
 
 The framework sections use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags. The runnable examples in `examples/` import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same two tags.
 
 If the package ships an SSR manifest, import it directly. The package must export it in its `exports` map (`"./ssr-manifest.json": "./ssr-manifest.json"`). Without a manifest, every element renders as `minimal`. A package that ships only a Custom Elements Manifest can write its SSR manifest with `cem-ssr-metadata`, or by hand.
 
-The framework helpers live under `@wc-toolkit/ssr/middleware`. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
+The framework helpers live under `@wc-toolkit/ssr/middleware`. `renderResponse(ssr, response, { state })` accepts per-request state, keyed by tag and applied to every instance of that tag. It buffers the entire HTML response body, so use it only on a non-streaming response. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
 
 In Node, `createSsr` loads the wasm for you. Servers that bundle their code (Astro, SvelteKit, Next.js, and Nitro-based apps such as Nuxt, SolidStart, and TanStack Start) can't find it next to the bundle, so the examples pass `wasm` explicitly. Edge runtimes always need it passed in. See [Nitro and bundled servers](#nitro-and-bundled-servers).
 
@@ -141,7 +143,7 @@ Load the bundle after the markup in `src/app.html`, and use the tags in a route:
 <acme-counter start="3"></acme-counter>
 ```
 
-`renderResponse` rewrites only `text/html` responses, and it renders with the default `state` passed to `createSsr`. For per-request props, render the page in a route with `ssr.render(html, { state })` instead.
+`renderResponse` rewrites only `text/html` responses, and it renders with the default `state` passed to `createSsr`. For per-request props, pass a third argument: `renderResponse(ssr, response, { state: { "acme-card": { items } } })`. The state is keyed by tag and applies to every instance of that tag. `renderResponse` buffers the full response body, so do not use it on a streaming response.
 
 ### Next.js
 
@@ -551,7 +553,7 @@ Load the bundle in the browser from `src/entry-server.tsx`, inside the document 
 <script src="/components.js"></script>
 ```
 
-SolidStart's `next()` resolves to `{ body }`, not a `Response`, with the status and headers on `event.res`. That's why `solidStartMiddleware` reads the body itself rather than calling `renderResponse`.
+SolidStart's `next()` resolves to `{ body }`, not a `Response`, with the status and headers on `event.res`. That's why `solidStartMiddleware` reads the body itself rather than calling `renderResponse`. It buffers the body and uses the renderer's default state; for request-specific state, use a custom middleware that calls `ssr.render(body, { state })` before returning the rewritten response.
 
 ### React Router (v8 framework mode)
 

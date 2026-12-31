@@ -61,12 +61,20 @@ test("the main entry requires wasm, the Node entry loads the bundled module", as
   assert.equal(await createNodePreset({ manifest, components }).renderPage(counter), rendered);
 });
 
-test("middleware.response rewrites HTML and passes other responses through", async () => {
+test("middleware.response rewrites HTML, accepts per-response state, and passes other responses through", async () => {
   const preset = createPreset({ wasm, manifest, components });
   const html = await preset.middleware.response(
     new Response(`<main>${counter}</main>`, { headers: { "content-type": "text/html" } }),
   );
   assert.equal(await html.text(), `<main>${rendered}</main>`);
+
+  const cardManifest = ssrManifest([{ kind: "class", name: "MyCard", tagName: "my-card", "x-ssr": { dependencies: [] } }]);
+  const cards = createPreset({ wasm, manifest: cardManifest, components });
+  const cardResponse = await cards.middleware.response(
+    new Response("<my-card></my-card>", { headers: { "content-type": "text/html" } }),
+    { state: { "my-card": { items: ["from preset state"] } } },
+  );
+  assert.match(await cardResponse.text(), /<li>from preset state<\/li>/);
 
   const json = await preset.middleware.response(
     new Response('{"ok":true}', { headers: { "content-type": "application/json" } }),

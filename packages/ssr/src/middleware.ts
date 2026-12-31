@@ -1,13 +1,31 @@
-import type { Ssr } from "./index.js";
+import type { RenderOptions, Ssr } from "./index.js";
+
+const STALE_REPRESENTATION_HEADERS = [
+  "accept-ranges",
+  "content-digest",
+  "content-encoding",
+  "content-length",
+  "content-md5",
+  "content-range",
+  "digest",
+  "repr-digest",
+  "etag",
+  "last-modified",
+];
+
+function rewrittenHeaders(headers: Headers): Headers {
+  const rewritten = new Headers(headers);
+  for (const header of STALE_REPRESENTATION_HEADERS) rewritten.delete(header);
+  return rewritten;
+}
 
 /** Renders an HTML response body. Other responses pass through unchanged. */
-export async function renderResponse(ssr: Ssr, response: Response): Promise<Response> {
+export async function renderResponse(ssr: Ssr, response: Response, options?: RenderOptions): Promise<Response> {
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("text/html") || response.body === null) return response;
 
-  const headers = new Headers(response.headers);
-  headers.delete("content-length");
-  const html = ssr.render(await response.text());
+  const headers = rewrittenHeaders(response.headers);
+  const html = ssr.render(await response.text(), options);
   return new Response(html, { status: response.status, statusText: response.statusText, headers });
 }
 
@@ -29,9 +47,7 @@ export function solidStartMiddleware(
     if (!(headers.get("content-type") ?? "").includes("text/html") || result.body === undefined) return result;
 
     const html = await new Response(result.body as BodyInit).text();
-    const outHeaders = new Headers(headers);
-    outHeaders.delete("content-length");
-    return new Response(ssr.render(html), { status: event.res?.status, headers: outHeaders });
+    return new Response(ssr.render(html), { status: event.res?.status, headers: rewrittenHeaders(headers) });
   };
 }
 

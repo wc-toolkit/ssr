@@ -66,6 +66,7 @@ Read the relevant doc before you change its area. Each is a few minutes of readi
 
 - `CONTRIBUTING.md` (root and per package): setup, layout, and rules for each package.
 - `EXPLAINER.md`: design, render pipeline, and tier selection.
+- `docs/agent-setup.md`: agent-oriented workflow for adding SSR to an existing app.
 - `docs/frameworks.md`: framework and component-library setup guides.
 - `docs/engine.md`: how the renderer works, for debugging render output.
 - `docs/ssr-comparison.md`: what ssr, Lit SSR, FAST, WebUI, and Stencil do differently.
