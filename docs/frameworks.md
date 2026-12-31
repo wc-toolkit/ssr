@@ -6,7 +6,7 @@ Each framework has a runnable app in `examples/`. The [server frameworks](#serve
 
 ## Use it in a framework
 
-First check whether your component package provides an SSR entry or preset (for example, `@acme/ui/ssr`). Prefer it: the library can bundle its components and manifest once and expose a small API such as `renderPage`, `head`, and `middleware`, leaving the app to connect one framework hook. See [Component library presets](../packages/ssr/README.md#component-library-presets).
+First check whether your component package provides an SSR entry or preset (for example, `@acme/ui/ssr`). Prefer it: the library can bundle its components and manifest once and expose a small API such as `renderPage`, `head`, and `middleware`, leaving the app to connect one framework hook. See the [library preset guide](library-presets.md).
 
 The recipes below show the lower-level setup for packages without a preset. In those examples, components come from an npm package. Install the package, plus its framework runtime if it has one, then bundle an entry file that imports it. Your bundler resolves the package from `node_modules`, so the bundle contains the package's code. The same bundle serves the renderer and the browser.
 

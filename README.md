@@ -12,13 +12,13 @@ It works with Vanilla, Lit, FAST, Stencil, LWC, and Preact, Solid, Svelte, and V
 | --- | --- |
 | Adding SSR to an existing app (or setting it up with an agent) | [Existing-app setup](docs/agent-setup.md) |
 | Rendering plain custom elements in a new server | [Quick start](#quick-start) |
-| Using a component library that ships an SSR preset | [Component library presets](packages/ssr/README.md#component-library-presets) |
+| Using a component library that ships an SSR preset | [Library presets](docs/library-presets.md) |
 | Hydrating the client after the server render | [Hydration](docs/hydration.md) |
 | Rendering Lit, FAST, Stencil, LWC, Preact, Solid, Svelte, or Vue elements | [Frameworks](#frameworks) |
 | Writing the manifest | [Manifest](docs/manifest.md) |
-| Building components with Vite, webpack, or esbuild | [Vite](packages/ssr/README.md#vite), [webpack](packages/ssr/README.md#webpack), and [esbuild](packages/ssr/README.md#esbuild) plugins |
-| Building a component library | [Component library presets](packages/ssr/README.md#component-library-presets) |
-| Running on Cloudflare Workers or Vercel Edge | [Edge runtimes](packages/ssr/README.md#edge-runtimes) |
+| Building components with Vite, webpack, or esbuild | [Component bundle guide](docs/component-bundles.md) |
+| Building a component library | [Library preset guide](docs/library-presets.md) |
+| Running on Cloudflare Workers or Vercel Edge | [Worker recipe](docs/frameworks.md#cloudflare-workers) and [Vercel Edge example](examples/vercel-edge/README.md) |
 | Checking what a limit or gap means for your components | [Limits](docs/limits.md) |
 
 ## Quick start
@@ -106,8 +106,8 @@ To check a project, run `npx wc-ssr doctor`. It compares the manifest with the s
 
 If your project already builds with a bundler, add the matching plugin to the server build instead of running `wc-ssr build`. Each one sets Lit's `isServer` flag, stubs the browser globals the tier doesn't provide, writes `ssr-components.wcssr`, and runs the doctor. Use a build that writes one IIFE file.
 
-- **Vite**: `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, in a library-mode build with `formats: ["iife"]`. See [Vite](packages/ssr/README.md#vite).
-- **webpack**: `new WcSsrWebpackPlugin()` from `@wc-toolkit/ssr/webpack`, in a build with one chunk. See [webpack](packages/ssr/README.md#webpack).
+- **Vite**: `wcSsrVitePlugin()` from `@wc-toolkit/ssr/vite`, in a library-mode build with `formats: ["iife"]`. See the [component bundle guide](docs/component-bundles.md#vite).
+- **webpack**: `new WcSsrWebpackPlugin()` from `@wc-toolkit/ssr/webpack`, in a build with one chunk. See the [component bundle guide](docs/component-bundles.md#webpack).
 - **esbuild**: `wcSsrEsbuildPlugin()` from `@wc-toolkit/ssr/build`, in a build with `outfile`:
 
 ```js
@@ -162,6 +162,8 @@ The full option table, the CLI, precompiled components, presets, and the middlew
 ## Documentation
 
 - [Existing-app setup](docs/agent-setup.md): a focused workflow for developers and agents integrating SSR into an existing app.
+- [Component bundle guide](docs/component-bundles.md): CLI, bundler plugins, artifacts, and diagnostics.
+- [Library preset guide](docs/library-presets.md): publish a batteries-included SSR entry from a component package.
 - [Framework guides](docs/frameworks.md): setup for each framework, and the server framework examples.
 - [Manifest](docs/manifest.md), [Hydration](docs/hydration.md), and [Limits](docs/limits.md).
 - [`@wc-toolkit/ssr` README](packages/ssr/README.md): the full API, the CLI, precompiled components, hydration, and component library presets.

@@ -54,4 +54,4 @@ From the repository root, `pnpm test` runs the analyzer tests and the rest of th
 
 ## Documentation
 
-If a rule changes, update the rules section of the [package README](README.md) so it matches `src/rules.ts`.
+If a rule changes, update the [classification reference](../../docs/manifest-classification.md) so it matches `src/rules.ts`, and keep the package README's summary links current.
