@@ -28,7 +28,7 @@ To build a server component bundle with `wc-ssr build`, also install esbuild:
 npm install -D esbuild
 ```
 
-The renderer needs one IIFE component bundle that calls `customElements.define`. An SSR manifest is optional. Without one, registered elements render on the minimal tier; with one, only listed tags render, using their per-element metadata. A Custom Elements Manifest is not an SSR manifest.
+The renderer needs one IIFE component bundle that calls `customElements.define`. An SSR manifest is optional. Without one, all registered elements render on the full tier as a compatibility-first fallback. With one, only listed tags render, using their per-element metadata. A Custom Elements Manifest is not an SSR manifest.
 
 ## Render a page
 
@@ -76,7 +76,7 @@ It rewrites HTML responses, passes other response types through, and removes sta
 | --- | --- |
 | `components` | IIFE component bundle. Required unless `artifact` is given. |
 | `artifact` | Precompiled `Uint8Array` from `compileComponents` or `wc-ssr artifact`. Pass instead of `components`, not with it. |
-| `manifest` | SSR metadata object or JSON string. Without one, elements use the minimal tier. |
+| `manifest` | SSR metadata object or JSON string. Without one, all registered elements use the full tier. |
 | `state` | Default props, keyed by tag name. Override per render with `render(html, { state })`. |
 | `limits` | Per-render limits. Defaults are 5 seconds and 64 MiB; set either limit to `false` to disable it. |
 | `onWarning` | Callback for elements omitted from a supplied manifest. Defaults to `console.warn`; pass `false` to silence it. |
@@ -125,7 +125,7 @@ This engine renders the server markup but does not emit the framework-specific m
 
 ## Rendering tiers and limits
 
-Manifest metadata selects `client-only`, `minimal`, or `full` rendering. One full-tier component makes the whole page use the full DOM shim. See the [manifest guide](../../docs/manifest.md) for metadata generation.
+With a manifest, per-element metadata selects `client-only`, `minimal`, or `full` rendering. One full-tier component makes the whole page use the full DOM shim. Without a manifest, the renderer uses full tier for all registered elements. Add a manifest to restrict rendering and tune per-element tiers; this costs about 9 ms per render on the full tier versus about 0.25 ms on minimal. See the [manifest guide](../../docs/manifest.md).
 
 Server renders do not deliver events, run timers, or fetch data. Fetch request data first and pass serializable props through `state`. `Intl` currently supports `NumberFormat`, not date/time formatting. See [known limits](../../docs/limits.md).
 

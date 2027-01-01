@@ -12,9 +12,9 @@ export interface SsrOptions {
    */
   wasm?: WebAssembly.Module | BufferSource | Promise<WebAssembly.Module | BufferSource>;
   /**
-   * Custom Elements Manifest with `x-ssr` metadata, as an object or JSON string. Optional:
-   * without one, every element the components define renders as `minimal`. With one, only
-   * the elements it lists are rendered.
+   * SSR manifest with per-element metadata, as an object or JSON string. Optional: without
+   * one, every element the components define renders on the `full` tier. With one, only the
+   * elements it lists are rendered.
    */
   manifest?: object | string;
   /**

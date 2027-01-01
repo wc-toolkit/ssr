@@ -14,7 +14,7 @@ const USAGE = `Usage:
   wc-ssr doctor [--manifest ssr-manifest.json] [--components dist/ssr-components.js] [--html page.html]
 
 build      Bundles the components for the server and writes ssr-components.js and ssr-components.wcssr.
-           Uses the manifest in the working directory when there is one. Lit is detected from the manifest.
+           Uses a manifest in the working directory when present. Without one, uses full tier and enables Lit's server flag.
 artifact   Compiles a server bundle that another build tool already wrote (an IIFE, such as Vite library mode
            with the iife format) into ssr-components.wcssr, then runs the doctor on it.
 init       Writes a starter component, a starter server, and the build config for the bundler you use (none uses
@@ -128,7 +128,7 @@ async function main(argv: string[]): Promise<number> {
     return 1;
   }
   const hasManifest = existsSync(values.manifest);
-  const lit = values.lit || (hasManifest && (await manifestUses(values.manifest, "lit")));
+  const lit = values.lit || !hasManifest || (await manifestUses(values.manifest, "lit"));
   const result = await buildServerComponents({ entry, outDir: values["out-dir"], lit, manifest: values.manifest });
   console.log(`wrote ${result.bundle}`);
   console.log(`wrote ${result.artifact} (${result.artifactBytes} bytes)${lit ? ", Lit server alias on" : ""}`);

@@ -36,6 +36,15 @@ test("buildServerComponents without lit leaves the alias out, so the bundle cann
   await assert.rejects(buildServerComponents({ entry, outDir: join(dir, "plain") }), /lit-html/);
 });
 
+test("wc-ssr build enables the Lit server flag when there is no manifest", async () => {
+  const outDir = join(dir, "cli-no-manifest");
+  const { stdout } = await execFileAsync(process.execPath, [cli, "build", entry, "--out-dir", outDir], { cwd: dir });
+  assert.match(stdout, /Lit server alias on/);
+  const components = readFileSync(join(outDir, "ssr-components.js"), "utf8");
+  const ssr = await createSsr({ wasm, components });
+  assert.match(ssr.render("<server-flag></server-flag>"), /<p>server<\/p>/);
+});
+
 test("the wc-ssr build command writes the bundle and the artifact", async () => {
   const outDir = join(dir, "cli");
   const { stdout } = await execFileAsync(process.execPath, [cli, "build", entry, "--out-dir", outDir, "--lit"]);

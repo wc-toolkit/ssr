@@ -12,7 +12,7 @@ The recipes below show the lower-level setup for packages without a preset. In t
 
 The framework sections use a placeholder package, `@acme/ui`, which defines `acme-counter` and `acme-card`. Substitute your package name and tags. The runnable examples in `examples/` import the in-repo `@wc-toolkit/ssr-example-ui` package, which defines the same two tags.
 
-If the package ships an SSR manifest, import it directly. The package must export it in its `exports` map (`"./ssr-manifest.json": "./ssr-manifest.json"`). Without a manifest, every element renders as `minimal`. A package that ships only a Custom Elements Manifest can write its SSR manifest with `cem-ssr-metadata`, or by hand.
+If the package ships an SSR manifest, import it directly. The package must export it in its `exports` map (`"./ssr-manifest.json": "./ssr-manifest.json"`). Without a manifest, every registered element renders on the full tier. A package that ships only a Custom Elements Manifest can write its SSR manifest with `cem-ssr-metadata`, or by hand; the manifest also limits rendering to its listed tags.
 
 The framework helpers live under `@wc-toolkit/ssr/middleware`. `renderResponse(ssr, response, { state })` accepts per-request state, keyed by tag and applied to every instance of that tag. It buffers the entire HTML response body, so use it only on a non-streaming response. Where a page doesn't use a helper, call `ssr.render(html, { state })` directly.
 

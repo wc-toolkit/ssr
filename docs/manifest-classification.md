@@ -13,7 +13,9 @@
 
 - `client-only` is used for unguarded `getContext` calls.
 - `full` is used when an element needs ancestor access; imports Preact, Solid, Svelte, or Vue; uses imperative DOM APIs such as `createElement`, `querySelector`, `appendChild`, or `insertBefore`; or uses Lit, FAST, or Stencil.
-- Other elements default to `minimal`.
+- Other elements default to `minimal` in the generated manifest.
+
+If no manifest is supplied to the renderer, it uses the full tier as a compatibility-first fallback instead. This makes the generated manifest an explicit optimization and allowlist.
 
 `ResizeObserver`, `IntersectionObserver`, `localStorage`, `sessionStorage`, and `requestAnimationFrame` are stubbed by the renderer and do not make an element `client-only`.
 

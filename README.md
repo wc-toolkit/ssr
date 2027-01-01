@@ -128,7 +128,7 @@ await build({
 | Framework        | Status                     | Example                                    | Notes                                                                                                      |
 | ---------------- | -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | Vanilla          | Works, minimal and full    | [Quick start](#quick-start)                | Plain custom elements. Minimal tier by default.                                                            |
-| Lit              | Works, full tier           | [Guide](docs/frameworks.md#lit)            | `wc-ssr build` sets Lit's `isServer` flag to `true` when the manifest lists a Lit element. Replace mode.   |
+| Lit              | Works, full tier           | [Guide](docs/frameworks.md#lit)            | `wc-ssr build` sets Lit's `isServer` flag from the manifest, or by default when no manifest is present. Replace mode. |
 | FAST             | Works, full tier           | [Guide](docs/frameworks.md#fast)           | Set `start` in the constructor. Keep mode.                                                                 |
 | Stencil          | Works, full tier           | [Guide](docs/frameworks.md#stencil)        | Build with Stencil's `dist-custom-elements` target. Replace mode.                                          |
 | LWC              | Works, full tier           | [Guide](docs/frameworks.md#lwc)            | Build with `@lwc/rollup-plugin`, synthetic shadow disabled. Keep mode.                                     |

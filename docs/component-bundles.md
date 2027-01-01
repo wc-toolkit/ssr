@@ -11,7 +11,7 @@ npm install @wc-toolkit/ssr esbuild
 npx wc-ssr build wc/components.js
 ```
 
-The command writes `dist/ssr-components.js` and `dist/ssr-components.wcssr`. It uses `ssr-manifest.json` from the current directory when present, enables Lit's server flag when the manifest lists Lit components, and runs the doctor.
+The command writes `dist/ssr-components.js` and `dist/ssr-components.wcssr`. When `ssr-manifest.json` is present, it uses that manifest and enables Lit's server flag when it lists Lit components. Without a manifest, it uses the full tier and enables Lit's server flag by default. The doctor runs when a manifest is present.
 
 The entry must be JavaScript. Compile `.svelte`, `.vue`, or other component sources with their framework compiler first, then bundle the compiled entry.
 

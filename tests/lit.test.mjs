@@ -22,6 +22,12 @@ test("hydrates Lit properties from state on the full tier", async () => {
   assert.match(html, /<p>count: <!--\?lit\$\d+\$-->5<\/p>/);
 });
 
+test("without a manifest, a Lit component renders on the full tier", async () => {
+  const ssr = await createTestSsr({ components: bundle });
+  const html = ssr.render('<lit-counter start="3"></lit-counter>');
+  assert.match(html, /<p>count: <!--\?lit\$\d+\$-->3<\/p>/);
+});
+
 test("Lit does not load on the minimal tier", async () => {
   const ssr = await createTestSsr({ manifest: litManifest("minimal"), components: bundle });
   assert.throws(() => ssr.render('<lit-counter start="3"></lit-counter>'), /document is not defined/);

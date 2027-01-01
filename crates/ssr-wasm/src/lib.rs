@@ -37,7 +37,7 @@ fn render_with_profiler(
     profiler: Profiler,
 ) -> Result<(String, Profiler), String> {
     let budget = Budget::start(limits);
-    // With no manifest loaded, every element the bundle defines renders as minimal.
+    // With no manifest, use the full DOM tier as the zero-config compatibility fallback.
     let loaded = manifest::loaded();
     let empty = Metadata::new();
     let manifest_metadata: &Metadata = loaded.as_deref().unwrap_or(&empty);
@@ -49,9 +49,8 @@ fn render_with_profiler(
     let rendered = || manifest_metadata.values().filter(|m| m.dom_complexity != manifest::DomComplexity::ClientOnly);
     let track_ancestors = rendered().any(|m| m.needs_ancestor_stack);
     // The ancestor chain is built in the DOM, so components that need it run on the full tier.
-    let full_tier = rendered().any(|m| {
-        m.dom_complexity == manifest::DomComplexity::Full || m.needs_ancestor_stack
-    });
+    let full_tier = loaded.is_none()
+        || rendered().any(|m| m.dom_complexity == manifest::DomComplexity::Full || m.needs_ancestor_stack);
     let engine = Engine::new(bundle, full_tier, profiler, &budget).map_err(|err| budget.explain(err))?;
     let defaults: Metadata = match &loaded {
         Some(_) => Metadata::new(),

@@ -62,7 +62,7 @@ test("the real renderer works through renderResponse exactly as a plain Ssr woul
   assert.equal(await response.text(), ssr.render(page));
 });
 
-test("without a manifest, every element the components define renders as minimal", async () => {
+test("without a manifest, every element the components define remains renderable", async () => {
   const ssr = await createSsr({ wasm, components });
   assert.equal(
     ssr.render('<my-counter start="3"></my-counter>'),

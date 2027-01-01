@@ -2,7 +2,7 @@
 
 The manifest tells the renderer how to handle each element. Most projects generate it with a CEM plugin. This page covers when you need one, how to write it, and how the plugins choose each value.
 
-Without a manifest, every element renders as `minimal`, a small DOM shim that handles simple components. The manifest is `ssr-manifest.json`, written by your manifest tool from the component source. It adds per-element metadata: the DOM tier, nested elements, light DOM and ancestor access, and static styles. It also limits rendering to the elements it lists. Any element without an entry is left for the client.
+Without a manifest, every registered element renders on the `full` tier, a compatibility-first fallback with a fuller DOM shim. A manifest is `ssr-manifest.json`, written from component source. It adds per-element metadata for tier selection, nested elements, light DOM, ancestor access, and static styles. It also acts as an allowlist: tags without entries are left for the client.
 
 Write it with one of the plugins in [`@wc-toolkit/cem-ssr-metadata`](../packages/cem-ssr-metadata/README.md):
 

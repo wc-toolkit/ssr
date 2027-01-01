@@ -122,7 +122,7 @@ flowchart TD
   client{"domComplexity = client-only?"} -.-> skip["Left untouched in the output"]
 ```
 
-If the manifest is missing, every component the bundle defines is treated as `minimal`. The metadata comes from `cem-ssr-metadata`, which classifies each class from source: which framework it uses, whether it reads light DOM, whether it needs the ancestor chain, and so on. A class-level `@ssr <mode>` JSDoc tag overrides the detected tier. The rules live in one file, `packages/cem-ssr-metadata/src/rules.ts`.
+If the manifest is missing, every component the bundle defines uses the full DOM tier as a compatibility-first fallback. A generated manifest supplies per-element metadata and limits rendering to its listed tags. `cem-ssr-metadata` classifies each class from source: framework, light DOM and ancestor needs, and more. A class-level `@ssr <mode>` JSDoc tag overrides the detected tier. The rules live in `packages/cem-ssr-metadata/src/rules.ts`.
 
 ## Hydration is your decision
 
