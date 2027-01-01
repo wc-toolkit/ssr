@@ -37,7 +37,10 @@ Create the renderer once at startup and reuse it. On Node, the package loads its
 ```js
 import { createSsr } from "@wc-toolkit/ssr";
 
+// set up the SSR renderer
 const ssr = await createSsr({ components, manifest });
+
+// parse the page's HTML and hydrate the custom elements with declarative shadow DOM
 const html = ssr.render(pageHtml);
 ```
 
@@ -106,10 +109,10 @@ These limits apply to the render runtime, not the wasm module's own memory growt
 The `wc-ssr` command handles the common build and diagnostic tasks:
 
 ```sh
-npx wc-ssr init                 # scaffold a standalone starter
-npx wc-ssr build wc/components.js
-npx wc-ssr artifact dist/components.js
-npx wc-ssr doctor --html page.html
+npx wc-ssr init                 # scaffold a standalone starter project
+npx wc-ssr build wc/components.js # bundle components and precompile an artifact
+npx wc-ssr artifact dist/components.js # precompile an existing IIFE bundle
+npx wc-ssr doctor --html page.html # check the default manifest/bundle and render this page
 ```
 
 `init` detects the package manager and adds scripts without replacing existing ones. The full options and bundler plugins are in the [bundle and CLI guide](../../docs/component-bundles.md).
