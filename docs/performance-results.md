@@ -167,11 +167,11 @@ Shipped in `ssr`:
    On Node, the median render goes from 0.59–0.61 ms to 0.64–0.67 ms (about 8% slower; p90 is unchanged).
    A fresh process's first render goes from 111–131 ms to 92–94 ms. Compile time is unchanged. Chosen for
    edge cold starts and the size limit.
-6. **Empty CSS parser in the full tier (`packages/ssr-shim/src/css-parse.ts`).** linkedom parses `<style>.sheet`
-   with `cssomnom`. The full shim aliases `cssomnom/parse` to a stub that returns an empty sheet. The full-tier
-   shim goes from 113,378 to 63,214 bytes gzipped, and the wasm from 897,240 to 777,465 bytes gzipped.
-   The shim never reads `.sheet`. Components that do read it on the server see zero rules
-   (`tests/style-sheet.test.mjs`).
+6. **CSS parser reduction in the full tier (`packages/ssr-shim/src/css-parse.ts`).** linkedom's full
+   `cssomnom` parser accounted for much of the bundle. Replacing it with an empty-sheet stub reduced the full-tier
+   shim from 113,378 to 63,214 bytes gzipped, and the wasm from 897,240 to 777,465 bytes gzipped. The shim now
+   includes a lightweight parser for top-level style rules and declarations; this adds about 1 KB gzipped over
+   the empty-parser version. At-rules are omitted; the parser does not evaluate the cascade, computed styles, or layout.
 
 Shim change: `start` takes JSON text for attributes, props and context (`packages/ssr-shim/src/index.ts` and
 `full.ts`). The shim is embedded in the wasm, so the change ships with it. `start` is internal and not public

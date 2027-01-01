@@ -6,7 +6,7 @@ What the server renderer can't do, and where the full list of known gaps lives.
 - **No `@consume` context.**
 - **Dependency nesting depth is limited to 15.** Self-rendering components recurse until the stack overflows.
 - **`Intl` covers only `NumberFormat`.** Date and time formatting are not available yet.
-- **Full-tier `<style>` elements have an empty `sheet`.** Components that read parsed CSS rules on the server see none.
+- **Full-tier CSSOM is partial.** `<style>.sheet.cssRules` exposes top-level style rules and basic declaration lookup. At-rules are omitted; the cascade, computed styles, and layout are not evaluated.
 
 Details are in [docs/engine.md](engine.md).
 

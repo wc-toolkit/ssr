@@ -9,7 +9,7 @@ To render components, install [`@wc-toolkit/ssr`](../ssr/README.md) instead.
 Your components see two tiers of DOM, chosen per page from each component's `domComplexity`:
 
 - **Minimal**: a small DOM for components that use only the basics (attributes, shadow roots, static styles). Fast to load.
-- **Full**: linkedom with fixes for Lit, FAST, Stencil, and LWC. Used when a component needs a real DOM (queries, `closest`, ancestor reads, imperative DOM work). `<style>.sheet` is an empty sheet here, because the CSS parser is stubbed to keep the bundle small.
+- **Full**: linkedom with fixes for Lit, FAST, Stencil, and LWC. Used when a component needs a real DOM (queries, `closest`, ancestor reads, imperative DOM work). `<style>.sheet.cssRules` exposes parsed top-level style rules and declaration lookup; at-rules are omitted, and styles are not computed or applied.
 
 Browser APIs that cannot run on the server are either stubbed or left to fail on purpose. Event listeners do not fire, timers never run, `requestAnimationFrame` runs callbacks as microtasks, `localStorage` and `sessionStorage` are empty in-memory stores that reset for every render, and `ResizeObserver` and `IntersectionObserver` are no-op stubs whose callbacks never fire. Components that depend on observer callbacks or persisted storage for their initial markup should guard them, set `domComplexity: "client-only"`, or add the `@ssr client-only` JSDoc tag. APIs such as `getContext` are absent, so unguarded use is classified `client-only`.
 

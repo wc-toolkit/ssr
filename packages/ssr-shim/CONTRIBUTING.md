@@ -6,7 +6,7 @@ The shim is the JavaScript that runs inside the renderer's QuickJS engine. It is
 
 - `src/index.ts`: the minimal tier. Built to `dist/shim.js`.
 - `src/full.ts`: the full tier (linkedom plus fixes). Built minified to `dist/full.js`. It imports the modules below.
-- `src/css-parse.ts`: replaces `cssomnom/parse` in the full build (see the alias in `vite.config.ts`). It returns an empty sheet, which keeps the CSS parser out of the bundle.
+- `src/css-parse.ts`: replaces `cssomnom/parse` in the full build (see the alias in `vite.config.ts`). It parses a small CSSOM subset for top-level style rules and declarations without pulling in the full parser.
 - `src/polyfills.ts`: globals that the engine lacks: `Intl.NumberFormat` stub, `EventTarget`, `crypto.getRandomValues`, timers, `AbortController`, `document.adoptedStyleSheets`.
 - `src/custom-elements.ts`: lifecycle capture at `customElements.define`, `importNode` attribute reporting, and the renderer-teardown guard.
 - `src/template-markup.ts`: rewrites Lit's `<?lit$…$>` markers into comments, and provides `adoptNode`.
@@ -31,6 +31,7 @@ Build with `pnpm -C packages/ssr-shim build` (`vp pack`, configured in `vite.con
 ## Tests
 
 - `tests/shim-compat.test.mjs`: regression tests for each shim behavior. When you add a global or fix a lifecycle path, add a test there first, and confirm it fails without the change.
+- `tests/style-sheet.test.mjs`: the limited CSSOM supported by the full-tier stylesheet parser.
 - `tests/lit-styles.test.mjs`, `tests/lit.test.mjs`, `tests/fast.test.mjs`, `tests/stencil.test.mjs`, `tests/lwc.test.mjs`: framework coverage through the shipped wasm.
 - `tests/browser.test.mjs`: parity against Chrome.
 - The classifier and parity probes in `scripts/experiments/` compare server output with Chrome for Web Awesome and Charm. Run them when a change could affect component output: `classifier-pilot.mjs` (renders and classification) and `classifier-parity.mjs` (structure and CSS against Chrome). They need the Web Awesome checkout and Chrome, and read the library without modifying it.

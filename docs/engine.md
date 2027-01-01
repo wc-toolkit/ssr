@@ -64,7 +64,7 @@ Stencil needed these, also generic:
 11. The render is now two steps: `start` creates and connects the element, the engine drains all pending work (Stencil and FAST update in microtasks), then `finish` serializes the shadow root. Reading the shadow root right after the render's `await` captured it too early.
 12. Lifecycle callbacks are captured when `customElements.define` runs and bound to each element as own properties (`custom-elements.ts`), as browsers do. linkedom looked them up on the element at call time, and LWC swaps the element's prototype during construction, so the callbacks were lost. This is the one fix that is about the custom element protocol rather than a single DOM API.
 13. QuickJS has no `process`. The full shim provides `process.env.NODE_ENV = "production"`, which LWC's dev build reads at load.
-14. linkedom parses `<style>.sheet` with `cssomnom`, which is most of the full shim's size. The full shim replaces it with `css-parse.ts`, which returns an empty sheet. Components that read `sheet.cssRules` on the server get zero rules. The full-tier shim went from 113 KB to 63 KB gzipped, and the wasm from 897 KB to 777 KB.
+14. linkedom's full CSS parser (`cssomnom`) accounted for most of the shim's size, so `css-parse.ts` replaces it with a small CSSOM subset. Full-tier `<style>.sheet.cssRules` exposes top-level style rules, selectors, `cssText`, and basic declaration lookup. At-rules are omitted; the cascade, computed styles, and layout are not evaluated. This adds about 1 KB gzipped over the empty-parser shim.
 
 Lit's `<!--?lit$…$-->` markers stay in the output. Lit needs them to hydrate on the client, so the tests match them by pattern instead of exact text.
 
