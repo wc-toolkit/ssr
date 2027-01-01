@@ -38,9 +38,7 @@ Create the renderer once at startup and reuse it. On Node, the package loads its
 import { createSsr } from "@wc-toolkit/ssr";
 
 const ssr = await createSsr({ components, manifest });
-const html = ssr.render(pageHtml, {
-  state: { "my-card": { items: ["a", "b"] } },
-});
+const html = ssr.render(pageHtml);
 ```
 
 State is keyed by tag name and applies to every instance of that tag in one render. It can also be set as a default on `createSsr` and overridden for an individual render.
@@ -52,9 +50,7 @@ Use `renderResponse` from `@wc-toolkit/ssr/middleware` when a framework gives yo
 ```js
 import { renderResponse } from "@wc-toolkit/ssr/middleware";
 
-return renderResponse(ssr, response, {
-  state: { "my-card": { items: requestItems } },
-});
+return renderResponse(ssr, response);
 ```
 
 It rewrites HTML responses, passes other response types through, and removes stale representation headers. It buffers the full HTML body, so it is not suitable for streaming responses. Framework-specific hooks are in the [framework guide](../../docs/frameworks.md).
@@ -83,6 +79,21 @@ It rewrites HTML responses, passes other response types through, and removes sta
 | `wasm` | Optional in Node. Required in edge runtimes; accepts a `WebAssembly.Module`, bytes, or a promise for either. |
 
 Errors are thrown as `SsrError`. The manifest is parsed once when `createSsr` runs; create a new renderer to use changed metadata.
+
+### `state`
+
+`state` supplies JavaScript properties to custom elements during the server render. The renderer assigns them to each element before its lifecycle/render callbacks run. Use it for values that HTML attributes can’t conveniently carry, such as arrays or objects.
+
+```js
+import { createSsr } from "@wc-toolkit/ssr";
+
+const ssr = await createSsr({ components, manifest });
+const html = ssr.render(pageHtml, {
+  state: { "my-card": { items: ["a", "b"] } },
+});
+```
+
+State is keyed by tag, so the same properties go to every `<my-card>` in that render; it can’t give separate instances different state. Per-render state replaces—not merges with—createSsr’s default state. Values must be JSON-serializable.
 
 ## Resource limits
 
